@@ -92,6 +92,29 @@ struct WhatIfComparison: Equatable, Hashable {
     var windowEndDeltaHours: Double
 }
 
+enum FermentationDuration {
+    static let minimumHours = 4.0
+    static let maximumHours = 168.0
+    static let presets: [Double] = [24, 48, 72, 96, 120]
+
+    static func clamp(_ hours: Double) -> Double {
+        min(max(hours, minimumHours), maximumHours)
+    }
+
+    static func presetLabel(_ hours: Double) -> String {
+        if hours >= 120 {
+            return "\(Int(hours)) h · \(Int(hours / 24)) dni"
+        }
+        return "\(Int(hours)) h"
+    }
+
+    static func dayLabel(for date: Date, start: Date, calendar: Calendar = .current) -> String {
+        let startDay = calendar.startOfDay(for: start)
+        let day = calendar.dateComponents([.day], from: startDay, to: calendar.startOfDay(for: date)).day ?? 0
+        return "Dzień \(max(day, 0) + 1)"
+    }
+}
+
 enum FermentationModel {
     static let estimateNote = "Prognoza jest szacunkiem na podstawie temperatury, dawki zaczynu, hydracji, soli i siły mąki. Nie zastępuje oceny ciasta w rękach."
 
@@ -199,11 +222,12 @@ enum FermentationModel {
         let progressAtBake = sample(forecast: forecast, at: bakeDate)?.progress ?? forecast.currentProgress
         let peakVsBake = forecast.peakDate.timeIntervalSince(bakeDate) / 3600
         let status = status(for: progressAtBake)
-        let endurance = flourEnduranceHours(w: batch.recipe.flourW)
+        let fridgeC = scenario?.fridgeC ?? 4
+        let endurance = flourEnduranceHours(w: batch.recipe.flourW, fridgeC: fridgeC)
         let hours = batch.recipe.targetFermentationHours
         var flourWarning: String?
         if hours > endurance + 4 {
-            flourWarning = "Mąka W \(Int(batch.recipe.flourW.rounded())) utrzyma gluten około \(Int(endurance.rounded())) h. Przy \(Int(hours.rounded())) h jest ryzyko osłabienia siatki."
+            flourWarning = "Mąka W \(Int(batch.recipe.flourW.rounded())) utrzyma gluten około \(Int(endurance.rounded())) h przy \(Int(fridgeC.rounded()))°C. Przy \(Int(hours.rounded())) h jest ryzyko osłabienia siatki."
         }
         let recommendation: String
         switch status {
@@ -238,8 +262,30 @@ enum FermentationModel {
         return .over
     }
 
-    static func flourEnduranceHours(w: Double) -> Double {
-        max(24, (w - 140) * 0.40)
+    /// Cold-hold endurance. High-W flour at 2–5°C can carry 4–5+ days; weak flour cannot.
+    static func flourEnduranceHours(w: Double, fridgeC: Double = 4) -> Double {
+        let strength = min(max(w, 160), 420)
+        let baseAtFourC = 40 + (strength - 200) * 0.80
+        let coldBonus = pow(1.35, (4 - min(max(fridgeC, 2), 8)) / 3)
+        return min(max(baseAtFourC * coldBonus, 20), 180)
+    }
+
+    static func suggestedLeaveningPercent(kind: LeaveningKind, hours: Double, fridgeC: Double = 4) -> Double {
+        let duration = FermentationDuration.clamp(hours)
+        let base48: Double
+        switch kind {
+        case .freshYeast: base48 = 0.12
+        case .instantYeast: base48 = 0.04
+        case .levain100: base48 = 18
+        case .lievitoMadre: base48 = 12
+        }
+        let durationFactor = 48 / max(duration, 8)
+        let coldFactor = pow(1.12, (4 - min(max(fridgeC, 2), 8)) / 2)
+        let value = base48 * durationFactor * coldFactor
+        if kind.isPreferment {
+            return min(max(value, 6), 30)
+        }
+        return min(max(value, kind == .instantYeast ? 0.015 : 0.02), kind == .instantYeast ? 0.35 : 0.8)
     }
 
     static func sample(forecast: FermentationForecast, at date: Date) -> FermentationPoint? {

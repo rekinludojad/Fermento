@@ -9,6 +9,41 @@ struct KitchenTask: Identifiable, Hashable {
     var date: Date
 }
 
+enum KitchenTimeline {
+    static func groups(tasks: [KitchenTask], now: Date, calendar: Calendar = .current) -> [(title: String, tasks: [KitchenTask])] {
+        let start = calendar.startOfDay(for: now)
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "pl_PL")
+        formatter.dateFormat = "EEEE d MMM"
+        var result: [(String, [KitchenTask])] = []
+        let overdue = tasks.filter { $0.date < start }
+        if !overdue.isEmpty {
+            result.append(("Zaległe", overdue))
+        }
+        for offset in 0..<7 {
+            guard let from = calendar.date(byAdding: .day, value: offset, to: start),
+                  let to = calendar.date(byAdding: .day, value: offset + 1, to: start) else { continue }
+            let items = tasks.filter { $0.date >= from && $0.date < to }
+            guard !items.isEmpty else { continue }
+            let title: String
+            switch offset {
+            case 0: title = "Dziś"
+            case 1: title = "Jutro"
+            case 2: title = "Pojutrze"
+            default: title = formatter.string(from: from).capitalized
+            }
+            result.append((title, items))
+        }
+        if let horizon = calendar.date(byAdding: .day, value: 7, to: start) {
+            let later = tasks.filter { $0.date >= horizon }
+            if !later.isEmpty {
+                result.append(("Później", later))
+            }
+        }
+        return result
+    }
+}
+
 struct KitchenScheduleView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.pizzTheme) private var theme
@@ -18,7 +53,7 @@ struct KitchenScheduleView: View {
             ScreenBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    Text("Wszystkie aktywne partie na jednej osi: dziś, jutro i pojutrze.")
+                    Text("Wszystkie aktywne partie na jednej osi, dzień po dniu, aż do 7 dni.")
                         .font(.subheadline)
                         .foregroundStyle(theme.secondary)
 
@@ -90,26 +125,7 @@ struct KitchenScheduleView: View {
     }
 
     private var grouped: [(title: String, tasks: [KitchenTask])] {
-        let calendar = Calendar.current
-        let start = calendar.startOfDay(for: Date())
-        let buckets: [(String, Date, Date)] = [
-            ("Dziś", start, calendar.date(byAdding: .day, value: 1, to: start)!),
-            ("Jutro", calendar.date(byAdding: .day, value: 1, to: start)!, calendar.date(byAdding: .day, value: 2, to: start)!),
-            ("Pojutrze", calendar.date(byAdding: .day, value: 2, to: start)!, calendar.date(byAdding: .day, value: 3, to: start)!)
-        ]
-        var result: [(String, [KitchenTask])] = buckets.compactMap { title, from, to in
-            let items = tasks.filter { $0.date >= from && $0.date < to }
-            return items.isEmpty ? nil : (title, items)
-        }
-        let later = tasks.filter { $0.date >= calendar.date(byAdding: .day, value: 3, to: start)! }
-        if !later.isEmpty {
-            result.append(("Później", later))
-        }
-        let overdue = tasks.filter { $0.date < start }
-        if !overdue.isEmpty {
-            result.insert(("Zaległe", overdue), at: 0)
-        }
-        return result
+        KitchenTimeline.groups(tasks: tasks, now: Date())
     }
 
     private func highlight(_ kind: GuideStepKind) -> Bool {

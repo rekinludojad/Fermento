@@ -55,7 +55,25 @@ struct RecipeEditorView: View {
                             recipe.leaveningPercent = kind.defaultPercent
                         }
                         percentSlider("Dawka zaczynu", value: $recipe.leaveningPercent, range: recipe.leaveningKind.isPreferment ? 5...40 : 0.02...1.2)
-                        stepperRow("Fermentacja", value: $recipe.targetFermentationHours, range: 4...96, step: 1, suffix: "h")
+                        stepperRow("Fermentacja", value: $recipe.targetFermentationHours, range: 4...168, step: 1, suffix: "h")
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(FermentationDuration.presets, id: \.self) { hours in
+                                    Button(FermentationDuration.presetLabel(hours)) {
+                                        recipe.targetFermentationHours = hours
+                                        recipe.leaveningPercent = FermentationModel.suggestedLeaveningPercent(
+                                            kind: recipe.leaveningKind,
+                                            hours: hours,
+                                            fridgeC: store.activePreset?.fridgeC ?? 4
+                                        )
+                                    }
+                                    .buttonStyle(.bordered)
+                                }
+                            }
+                        }
+                        Text("Sugerowana dawka na \(Int(recipe.targetFermentationHours)) h: \(TimeFormat.percent(FermentationModel.suggestedLeaveningPercent(kind: recipe.leaveningKind, hours: recipe.targetFermentationHours, fridgeC: store.activePreset?.fridgeC ?? 4))). Przy 120 h użyj mocnej mąki i niskiej dawki.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                         Picker("Prowadzenie", selection: $recipe.workflow) {
                             ForEach(FermentWorkflow.allCases) { workflow in
                                 Text(workflow.polishName).tag(workflow)

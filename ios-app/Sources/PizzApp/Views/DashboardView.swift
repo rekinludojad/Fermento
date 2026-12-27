@@ -33,7 +33,7 @@ struct DashboardView: View {
                             ArtisanCard {
                                 EmptyKitchen(
                                     title: "Kuchnia czeka",
-                                    subtitle: "Uruchom partię z biblioteki. Przy 48 h fermentacji zobaczysz tu wszystkie aktywne ciasta naraz."
+                                    subtitle: "Uruchom partię z biblioteki. Przy 48 h, 5 dniach albo dłużej zobaczysz tu wszystkie aktywne ciasta naraz."
                                 )
                             }
                         }
@@ -74,7 +74,7 @@ struct DashboardView: View {
                                         Text("Harmonogram kuchni")
                                             .font(.headline)
                                             .foregroundStyle(theme.text)
-                                        Text("Dziś, jutro i pojutrze — wszystkie partie na jednej osi.")
+                                        Text("Do 7 dni — wszystkie partie na jednej osi, dzień po dniu.")
                                             .font(.subheadline)
                                             .foregroundStyle(theme.secondary)
                                     }

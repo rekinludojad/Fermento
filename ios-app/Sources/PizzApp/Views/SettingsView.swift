@@ -21,7 +21,7 @@ struct SettingsView: View {
                                     .font(.largeTitle.weight(.semibold))
                                     .fontDesign(.serif)
                                     .foregroundStyle(theme.text)
-                                Text("Narzędzie pizzaiolo: receptury, 48 h fermentacji, kilka partii naraz. Wszystko zostaje na iPhonie.")
+                                Text("Narzędzie pizzaiolo: receptury od 4 h do 7 dni fermentacji, kilka partii naraz. Wszystko zostaje na iPhonie.")
                                     .foregroundStyle(theme.secondary)
                             }
                         }

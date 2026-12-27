@@ -137,8 +137,23 @@ struct FermentationChartCard: View {
                 .lineStyle(StrokeStyle(dash: [3, 3]))
         }
         .chartYScale(domain: 0...130)
+        .chartXScale(domain: chartStart...chartEnd(forecast: forecast))
         .chartYAxis {
             AxisMarks(position: .leading)
+        }
+        .chartXAxis {
+            if batch.recipe.targetFermentationHours >= 36 {
+                AxisMarks(values: .stride(by: .day)) { value in
+                    AxisGridLine()
+                    AxisValueLabel {
+                        if let date = value.as(Date.self) {
+                            Text(FermentationDuration.dayLabel(for: date, start: batch.startedAt))
+                        }
+                    }
+                }
+            } else {
+                AxisMarks(values: .automatic(desiredCount: 4))
+            }
         }
         .chartXSelection(value: $selectedDate)
         .chartOverlay { proxy in
@@ -167,6 +182,14 @@ struct FermentationChartCard: View {
         .onTapGesture { location in
             _ = location
         }
+    }
+
+    private var chartStart: Date {
+        batch.startedAt
+    }
+
+    private func chartEnd(forecast: FermentationForecast) -> Date {
+        max(batch.readyDate.addingTimeInterval(6 * 3600), forecast.readyWindowEnd)
     }
 
     private func inspectionCallout(at x: CGFloat, plot: CGRect) -> some View {

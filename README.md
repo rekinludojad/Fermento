@@ -12,7 +12,7 @@ Bundle ID: `com.rekinludojad.pizzapp`
 - **Moje ciasta** — biblioteka receptur: zapis, wyszukiwanie, edycja, duplikowanie, ulubione i start partii jednym stuknięciem.
 - **Kalkulator** — kule i gramatura, hydracja, sól, oliwa, cukier, zaczyn, style (neapolitańska, rzymska, teglia, alla pala, sfincione, sycylijska), mieszanki mąk oraz drożdże świeże, instant, zakwas 100% i Lievito Madre Molino Grassi.
 - **Atlas mąk i wiedza** — polski atlas mąk z W, białkiem, hydracją i oknem fermentacji plus praktyczna diagnostyka ciasta.
-- **Model fermentacji** — dziennik etapów, interaktywna krzywa z przesuwaniem palcem, oknem idealnym, scenariuszem „Co jeśli?” i analizą AI opartą na modelu.
+- **Model fermentacji** — dziennik etapów, interaktywna krzywa z przesuwaniem palcem, oknem idealnym, scenariuszem „Co jeśli?” i analizą AI opartą na modelu. Harmonogram obejmuje 4–168 h, w tym 120 h / 5 dni, z oceną wytrzymałości mąki W.
 - **Alarmy, Live Activity, widżet** — przypomnienia etapów, Dynamic Island / Lock Screen i widżet pulpitu.
 - **Kopia JSON** — eksport i przywracanie bez konta i bez serwera.
 - **Doradca na żywo** — pytania o aktywną partię. Na iPhonie z Apple Intelligence korzysta z lokalnego FoundationModels i zawsze odpowiada po polsku. Gdy model jest niedostępny, działa regułowy doradca offline na podstawie harmonogramu, dziennika i modelu fermentacji.

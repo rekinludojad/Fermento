@@ -25,7 +25,15 @@ struct ProductionPlannerView: View {
                                 }
                             }
                             Stepper("Kule: \(balls)", value: $balls, in: 1...40)
-                            Stepper("Leżakowanie: \(Int(hours)) h", value: $hours, in: 24...120, step: 12)
+                            Stepper("Leżakowanie: \(Int(hours)) h", value: $hours, in: 4...168, step: 12)
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 8) {
+                                    ForEach(FermentationDuration.presets, id: \.self) { preset in
+                                        Button(FermentationDuration.presetLabel(preset)) { hours = preset }
+                                            .buttonStyle(.bordered)
+                                    }
+                                }
+                            }
                             PrimaryButton(title: "Dodaj do planu") { addPlan() }
                         }
                     }

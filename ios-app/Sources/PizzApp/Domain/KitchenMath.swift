@@ -152,7 +152,7 @@ struct RecipeAdjustment: Equatable {
         if !copy.leaveningKind.isPreferment {
             copy.leaveningPercent = max(copy.leaveningPercent * yeastFactor, 0.02)
         }
-        copy.targetFermentationHours = min(max(copy.targetFermentationHours + hoursDelta, 8), 120)
+        copy.targetFermentationHours = FermentationDuration.clamp(copy.targetFermentationHours + hoursDelta)
         return copy
     }
 }

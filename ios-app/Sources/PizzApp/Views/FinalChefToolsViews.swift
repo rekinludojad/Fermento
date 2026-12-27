@@ -293,7 +293,7 @@ struct LeftoverConverterView: View {
                                 .fontDesign(.serif)
                                 .foregroundStyle(theme.text)
                             Stepper("Pozostałe kule: \(balls)", value: $balls, in: 1...40)
-                            Stepper("Wiek ciasta: \(Int(ageHours)) h", value: $ageHours, in: 8...120, step: 4)
+                            Stepper("Wiek ciasta: \(Int(ageHours)) h", value: $ageHours, in: 8...168, step: 4)
                             Stepper("Waga kuli: \(Int(ballWeight)) g", value: $ballWeight, in: 120...400, step: 10)
                             if store.remainingBallsAcrossTrays > 0 {
                                 Button("Weź stan z kuwet (\(store.remainingBallsAcrossTrays))") {
@@ -341,7 +341,7 @@ struct LeftoverConverterView: View {
             }
             if let batch = store.urgentBatch {
                 ballWeight = batch.recipe.ballWeightGrams
-                ageHours = min(max(batch.recipe.targetFermentationHours, 8), 120)
+                ageHours = min(max(batch.recipe.targetFermentationHours, 8), 168)
             }
         }
     }

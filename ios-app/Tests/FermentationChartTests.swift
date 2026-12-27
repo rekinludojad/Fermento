@@ -71,7 +71,7 @@ final class FermentationChartTests: XCTestCase {
         XCTAssertTrue(analysis.summary.contains("Szczyt"))
         XCTAssertNil(analysis.flourWarning)
         XCTAssertGreaterThan(FermentationModel.flourEnduranceHours(w: 270), 48)
-        XCTAssertLessThan(FermentationModel.flourEnduranceHours(w: 200), 48)
+        XCTAssertLessThan(FermentationModel.flourEnduranceHours(w: 200), 72)
     }
 
     func testFallbackAdvisorExplainsChartMomentWithoutInventingASecondModel() {
