@@ -23,6 +23,9 @@ struct BatchDetailView: View {
                     VStack(alignment: .leading, spacing: 20) {
                         if let step = batch.currentStep {
                             HeroStepCard(batch: batch, step: step, now: now)
+                            ArtisanCard {
+                                StepGuideCard(batch: batch, recipe: batch.recipe, step: step)
+                            }
                         } else {
                             ArtisanCard {
                                 Text("Partia przeszła cały harmonogram. Oceń kule i piecz, gdy są napowietrzone.")
@@ -110,6 +113,10 @@ struct BatchDetailView: View {
                             VStack(alignment: .leading, spacing: 0) {
                                 ForEach(batch.steps) { step in
                                     TimelineRow(step: step, isCurrent: batch.currentStep?.id == step.id, now: now)
+                                    if batch.currentStep?.id == step.id {
+                                        StepGuideCard(batch: batch, recipe: batch.recipe, step: step, compact: true)
+                                            .padding(.bottom, 12)
+                                    }
                                 }
                             }
                         }
@@ -148,10 +155,12 @@ struct BatchDetailView: View {
                     .padding(.top, 20)
                     .padding(.bottom, 128)
                 }
+                .dismissesKeyboardInteractively()
             } else {
                 EmptyKitchen(title: "Nie znaleziono partii", subtitle: "Mogła zostać usunięta.")
             }
         }
+        .kitchenKeyboard()
         .navigationTitle(store.batch(id: batchID)?.name ?? "Partia")
         .navigationBarTitleDisplayMode(.inline)
         .onReceive(ticker) { now = $0 }
@@ -308,6 +317,8 @@ struct LogEditorSheet: View {
                 TextField("Notatka", text: $entry.notes, axis: .vertical)
             }
             .navigationTitle("Wpis dziennika")
+            .dismissesKeyboardInteractively()
+            .kitchenKeyboard()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Anuluj") { dismiss() }

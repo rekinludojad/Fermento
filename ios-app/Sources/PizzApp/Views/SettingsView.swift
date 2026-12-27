@@ -179,8 +179,10 @@ struct SettingsView: View {
                     .padding(.top, 20)
                     .padding(.bottom, 128)
                 }
+                .dismissesKeyboardInteractively()
             }
             .modifier(SettingsTitleModifier(enabled: embedsNavigation))
+            .kitchenKeyboard()
             .fileImporter(isPresented: $showImporter, allowedContentTypes: [.json]) { result in
                 switch result {
                 case .success(let url):
@@ -280,6 +282,7 @@ struct HistoryView: View {
                 }
                 .padding(20)
             }
+            .dismissesKeyboardInteractively()
         }
     }
 }

@@ -101,8 +101,10 @@ struct KitchenScheduleView: View {
                 .padding(.top, 12)
                 .padding(.bottom, 128)
             }
+            .dismissesKeyboardInteractively()
         }
         .modifier(ScheduleTitleModifier(enabled: showsNavigationTitle))
+        .kitchenKeyboard()
     }
 
     private var tasks: [KitchenTask] {

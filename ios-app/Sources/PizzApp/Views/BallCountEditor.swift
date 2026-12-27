@@ -1,0 +1,90 @@
+import SwiftUI
+
+struct BallCountEditor: View {
+    @Environment(\.pizzTheme) private var theme
+    @Binding var count: Int
+    var title: String = "Kule"
+    @State private var draft = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(theme.text)
+                Spacer()
+                TextField("Liczba", text: $draft)
+                    .keyboardType(.numberPad)
+                    .multilineTextAlignment(.trailing)
+                    .focused($focused)
+                    .frame(width: 72)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(theme.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .foregroundStyle(theme.text)
+                    .accessibilityLabel("\(title), wpisz liczbę")
+                    .onSubmit { commitDraft() }
+                Stepper(title, value: clampedCount, in: BallCountMath.range)
+                    .labelsHidden()
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(BallCountMath.presets, id: \.self) { preset in
+                        Button("\(preset)") {
+                            count = preset
+                            draft = "\(preset)"
+                            KeyboardDismiss.resign()
+                            Haptics.tap()
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(count == preset ? theme.accent : theme.secondary)
+                    }
+                }
+            }
+            .dismissesKeyboardInteractively()
+            Text("Od 1 do 500 kul. Wpisz liczbę z klawiatury albo wybierz preset pizzerii.")
+                .font(.caption)
+                .foregroundStyle(theme.secondary)
+        }
+        .onAppear { draft = "\(count)" }
+        .onChange(of: count) { _, newValue in
+            let clamped = BallCountMath.clamp(newValue)
+            if clamped != newValue {
+                count = clamped
+            }
+            if !focused {
+                draft = "\(clamped)"
+            }
+        }
+        .onChange(of: focused) { _, isFocused in
+            if !isFocused { commitDraft() }
+        }
+        .onChange(of: draft) { _, newValue in
+            let digits = newValue.filter(\.isNumber)
+            if digits != newValue {
+                draft = digits
+                return
+            }
+            if let value = Int(digits), !digits.isEmpty {
+                count = BallCountMath.clamp(value)
+            }
+        }
+    }
+
+    private var clampedCount: Binding<Int> {
+        Binding(
+            get: { BallCountMath.clamp(count) },
+            set: { count = BallCountMath.clamp($0) }
+        )
+    }
+
+    private func commitDraft() {
+        if let value = Int(draft.filter(\.isNumber)) {
+            count = BallCountMath.clamp(value)
+        } else {
+            count = BallCountMath.clamp(count)
+        }
+        draft = "\(count)"
+    }
+}

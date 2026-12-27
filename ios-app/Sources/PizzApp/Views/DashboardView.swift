@@ -48,6 +48,9 @@ struct DashboardView: View {
                                         HeroStepCard(batch: urgent, step: step, now: now)
                                     }
                                     .buttonStyle(.plain)
+                                    ArtisanCard {
+                                        StepGuideCard(batch: urgent, recipe: urgent.recipe, step: step)
+                                    }
                                     HStack(spacing: 10) {
                                         Button {
                                             Haptics.confirm()
@@ -150,6 +153,7 @@ struct DashboardView: View {
                             .padding(.horizontal, 20)
                             .padding(.bottom, 128)
                         }
+                        .dismissesKeyboardInteractively()
                     }
                 }
             }
@@ -187,6 +191,7 @@ struct DashboardView: View {
             .onChange(of: store.openedBatchID) { _, _ in
                 openStartedBatchIfNeeded()
             }
+            .kitchenKeyboard()
         }
     }
 
@@ -248,6 +253,7 @@ struct KitchenToolsScreen: View {
                     .padding(.top, 12)
                     .padding(.bottom, 128)
             }
+            .dismissesKeyboardInteractively()
         }
         .navigationTitle("Narzędzia zmiany")
         .navigationBarTitleDisplayMode(.inline)
@@ -376,9 +382,11 @@ struct StartBatchSheet: View {
                         }
                     }
                     .scrollContentBackground(.hidden)
+                    .dismissesKeyboardInteractively()
                 }
             }
             .navigationTitle("Nowa partia")
+            .kitchenKeyboard()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Zamknij") { dismiss() }

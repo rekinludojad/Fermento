@@ -6,7 +6,11 @@ enum GuidedSchedule {
         let mix = mixOffsets(includeOil: recipe.oilPercent > 0.05)
         var steps: [GuideStep] = []
         let doughStart: Date
-        if recipe.usesBuiltPreferment {
+        if recipe.usesLievitoMadre {
+            steps.append(step(.mixPreferment, start: start, minutes: 0, title: "Odśwież Lievito Madre (rinfresco)"))
+            steps.append(step(.prefermentRest, start: start, hours: 0.6, title: "Dojrzewanie Lievito Madre"))
+            doughStart = start.addingTimeInterval(4 * 3600)
+        } else if recipe.usesBuiltPreferment {
             let mature = max(recipe.prefermentHours, 4)
             steps.append(step(.mixPreferment, start: start, minutes: 0, title: "Zrób \(recipe.prefermentStyle.polishName)"))
             steps.append(step(.prefermentRest, start: start, hours: mature * 0.15, title: "Dojrzewanie \(recipe.prefermentStyle.polishName)"))
@@ -16,7 +20,15 @@ enum GuidedSchedule {
         }
 
         steps.append(step(.autolyse, start: doughStart, minutes: mix.autolyse))
-        steps.append(step(.addLeaven, start: doughStart, minutes: mix.leaven, title: recipe.usesBuiltPreferment ? "Dodaj \(recipe.prefermentStyle.polishName)" : nil))
+        let leavenTitle: String?
+        if recipe.usesLievitoMadre {
+            leavenTitle = "Dodaj Lievito Madre"
+        } else if recipe.usesBuiltPreferment {
+            leavenTitle = "Dodaj \(recipe.prefermentStyle.polishName)"
+        } else {
+            leavenTitle = nil
+        }
+        steps.append(step(.addLeaven, start: doughStart, minutes: mix.leaven, title: leavenTitle))
         steps.append(step(.addSalt, start: doughStart, minutes: mix.salt))
         if recipe.oilPercent > 0.05 {
             steps.append(step(.addOil, start: doughStart, minutes: mix.oil))

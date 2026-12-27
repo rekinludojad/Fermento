@@ -7,7 +7,9 @@ Bundle ID: `com.rekinludojad.pizzapp`
 
 ## Co potrafi
 
-- **Cztery zakładki** — Kuchnia, Kreator, Fermentacja i Wiedza. Kreator układa ciasto z efektu i warunków kuchni; Moje ciasta są pod ręką w tej samej zakładce.
+- **Pięć zakładek** — Kuchnia, Kreator, Fermentacja, Doradca i Wiedza. Kreator układa ciasto z efektu i warunków kuchni; Moje ciasta są pod ręką w tej samej zakładce. Doradca ma własną zakładkę z czatem i szybkimi pytaniami kuchennymi.
+- **Skala pizzerii** — od 1 do 500 kul, z wpisem z klawiatury i presetami 12 / 30 / 60 / 85 / 120.
+- **Lievito Madre** — Pasta Madre 45–50%, LiCoLi 100% i opcjonalna hybryda ze śladem drożdży. Gramatura odejmuje mąkę i wodę z zaczynu, a rinfresco liczy porcję do ciasta plus rezerwę.
 - **Prowadzi za rączkę** — dokładne godziny autolizy, dosypywania drożdży/zakwasu, soli i oliwy, składań, lodówki, kulkowania i ogrzewania przed wypiekiem. Ukończenie kroku wcześniej lub później przesuwa resztę harmonogramu.
 - **Moje ciasta** — zapisane nastawy z Kreatora: wyszukiwanie, edycja, duplikowanie, ulubione i start partii jednym stuknięciem.
 - **Kreator ciasta** — najpierw efekt rantu i warunki kuchni (piec góra/dół, temperatury, 4–168 h, mąki, zaczyn, kule), potem żywe najlepsze ciasto z gramaturą, metodą, DDT, harmonogramem oraz startem partii albo zapisem. Można też wpisać krótki opis po polsku i poprosić o lokalną ocenę AI z zapasowym doradcą regułowym.

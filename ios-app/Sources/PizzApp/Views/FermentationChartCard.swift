@@ -222,6 +222,7 @@ struct FermentationChartCard: View {
                 }
             }
         }
+        .dismissesKeyboardInteractively()
     }
 
     private var legend: some View {

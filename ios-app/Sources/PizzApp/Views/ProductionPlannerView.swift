@@ -24,7 +24,7 @@ struct ProductionPlannerView: View {
                                     Text(recipe.name).tag(Optional(recipe.id))
                                 }
                             }
-                            Stepper("Kule: \(balls)", value: $balls, in: 1...40)
+                            BallCountEditor(count: $balls)
                             Stepper("Leżakowanie: \(Int(hours)) h", value: $hours, in: 4...168, step: 12)
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 8) {
@@ -34,6 +34,7 @@ struct ProductionPlannerView: View {
                                     }
                                 }
                             }
+                            .dismissesKeyboardInteractively()
                             PrimaryButton(title: "Dodaj do planu") { addPlan() }
                         }
                     }
@@ -60,8 +61,10 @@ struct ProductionPlannerView: View {
                 }
                 .padding(20)
             }
+            .dismissesKeyboardInteractively()
         }
         .navigationTitle("Planer produkcji")
+        .kitchenKeyboard()
         .onAppear { recipeID = recipeID ?? store.recipes.first?.id }
     }
 
@@ -100,8 +103,10 @@ struct PullListView: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            .dismissesKeyboardInteractively()
         }
         .navigationTitle("Wydanie z magazynu")
+        .kitchenKeyboard()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 ShareLink(item: items.map { "\($0.name): \(TimeFormat.grams($0.grams))" }.joined(separator: "\n"))

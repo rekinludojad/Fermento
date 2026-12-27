@@ -28,6 +28,8 @@ struct BatchRescueSheet: View {
                 }
             }
             .navigationTitle("Ratuj partię")
+            .dismissesKeyboardInteractively()
+            .kitchenKeyboard()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Zamknij") { dismiss() } }
             }
@@ -72,8 +74,10 @@ struct BatchCompareView: View {
                 }
                 .padding(20)
             }
+            .dismissesKeyboardInteractively()
         }
         .navigationTitle("Porównaj partie")
+        .kitchenKeyboard()
         .onAppear {
             leftID = leftID ?? all.first?.id
             rightID = rightID ?? all.dropFirst().first?.id ?? all.first?.id

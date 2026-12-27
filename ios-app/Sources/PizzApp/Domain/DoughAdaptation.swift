@@ -490,6 +490,9 @@ enum BakerPrecision {
         if fine {
             return PolishFormat.decimal(value, digits: 1) + " g"
         }
+        if value >= 10_000 {
+            return PolishFormat.decimal(value / 1000, digits: 2) + " kg"
+        }
         return String(format: "%.0f g", value.rounded())
     }
 }

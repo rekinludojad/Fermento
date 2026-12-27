@@ -106,7 +106,7 @@ enum KreatorBriefParser {
     static func apply(_ brief: KreatorBrief, to recipe: DoughRecipe) -> DoughRecipe {
         var next = recipe
         if let ballCount = brief.ballCount {
-            next.ballCount = min(max(ballCount, 1), 40)
+            next.ballCount = BallCountMath.clamp(ballCount)
         }
         if let weight = brief.ballWeightGrams {
             next.ballWeightGrams = min(max(weight, 80), 1200)

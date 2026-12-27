@@ -17,12 +17,19 @@ struct RootTabView: View {
                 FermentationHubView()
                     .tabItem { Label("Fermentacja", systemImage: "chart.xyaxis.line") }
                     .tag(KitchenTab.fermentation)
+                AdvisorTabView()
+                    .tabItem { Label("Doradca", systemImage: "sparkles") }
+                    .tag(KitchenTab.advisor)
                 KnowledgeHubView()
                     .tabItem { Label("Wiedza", systemImage: "leaf.fill") }
                     .tag(KitchenTab.knowledge)
             }
             .toolbarBackground(theme.card, for: .tabBar)
             .toolbarBackground(.visible, for: .tabBar)
+            .kitchenKeyboard()
+            .onChange(of: store.selectedTab) { _, _ in
+                KeyboardDismiss.resign()
+            }
 
             if let banner = store.kitchenBanner {
                 Text(banner)
@@ -54,5 +61,20 @@ struct RootTabView: View {
         }
         .animation(.snappy, value: store.kitchenBanner)
         .preferredColorScheme(.dark)
+    }
+}
+
+struct AdvisorTabView: View {
+    @EnvironmentObject private var store: AppStore
+
+    var body: some View {
+        AdvisorView(
+            initialBatchID: store.advisorBatchID ?? store.urgentBatch?.id,
+            embedsNavigation: true,
+            ownsNavigationTitle: true,
+            initialQuestion: store.advisorPrompt
+        )
+        .id(store.advisorPromptToken)
+        .kitchenKeyboard()
     }
 }

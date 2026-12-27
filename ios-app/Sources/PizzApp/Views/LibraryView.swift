@@ -40,10 +40,13 @@ struct LibraryView: View {
                 .padding(.top, 20)
                 .padding(.bottom, 128)
             }
+            .dismissesKeyboardInteractively()
         }
         .navigationTitle("Moje ciasta")
         .toolbarBackground(theme.background, for: .navigationBar)
         .searchable(text: $store.searchText, prompt: "Szukaj nazwy, stylu, notatki")
+        .onSubmit(of: .search) { KeyboardDismiss.resign() }
+        .kitchenKeyboard()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -74,10 +77,13 @@ struct LibraryView: View {
                 Text("Złoty nastaw · hydracja \(TimeFormat.percent(recipe.hydrationPercent))")
                     .font(.subheadline)
                     .foregroundStyle(theme.secondary)
-                Stepper("Kule na start: \(balls)", value: Binding(
-                    get: { goldenBalls[recipe.id] ?? recipe.ballCount },
-                    set: { goldenBalls[recipe.id] = $0 }
-                ), in: 1...80)
+                BallCountEditor(
+                    count: Binding(
+                        get: { goldenBalls[recipe.id] ?? recipe.ballCount },
+                        set: { goldenBalls[recipe.id] = BallCountMath.clamp($0) }
+                    ),
+                    title: "Kule na start"
+                )
                 Button {
                     Haptics.confirm()
                     store.startGolden(recipe, ballCount: balls)

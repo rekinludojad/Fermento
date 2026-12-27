@@ -4,38 +4,17 @@ struct FermentationHubView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.pizzTheme) private var theme
     @State private var selectedBatchID: UUID?
-    @State private var pane = 0
 
     var body: some View {
         NavigationStack {
             ZStack {
                 ScreenBackground()
-                VStack(spacing: 0) {
-                    Picker("Widok", selection: $pane) {
-                        Text("Krzywa").tag(0)
-                        Text("Doradca").tag(1)
-                    }
-                    .pickerStyle(.segmented)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 10)
-                    .onChange(of: pane) { _, _ in
-                        Haptics.tap()
-                    }
-
-                    if pane == 0 {
-                        curvePane
-                    } else {
-                        AdvisorView(
-                            initialBatchID: selectedBatchID ?? store.urgentBatch?.id,
-                            embedsNavigation: false,
-                            ownsNavigationTitle: false
-                        )
-                    }
-                }
+                curvePane
             }
             .navigationTitle("Fermentacja")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(theme.background, for: .navigationBar)
+            .kitchenKeyboard()
             .onAppear {
                 if selectedBatchID == nil {
                     selectedBatchID = store.urgentBatch?.id
@@ -84,6 +63,7 @@ struct FermentationHubView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 128)
         }
+        .dismissesKeyboardInteractively()
     }
 
     private var selectedBatch: DoughBatch? {

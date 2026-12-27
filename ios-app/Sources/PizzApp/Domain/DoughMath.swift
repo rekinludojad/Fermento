@@ -45,9 +45,10 @@ enum DoughMath {
         let sugar = recipe.sugarPercent / 100
         let leaven = recipe.leaveningPercent / 100
 
+        let hybridLeaven = (recipe.usesLievitoMadre && recipe.usesHybridYeast) ? recipe.hybridYeastPercent / 100 : 0
         let yeastInTotal: Double
         if recipe.leaveningKind.isPreferment {
-            yeastInTotal = 0
+            yeastInTotal = hybridLeaven
         } else {
             yeastInTotal = leaven
         }
@@ -75,7 +76,7 @@ enum DoughMath {
             )
             flourToAdd = totalFlour - flourInPreferment
             waterToAdd = totalWater - waterInPreferment
-        } else if let prefermentHydration = recipe.leaveningKind.prefermentHydration {
+        } else if let prefermentHydration = recipe.effectiveLeavenHydration {
             let prefermentTotal = totalFlour * leaven
             let flourInPreferment = prefermentTotal / (1 + prefermentHydration)
             let waterInPreferment = prefermentTotal - flourInPreferment
@@ -86,6 +87,7 @@ enum DoughMath {
             )
             flourToAdd = totalFlour - flourInPreferment
             waterToAdd = totalWater - waterInPreferment
+            yeastGrams = totalFlour * hybridLeaven
         } else {
             yeastGrams = totalFlour * leaven
         }
@@ -229,7 +231,13 @@ enum DoughMath {
         }
         single.append(ScaledIngredient(id: "water", name: "Woda", grams: waterToAdd, bakerPercent: (waterToAdd / totalFlour) * 100))
         if let preferment {
-            single.append(ScaledIngredient(id: "preferment", name: recipe.leaveningKind.polishName, grams: preferment.totalGrams, bakerPercent: recipe.leaveningPercent))
+            let starterName = recipe.usesLievitoMadre
+                ? "Lievito Madre dojrzały (\(recipe.lievitoMadreStyle.polishName))"
+                : recipe.leaveningKind.polishName
+            single.append(ScaledIngredient(id: "preferment", name: starterName, grams: preferment.totalGrams, bakerPercent: recipe.leaveningPercent))
+            if recipe.usesHybridYeast && yeastGrams > 0.01 {
+                single.append(ScaledIngredient(id: "yeast", name: "Drożdże hybrydowe", grams: yeastGrams, bakerPercent: recipe.hybridYeastPercent))
+            }
         } else {
             single.append(ScaledIngredient(id: "yeast", name: recipe.leaveningKind.polishName, grams: yeastGrams, bakerPercent: recipe.leaveningPercent))
         }

@@ -38,10 +38,17 @@ enum FallbackDoughAdvisor {
         if matches(q, ["ogrza", "temper", "wyjac", "wyjm"]) {
             return temperAnswer(context)
         }
+        if matches(q, ["rinfresco", "lievito", "madre", "licoli", "zakwas", "odswiez", "kapiel"]) {
+            return lievitoAnswer(context)
+        }
         if matches(q, ["sol", "sól"]) {
             return "Sól dodaj po zaczynie, nie bezpośrednio na drożdże. W tej partii sól to \(TimeFormat.percent(context.saltPercent)) mąki. Po dosypaniu wyrabiaj, aż ciasto znów będzie gładkie. Aktualny krok: \(context.currentStepTitle)."
         }
         return statusAnswer(context, question: question)
+    }
+
+    private static func lievitoAnswer(_ context: AdvisorBatchContext) -> String {
+        "Dla \(context.doughName) Lievito Madre odśwież 3,5–4,5 h przed miesieniem w 26–28°C. Pasta Madre: 1:1:0,45, LiCoLi: 1:1:1, plus rezerwa do lodówki. Gotowy zaczyn urośnie 2,5–3×, zrobi kopułę i zapachnie słodkawo. Do dzieży dodaj go przed solą. Przy 48–120 h trzymaj lodówkę na 3–4°C. Aktualny krok: \(context.currentStepTitle)."
     }
 
     private static func fridgeAnswer(_ context: AdvisorBatchContext) -> String {
@@ -148,6 +155,9 @@ enum FallbackDoughAdvisor {
         }
         if matches(question, ["klej"]) {
             return KnowledgeBase.articles.first { $0.id == "sticky" }?.body ?? "Wydłuż autolizę i składaj mokrymi dłońmi."
+        }
+        if matches(question, ["rinfresco", "lievito", "madre", "licoli"]) {
+            return "Odśwież Lievito Madre 3,5–4,5 h przed miesieniem w 26–28°C. Pasta Madre 1:1:0,45, LiCoLi 1:1:1, plus około 100 g rezerwy. Po chłodni zrób kąpiel wodną."
         }
         return "Nie mam jeszcze aktywnej partii w kontekście. Uruchom ciasto na pulpicie albo wybierz partię u góry — wtedy odpowiem godzinami, temperaturami i kolejnym krokiem."
     }

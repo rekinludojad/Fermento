@@ -128,5 +128,6 @@ struct KitchenPresetBar: View {
                 }
             }
         }
+        .dismissesKeyboardInteractively()
     }
 }

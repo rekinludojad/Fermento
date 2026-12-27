@@ -59,7 +59,9 @@ struct RecipeEditorView: View {
                 .padding(20)
                 .padding(.bottom, presentation == .tab ? 128 : 40)
             }
+            .dismissesKeyboardInteractively()
         }
+        .kitchenKeyboard()
         .onAppear {
             seedKitchenIfNeeded()
             refreshAuto()
@@ -139,7 +141,12 @@ struct RecipeEditorView: View {
                 SectionLabel(text: "Opisz, co robisz")
                 TextField("np. 12 kulek 275g, duże ranty, piec 450/350, 72h, Nuvola + Manitoba", text: $briefText, axis: .vertical)
                     .foregroundStyle(theme.text)
+                    .onSubmit {
+                        KeyboardDismiss.resign()
+                        applyBrief()
+                    }
                 Button("Wypełnij Kreator") {
+                    KeyboardDismiss.resign()
                     applyBrief()
                 }
                 .font(.headline)
@@ -348,7 +355,7 @@ struct RecipeEditorView: View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 10) {
                 SectionLabel(text: "Skala")
-                Stepper("Kule: \(recipe.ballCount)", value: $recipe.ballCount, in: 1...40)
+                BallCountEditor(count: $recipe.ballCount)
                 fieldHeader("Waga kuli", field: .ballWeight)
                 Stepper("Waga kuli: \(Int(recipe.ballWeightGrams)) g", value: $recipe.ballWeightGrams, in: 80...1200, step: 5)
                     .onChange(of: recipe.ballWeightGrams) { _, _ in
@@ -413,17 +420,70 @@ struct RecipeEditorView: View {
                         }
                     }
                 }
+                .dismissesKeyboardInteractively()
                 Picker("Dostępny zaczyn", selection: $recipe.leaveningKind) {
                     ForEach(LeaveningKind.allCases) { kind in
                         Text(kind.polishName).tag(kind)
                     }
                 }
-                .onChange(of: recipe.leaveningKind) { _, _ in
+                .onChange(of: recipe.leaveningKind) { _, kind in
                     locks.unlock(.leavening)
+                    if kind == .lievitoMadre {
+                        recipe.prefermentStyle = .direct
+                    }
                     refreshAuto()
                     Haptics.tap()
                 }
+                if recipe.usesLievitoMadre {
+                    lievitoMadreControls
+                }
             }
+        }
+    }
+
+    private var lievitoMadreControls: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Picker("Rodzaj Lievito Madre", selection: $recipe.lievitoMadreStyle) {
+                ForEach(LievitoMadreStyle.allCases) { style in
+                    Text(style.polishName).tag(style)
+                }
+            }
+            .onChange(of: recipe.lievitoMadreStyle) { _, style in
+                recipe.lievitoMadreHydrationPercent = style.defaultHydrationPercent
+                refreshAuto()
+                Haptics.tap()
+            }
+            if recipe.lievitoMadreStyle == .pastaMadre {
+                Stepper(
+                    "Hydracja Pasta Madre: \(TimeFormat.percent(recipe.lievitoMadreHydrationPercent))",
+                    value: $recipe.lievitoMadreHydrationPercent,
+                    in: 45...50,
+                    step: 1
+                )
+                .onChange(of: recipe.lievitoMadreHydrationPercent) { _, _ in refreshAuto() }
+            }
+            Toggle("Hybryda: Lievito Madre + ślad drożdży", isOn: $recipe.usesHybridYeast)
+                .onChange(of: recipe.usesHybridYeast) { _, _ in refreshAuto() }
+            if recipe.usesHybridYeast {
+                Stepper(
+                    "Drożdże hybrydowe: \(TimeFormat.percent(recipe.hybridYeastPercent))",
+                    value: $recipe.hybridYeastPercent,
+                    in: 0.01...0.08,
+                    step: 0.01
+                )
+                .onChange(of: recipe.hybridYeastPercent) { _, _ in refreshAuto() }
+            }
+            Stepper(
+                "Rezerwa rinfresco: \(Int(recipe.rinfrescoReserveGrams)) g",
+                value: $recipe.rinfrescoReserveGrams,
+                in: 50...300,
+                step: 25
+            )
+            NavigationLink("Kalkulator odświeżania") {
+                RinfrescoCalculatorView(recipe: recipe)
+            }
+            .font(.headline)
+            .foregroundStyle(theme.accent)
         }
     }
 
@@ -510,6 +570,7 @@ struct RecipeEditorView: View {
                         }
                     }
                 }
+                .dismissesKeyboardInteractively()
                 ForEach(recipe.flourBlend) { item in
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
@@ -621,6 +682,16 @@ struct RecipeEditorView: View {
                 metric("Ciasto", BakerPrecision.grams(scaled.totalDoughGrams, fine: false))
                 metric("Kula", BakerPrecision.grams(recipe.ballWeightGrams, fine: false))
                 metric("W mieszanki", "\(Int(recipe.flourW.rounded()))")
+                if recipe.usesLievitoMadre, let preferment = scaled.preferment {
+                    metric("Lievito Madre dojrzały", BakerPrecision.grams(preferment.totalGrams, fine: false))
+                    metric("Mąka z zaczynu", BakerPrecision.grams(preferment.flourGrams, fine: false))
+                    metric("Woda z zaczynu", BakerPrecision.grams(preferment.waterGrams, fine: false))
+                    metric("Mąka do dzieży", BakerPrecision.grams(scaled.flourToAddGrams, fine: false))
+                    metric("Woda do dzieży", BakerPrecision.grams(scaled.waterToAddGrams, fine: false))
+                    Text("Hydracja \(TimeFormat.percent(recipe.hydrationPercent)) liczy mąkę i wodę z Lievito Madre. Do dzieży ważysz tylko resztę.")
+                        .font(.caption)
+                        .foregroundStyle(theme.secondary)
+                }
                 ForEach(scaled.stages) { stage in
                     Text(stage.title)
                         .font(.headline)
@@ -663,10 +734,7 @@ struct RecipeEditorView: View {
                         Text(step.title)
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(theme.text)
-                        Text(step.instruction)
-                            .font(.caption)
-                            .foregroundStyle(theme.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                        StepGuideCard(batch: nil, recipe: recipe, step: step, compact: true)
                     }
                     .padding(.vertical, 2)
                 }

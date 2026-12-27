@@ -6,7 +6,8 @@ enum KitchenTab: Int, Hashable {
     case kitchen = 0
     case kreator = 1
     case fermentation = 2
-    case knowledge = 3
+    case advisor = 3
+    case knowledge = 4
 }
 
 @MainActor
@@ -27,6 +28,9 @@ final class AppStore: ObservableObject {
     @Published var selectedTab: KitchenTab = .kitchen
     @Published var openedBatchID: UUID?
     @Published var kitchenBanner: String?
+    @Published var advisorBatchID: UUID?
+    @Published var advisorPrompt: String?
+    @Published var advisorPromptToken = UUID()
 
     private let persistence: Persistence
     private let notifications: NotificationScheduling
@@ -346,9 +350,16 @@ final class AppStore: ObservableObject {
         saveRecipe(recipe)
     }
 
+    func openAdvisor(batchID: UUID?, prompt: String) {
+        advisorBatchID = batchID
+        advisorPrompt = prompt
+        advisorPromptToken = UUID()
+        selectedTab = .advisor
+    }
+
     func startGolden(_ recipe: DoughRecipe, ballCount: Int) {
         var copy = recipe
-        copy.ballCount = max(ballCount, 1)
+        copy.ballCount = BallCountMath.clamp(ballCount)
         startBatch(from: copy, name: recipe.name)
     }
 

@@ -38,6 +38,10 @@ struct KnowledgeHubView: View {
             .navigationDestination(for: UUID.self) { id in
                 BatchDetailView(batchID: id)
             }
+            .kitchenKeyboard()
+            .onChange(of: section) { _, _ in
+                KeyboardDismiss.resign()
+            }
         }
     }
 }

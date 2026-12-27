@@ -77,6 +77,7 @@ struct FlourAtlasView: View {
                         }
                     }
                 }
+                .dismissesKeyboardInteractively()
                 if country == "Wszystkie" || country == "Włochy" {
                     SectionLabel(text: "Twoje mąki")
                     ForEach(pinned) { flour in
@@ -91,7 +92,10 @@ struct FlourAtlasView: View {
             .padding(.top, 12)
             .padding(.bottom, 128)
         }
+        .dismissesKeyboardInteractively()
         .searchable(text: $query, prompt: "Mąka, młyn, typ")
+        .onSubmit(of: .search) { KeyboardDismiss.resign() }
+        .kitchenKeyboard()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -184,6 +188,8 @@ struct CustomFlourEditor: View {
                 TextField("Notatki", text: $notes, axis: .vertical)
             }
             .navigationTitle(existing == nil ? "Własna mąka" : "Edytuj mąkę")
+            .dismissesKeyboardInteractively()
+            .kitchenKeyboard()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Anuluj") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -274,7 +280,9 @@ struct WBlenderView: View {
             }
             .padding(20)
         }
+        .dismissesKeyboardInteractively()
         .navigationTitle("Mieszanka W")
+        .kitchenKeyboard()
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -304,6 +312,25 @@ struct KnowledgeListView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
+                NavigationLink {
+                    RinfrescoCalculatorView()
+                } label: {
+                    ArtisanCard {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("LIEVITO MADRE")
+                                .font(.caption.weight(.semibold))
+                                .tracking(1.1)
+                                .foregroundStyle(theme.accent)
+                            Text("Kalkulator odświeżania")
+                                .font(.title3.weight(.semibold))
+                                .fontDesign(.serif)
+                                .foregroundStyle(theme.text)
+                            Text("Pasta Madre, LiCoLi, hybryda, kąpiel wodna i rezerwa do lodówki.")
+                                .foregroundStyle(theme.secondary)
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
                 ForEach(KnowledgeBase.articles) { article in
                     ArtisanCard {
                         VStack(alignment: .leading, spacing: 8) {
@@ -326,5 +353,6 @@ struct KnowledgeListView: View {
             .padding(.top, 20)
             .padding(.bottom, 128)
         }
+        .dismissesKeyboardInteractively()
     }
 }

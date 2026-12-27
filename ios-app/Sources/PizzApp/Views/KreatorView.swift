@@ -12,6 +12,7 @@ struct KreatorView: View {
                 ScreenBackground()
             }
         }
+        .kitchenKeyboard()
         .onAppear {
             if recipe == nil {
                 recipe = KreatorMath.seededRecipe(oven: store.activeOven)

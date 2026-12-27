@@ -48,6 +48,8 @@ struct BakeReviewSheet: View {
                     Button("Zapisz") { save() }
                 }
             }
+            .dismissesKeyboardInteractively()
+            .kitchenKeyboard()
             .onAppear {
                 if let existing = store.batch(id: batchID)?.bakeReview {
                     review = existing

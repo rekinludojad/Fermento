@@ -150,7 +150,7 @@ enum LeaveningKind: String, Codable, CaseIterable, Identifiable, Hashable {
         case .freshYeast: return "Drożdże świeże"
         case .instantYeast: return "Drożdże instant"
         case .levain100: return "Zakwas 100% hydracji"
-        case .lievitoMadre: return "Lievito Madre (Molino Grassi)"
+        case .lievitoMadre: return "Lievito Madre"
         }
     }
 
@@ -183,6 +183,34 @@ enum LeaveningKind: String, Codable, CaseIterable, Identifiable, Hashable {
         case .levain100: return 1.0
         case .lievitoMadre: return 0.5
         default: return nil
+        }
+    }
+}
+
+enum LievitoMadreStyle: String, Codable, CaseIterable, Identifiable, Hashable {
+    case pastaMadre
+    case licoli
+
+    var id: String { rawValue }
+
+    var polishName: String {
+        switch self {
+        case .pastaMadre: return "Pasta Madre stały"
+        case .licoli: return "LiCoLi płynny"
+        }
+    }
+
+    var defaultHydrationPercent: Double {
+        switch self {
+        case .pastaMadre: return 50
+        case .licoli: return 100
+        }
+    }
+
+    var refreshRatioLabel: String {
+        switch self {
+        case .pastaMadre: return "1 : 1 : 0,45"
+        case .licoli: return "1 : 1 : 1"
         }
     }
 }
@@ -315,13 +343,13 @@ enum GuideStepKind: String, Codable, CaseIterable, Hashable {
     var polishInstruction: String {
         switch self {
         case .mixPreferment:
-            return "Wymieszaj mąkę, wodę i drożdże prefermentu. Przykryj i zostaw do dojrzewania."
+            return "Odważ składniki prefermentu, wymieszaj według metody i przykryj do dojrzewania."
         case .prefermentRest:
-            return "Preferment ma być wypukły, pachnący i gotowy do ciasta właściwego."
+            return "Nie ruszaj prefermentu. Sprawdź objętość, bąbelki i zapach przed ciastem właściwym."
         case .autolyse:
-            return "Wymieszaj mąkę z wodą do pełnego nawilżenia. Przykryj i zostaw w spokoju."
+            return "Połącz mąkę z wodą bez soli i drożdży. Przykryj na 30–60 minut."
         case .addLeaven:
-            return "Rozprowadź drożdże lub zakwas w cieście. Wyrabiaj, aż masa będzie jednolita."
+            return "Dodaj drożdże, zakwas albo dojrzały preferment i wyrabiaj do jednolitej masy."
         case .addSalt:
             return "Dodaj sól i wyrabiaj, aż ciasto znów będzie gładkie i sprężyste."
         case .addOil:
@@ -423,6 +451,11 @@ struct DoughRecipe: Codable, Hashable, Identifiable {
     var ovenTopC: Double
     var ovenBottomC: Double
     var crustGoal: CrustGoal
+    var lievitoMadreStyle: LievitoMadreStyle
+    var lievitoMadreHydrationPercent: Double
+    var usesHybridYeast: Bool
+    var hybridYeastPercent: Double
+    var rinfrescoReserveGrams: Double
     var createdAt: Date
     var updatedAt: Date
 
@@ -453,6 +486,11 @@ struct DoughRecipe: Codable, Hashable, Identifiable {
         ovenTopC: Double = 450,
         ovenBottomC: Double = 350,
         crustGoal: CrustGoal? = nil,
+        lievitoMadreStyle: LievitoMadreStyle = .pastaMadre,
+        lievitoMadreHydrationPercent: Double? = nil,
+        usesHybridYeast: Bool = false,
+        hybridYeastPercent: Double = 0.03,
+        rinfrescoReserveGrams: Double = 100,
         createdAt: Date = Date(),
         updatedAt: Date = Date()
     ) {
@@ -482,6 +520,11 @@ struct DoughRecipe: Codable, Hashable, Identifiable {
         self.ovenTopC = ovenTopC
         self.ovenBottomC = ovenBottomC
         self.crustGoal = crustGoal ?? CrustGoal.from(style: style)
+        self.lievitoMadreStyle = lievitoMadreStyle
+        self.lievitoMadreHydrationPercent = lievitoMadreHydrationPercent ?? lievitoMadreStyle.defaultHydrationPercent
+        self.usesHybridYeast = usesHybridYeast
+        self.hybridYeastPercent = hybridYeastPercent
+        self.rinfrescoReserveGrams = rinfrescoReserveGrams
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }
@@ -501,6 +544,16 @@ struct DoughRecipe: Codable, Hashable, Identifiable {
         case .biga: return min(max(bigaHydrationPercent, 44), 50)
         }
     }
+
+    var usesLievitoMadre: Bool { leaveningKind == .lievitoMadre }
+
+    var effectiveLeavenHydration: Double? {
+        if leaveningKind == .lievitoMadre {
+            let raw = lievitoMadreStyle == .licoli ? 100 : min(max(lievitoMadreHydrationPercent, 45), 50)
+            return raw / 100
+        }
+        return leaveningKind.prefermentHydration
+    }
 }
 
 extension DoughRecipe {
@@ -511,6 +564,7 @@ extension DoughRecipe {
         case flourBlend, flourW, prefermentStyle, prefermentFlourPercent
         case bigaHydrationPercent, prefermentHours, isGolden, createdAt, updatedAt
         case ovenKind, ovenTopC, ovenBottomC, crustGoal
+        case lievitoMadreStyle, lievitoMadreHydrationPercent, usesHybridYeast, hybridYeastPercent, rinfrescoReserveGrams
     }
 
     init(from decoder: Decoder) throws {
@@ -541,6 +595,11 @@ extension DoughRecipe {
         ovenTopC = try c.decodeIfPresent(Double.self, forKey: .ovenTopC) ?? 450
         ovenBottomC = try c.decodeIfPresent(Double.self, forKey: .ovenBottomC) ?? 350
         crustGoal = try c.decodeIfPresent(CrustGoal.self, forKey: .crustGoal) ?? CrustGoal.from(style: style)
+        lievitoMadreStyle = try c.decodeIfPresent(LievitoMadreStyle.self, forKey: .lievitoMadreStyle) ?? .pastaMadre
+        lievitoMadreHydrationPercent = try c.decodeIfPresent(Double.self, forKey: .lievitoMadreHydrationPercent) ?? lievitoMadreStyle.defaultHydrationPercent
+        usesHybridYeast = try c.decodeIfPresent(Bool.self, forKey: .usesHybridYeast) ?? false
+        hybridYeastPercent = try c.decodeIfPresent(Double.self, forKey: .hybridYeastPercent) ?? 0.03
+        rinfrescoReserveGrams = try c.decodeIfPresent(Double.self, forKey: .rinfrescoReserveGrams) ?? 100
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
         updatedAt = try c.decodeIfPresent(Date.self, forKey: .updatedAt) ?? Date()
     }
@@ -979,6 +1038,9 @@ enum TimeFormat {
     }
 
     static func grams(_ value: Double) -> String {
+        if value >= 10_000 {
+            return PolishFormat.decimal(value / 1000, digits: 2) + " kg"
+        }
         if value >= 100 {
             return String(format: "%.0f g", value.rounded())
         }

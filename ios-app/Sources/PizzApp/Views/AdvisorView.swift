@@ -56,6 +56,7 @@ struct AdvisorView: View {
                         .padding(.top, 12)
                         .padding(.bottom, 20)
                     }
+                    .dismissesKeyboardInteractively()
                     .onChange(of: messages.count) { _, _ in
                         if let last = messages.last {
                             withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
@@ -66,6 +67,7 @@ struct AdvisorView: View {
             }
         }
         .modifier(AdvisorTitleModifier(enabled: ownsNavigationTitle))
+        .kitchenKeyboard()
         .onAppear {
             advisor.refreshAvailability()
             if selectedBatchID == nil {
@@ -202,6 +204,7 @@ struct AdvisorView: View {
             Button {
                 let text = draft
                 draft = ""
+                KeyboardDismiss.resign()
                 Task { await send(text) }
             } label: {
                 Image(systemName: "arrow.up.circle.fill")
@@ -219,6 +222,7 @@ struct AdvisorView: View {
     private func send(_ raw: String) async {
         let question = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, !isResponding else { return }
+        KeyboardDismiss.resign()
         isResponding = true
         messages.append(AdvisorMessage(isUser: true, text: question))
         let replyID = UUID()

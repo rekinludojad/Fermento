@@ -48,27 +48,33 @@ struct HandsFreeKitchenView: View {
                         .font(.title.weight(.semibold).monospacedDigit())
                         .foregroundStyle(.white)
 
-                    let lines = StepIngredients.lines(for: step, recipe: batch.recipe)
-                    if !lines.isEmpty {
-                        VStack(alignment: .leading, spacing: 8) {
+                    let guide = StepGuideBuilder.guide(for: step, recipe: batch.recipe)
+                    VStack(alignment: .leading, spacing: 10) {
+                        if !guide.ingredients.isEmpty {
                             Text("TERAZ DODAJ")
                                 .font(.caption.weight(.bold))
                                 .tracking(1.4)
                                 .foregroundStyle(Palette.wheat)
-                            ForEach(lines) { item in
+                            ForEach(guide.ingredients) { item in
                                 HStack {
                                     Text(item.name)
                                     Spacer()
-                                    Text(TimeFormat.grams(item.grams))
+                                    Text(item.id == "balls" ? "\(Int(item.grams))" : TimeFormat.grams(item.grams))
                                         .font(.title2.monospacedDigit().weight(.semibold))
                                 }
                                 .foregroundStyle(.white)
                             }
                         }
-                    } else {
-                        Text(step.instruction)
-                            .font(.title3)
-                            .foregroundStyle(.white.opacity(0.86))
+                        if let waterC = guide.waterC {
+                            Text("Woda \(PolishFormat.celsius(waterC))")
+                                .font(.title3.weight(.semibold))
+                                .foregroundStyle(.white)
+                        }
+                        ForEach(Array(guide.microSteps.prefix(4).enumerated()), id: \.offset) { index, line in
+                            Text("\(index + 1). \(line)")
+                                .font(.title3)
+                                .foregroundStyle(.white.opacity(0.9))
+                        }
                     }
 
                     Spacer()
@@ -128,10 +134,13 @@ struct HandsFreeKitchenView: View {
 
     private func speak(batch: DoughBatch, step: GuideStep) {
         guard speakEnabled else { return }
-        let weights = StepIngredients.lines(for: step, recipe: batch.recipe)
-            .map { "\($0.name) \(TimeFormat.grams($0.grams))" }
+        let guide = StepGuideBuilder.guide(for: step, recipe: batch.recipe)
+        let weights = guide.ingredients
+            .map { item in
+                item.id == "balls" ? "\(Int(item.grams)) kul" : "\(item.name) \(TimeFormat.grams(item.grams))"
+            }
             .joined(separator: ", ")
-        var text = "\(batch.name). \(step.title). \(step.instruction)"
+        var text = "\(batch.name). \(step.title). \(guide.microSteps.joined(separator: " "))"
         if !weights.isEmpty {
             text += " Teraz dodaj: \(weights)."
         }

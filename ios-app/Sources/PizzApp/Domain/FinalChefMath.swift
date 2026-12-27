@@ -68,7 +68,7 @@ enum EmergencyDoughMath {
         var recipe = StylePresets.recipe(for: .neapolitan)
         recipe.name = "Dokrętka awaryjna \(Int(clampedHours)) h"
         recipe.notes = "Ciasto na dziś: wyższa dawka drożdży, cieplejsza woda, fermentacja w temperaturze pokojowej bez lodówki."
-        recipe.ballCount = max(ballCount, 1)
+        recipe.ballCount = BallCountMath.clamp(ballCount)
         recipe.ballWeightGrams = ballWeightGrams
         recipe.hydrationPercent = includeMaltAndOil ? 63 : 62
         recipe.saltPercent = 2.6

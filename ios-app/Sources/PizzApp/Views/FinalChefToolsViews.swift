@@ -88,7 +88,7 @@ struct EmergencyDoughView: View {
                                 }
                             }
                             .pickerStyle(.segmented)
-                            Stepper("Kule: \(ballCount)", value: $ballCount, in: 4...40)
+                            BallCountEditor(count: $ballCount)
                             Toggle("Słód i oliwa", isOn: $includeMaltAndOil)
                         }
                     }
@@ -132,8 +132,10 @@ struct EmergencyDoughView: View {
                 .padding(20)
                 .padding(.bottom, 80)
             }
+            .dismissesKeyboardInteractively()
         }
         .navigationTitle("Dokrętka")
+        .kitchenKeyboard()
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -181,7 +183,7 @@ struct TraySizingView: View {
                                 }
                             }
                             .pickerStyle(.segmented)
-                            Stepper("Kule w partii: \(ballCount)", value: $ballCount, in: 1...80)
+                            BallCountEditor(count: $ballCount, title: "Kule w partii")
                         }
                     }
 
@@ -205,8 +207,10 @@ struct TraySizingView: View {
                 }
                 .padding(20)
             }
+            .dismissesKeyboardInteractively()
         }
         .navigationTitle("Kule i kuwety")
+        .kitchenKeyboard()
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -264,8 +268,10 @@ struct KitchenTrainingView: View {
                 .padding(20)
                 .padding(.bottom, 80)
             }
+            .dismissesKeyboardInteractively()
         }
         .navigationTitle("Ściągawka")
+        .kitchenKeyboard()
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -292,7 +298,7 @@ struct LeftoverConverterView: View {
                                 .font(.title2.weight(.semibold))
                                 .fontDesign(.serif)
                                 .foregroundStyle(theme.text)
-                            Stepper("Pozostałe kule: \(balls)", value: $balls, in: 1...40)
+                            BallCountEditor(count: $balls, title: "Pozostałe kule")
                             Stepper("Wiek ciasta: \(Int(ageHours)) h", value: $ageHours, in: 8...168, step: 4)
                             Stepper("Waga kuli: \(Int(ballWeight)) g", value: $ballWeight, in: 120...400, step: 10)
                             if store.remainingBallsAcrossTrays > 0 {
@@ -332,8 +338,10 @@ struct LeftoverConverterView: View {
                 .padding(20)
                 .padding(.bottom, 80)
             }
+            .dismissesKeyboardInteractively()
         }
         .navigationTitle("Resztki")
+        .kitchenKeyboard()
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             if store.remainingBallsAcrossTrays > 0 {
