@@ -28,6 +28,7 @@ struct RecipeEditorView: View {
     @State private var aiReview: KreatorAIReview?
     @State private var aiBusy = false
     @State private var aiApplyMessage: String?
+    @State private var expertMode = false
     @StateObject private var chefAI = KreatorChefAI()
 
     private let quickFlourIDs = ["caputo-saccorosso", "caputo-pizzeria", "caputo-nuvola", "caputo-manitoba"]
@@ -49,16 +50,23 @@ struct RecipeEditorView: View {
         ZStack {
             ScreenBackground()
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 18) {
                     identityCard
-                    briefCard
-                    crustGoalCard
+                    modeToggle
+                    if expertMode {
+                        briefCard
+                        crustGoalCard
+                    }
                     kitchenConditionsCard
                     generatedRecipeCard
                 }
                 .padding(20)
-                .padding(.bottom, presentation == .tab ? 128 : 40)
+                .padding(.bottom, 40)
             }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                LiveRecipeStrip(recipe: recipe, waterC: liveDDT.requiredWaterC)
+            }
+            .safeAreaPadding(.bottom, 100)
             .dismissesKeyboardInteractively()
         }
         .kitchenKeyboard()
@@ -108,20 +116,70 @@ struct RecipeEditorView: View {
             ovenKind: recipe.ovenKind,
             ovenTopC: recipe.ovenTopC,
             ovenBottomC: recipe.ovenBottomC,
-            crustGoal: recipe.crustGoal
+            crustGoal: recipe.crustGoal,
+            doughGrams: recipe.totalDoughGrams
         )
+    }
+
+    private var liveDDT: DDTResult {
+        let scaled = DoughMath.scale(recipe)
+        let water = recipe.usesBuiltPreferment || recipe.usesLievitoMadre ? scaled.waterToAddGrams : scaled.totalWaterGrams
+        return DDTMath.calculate(
+            DDTInput(
+                targetDoughC: ddtTarget,
+                roomC: ddtRoom,
+                flourC: ddtFlour,
+                mixer: ddtMixer,
+                prefermentC: (recipe.usesBuiltPreferment || recipe.usesLievitoMadre) ? 20 : nil,
+                waterGrams: water,
+                coldWaterC: ddtColdWater
+            )
+        )
+    }
+
+    private var modeToggle: some View {
+        ArtisanCard {
+            VStack(alignment: .leading, spacing: 8) {
+                CardHeader(
+                    title: "Tryb Kreatora",
+                    subtitle: expertMode
+                        ? "Ekspert pokazuje hydrację, sól, temperatury, piec i wszystkie drobne ustawienia."
+                        : "Prosty zostawia tylko kulki, wagę, czas, mąkę i zaczyn. Resztę PizzApp liczy sam.",
+                    systemImage: "slider.horizontal.3"
+                )
+                HStack(spacing: 6) {
+                    modeButton("Prosty", selected: !expertMode) { expertMode = false }
+                    modeButton("Ekspert", selected: expertMode) { expertMode = true }
+                }
+                .padding(4)
+                .background(theme.background, in: Capsule())
+            }
+        }
+    }
+
+    private func modeButton(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            action()
+            Haptics.tap()
+        } label: {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .background(selected ? theme.accent : Color.clear, in: Capsule())
+                .foregroundStyle(selected ? Color.white : theme.text)
+        }
+        .buttonStyle(.plain)
     }
 
     private var identityCard: some View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 10) {
-                    PizzAppIcon(kind: recipe.crustGoal.pizzIcon, size: 26, tint: theme.accent)
-                    SectionLabel(text: "Kreator ciasta")
-                }
-                Text("Ustaw efekt i warunki w kuchni. PizzApp ułoży najlepsze ciasto na żywo.")
-                    .font(.subheadline)
-                    .foregroundStyle(theme.secondary)
+                CardHeader(
+                    title: "Kreator ciasta",
+                    subtitle: "Ustawiasz, ile pizzy robisz i jaki chcesz rant. PizzApp liczy resztę na żywo.",
+                    systemImage: "flame.fill"
+                )
                 TextField("Nazwa zapisu", text: $recipe.name)
                     .foregroundStyle(theme.text)
                 Button("Resetuj wszystko do Auto") {
@@ -244,11 +302,13 @@ struct RecipeEditorView: View {
     private var kitchenConditionsCard: some View {
         VStack(alignment: .leading, spacing: 16) {
             SectionLabel(text: "Twoje warunki w kuchni")
-            ovenCard
-            kitchenTempsCard
+            scaleCard
             timeAndLeavenCard
             flourCard
-            scaleCard
+            if expertMode {
+                ovenCard
+                kitchenTempsCard
+            }
         }
     }
 
@@ -256,12 +316,15 @@ struct RecipeEditorView: View {
         VStack(alignment: .leading, spacing: 16) {
             SectionLabel(text: "Wygenerowane ciasto")
             recommendationCard
-            aiReviewCard
-            adaptationCard
-            prefermentCard
-            ddtCard
             liveMathCard
-            scheduleCard
+            DoughGuideLink(recipe: recipe, mixer: ddtMixer)
+            if expertMode {
+                aiReviewCard
+                adaptationCard
+                prefermentCard
+                ddtCard
+                scheduleCard
+            }
             actionCard
         }
     }
@@ -269,11 +332,13 @@ struct RecipeEditorView: View {
     private var ovenCard: some View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 8) {
-                    PizzAppIcon(kind: .oven, size: 18, tint: theme.accent)
-                    SectionLabel(text: "Profil pieca")
-                }
-                Picker("Piec", selection: $recipe.ovenKind) {
+                CardHeader(
+                    title: "Profil pieca",
+                    subtitle: "Góra piecze rant, dół piecze spód. Ustaw prawdziwe temperatury swojego pieca.",
+                    systemImage: "oven.fill",
+                    termID: "piec"
+                )
+                LabeledPickerRow(title: "Rodzaj pieca", termID: "piec", selection: $recipe.ovenKind) {
                     ForEach(OvenKind.allCases) { kind in
                         Text(kind.polishName).tag(kind)
                     }
@@ -325,7 +390,11 @@ struct RecipeEditorView: View {
     private var recommendationCard: some View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 10) {
-                SectionLabel(text: "Rekomendowane ciasto")
+                CardHeader(
+                    title: "Rekomendowane ciasto",
+                    subtitle: "To jest skrót tego, co PizzApp ułożył z Twoich ustawień.",
+                    systemImage: "text.badge.checkmark"
+                )
                 Text(liveSummary)
                     .font(.body)
                     .foregroundStyle(theme.text)
@@ -356,7 +425,11 @@ struct RecipeEditorView: View {
     private var scaleCard: some View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 10) {
-                SectionLabel(text: "Skala")
+                CardHeader(
+                    title: "Skala",
+                    subtitle: "Ile kulek robisz i ile waży jedna kulka. Od tego zależą wszystkie gramy.",
+                    systemImage: "circle.grid.3x3.fill"
+                )
                 BallCountEditor(count: $recipe.ballCount)
                 fieldHeader("Waga kuli", field: .ballWeight)
                 EditableSliderRow(title: "Waga kuli", value: $recipe.ballWeightGrams, range: 80...1200, step: 5, unit: "g", digits: 0) {
@@ -370,7 +443,11 @@ struct RecipeEditorView: View {
     private var adaptationCard: some View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 14) {
-                SectionLabel(text: "Auto / Ręcznie")
+                CardHeader(
+                    title: "Auto / Ręcznie",
+                    subtitle: "Auto liczy hydrację, sól i dawkę zaczynu. Ręcznie zostawia Twoją liczbę.",
+                    systemImage: "wand.and.stars"
+                )
                 adaptedSlider("Hydracja", field: .hydration, value: $recipe.hydrationPercent, range: 45...100)
                 Text("Bezpieczny zakres mąki: \(TimeFormat.percent(recommendation.hydrationMin))–\(TimeFormat.percent(recommendation.hydrationMax))")
                     .font(.caption)
@@ -393,7 +470,12 @@ struct RecipeEditorView: View {
     private var kitchenTempsCard: some View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 10) {
-                SectionLabel(text: "Temperatury kuchni")
+                CardHeader(
+                    title: "Temperatury kuchni",
+                    subtitle: "Ciepła kuchnia przyspiesza ciasto. Zimna lodówka je spowalnia.",
+                    systemImage: "thermometer.medium",
+                    termID: "temperatury"
+                )
                 EditableSliderRow(title: "Kuchnia", value: $ddtRoom, range: 10...34, step: 0.5, unit: "°C", digits: 1) {
                     refreshAuto()
                 }
@@ -408,8 +490,13 @@ struct RecipeEditorView: View {
     private var timeAndLeavenCard: some View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 10) {
-                SectionLabel(text: "Czas i zaczyn")
-                EditableSliderRow(title: "Fermentacja", value: $recipe.targetFermentationHours, range: 4...168, step: 1, unit: "h", digits: 0) {
+                CardHeader(
+                    title: "Czas i zaczyn",
+                    subtitle: "Im dłużej ciasto leży, tym mniej zaczynu potrzebuje.",
+                    systemImage: "clock.fill",
+                    termID: "puntata"
+                )
+                EditableSliderRow(title: "Fermentacja", value: $recipe.targetFermentationHours, range: 4...168, step: 1, unit: "h", digits: 0, glossaryID: "puntata") {
                     refreshAuto()
                 }
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -421,11 +508,13 @@ struct RecipeEditorView: View {
                                 Haptics.tap()
                             }
                             .buttonStyle(.bordered)
+                            .fixedSize()
                         }
                     }
+                    .padding(.trailing, 28)
                 }
                 .dismissesKeyboardInteractively()
-                Picker("Dostępny zaczyn", selection: $recipe.leaveningKind) {
+                LabeledPickerRow(title: "Rodzaj zaczynu", selection: $recipe.leaveningKind) {
                     ForEach(LeaveningKind.allCases) { kind in
                         Text(kind.polishName).tag(kind)
                     }
@@ -447,29 +536,35 @@ struct RecipeEditorView: View {
 
     private var lievitoMadreControls: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Picker("Rodzaj Lievito Madre", selection: $recipe.lievitoMadreStyle) {
-                ForEach(LievitoMadreStyle.allCases) { style in
-                    Text(style.polishName).tag(style)
-                }
-            }
+            SegmentedChoice(
+                title: "Typ Lievito Madre",
+                termID: recipe.lievitoMadreStyle == .pastaMadre ? "pastaMadre" : "licoli",
+                selection: $recipe.lievitoMadreStyle,
+                label: { $0.polishName }
+            )
             .onChange(of: recipe.lievitoMadreStyle) { _, style in
                 recipe.lievitoMadreHydrationPercent = style.defaultHydrationPercent
                 refreshAuto()
                 Haptics.tap()
             }
-            if recipe.lievitoMadreStyle == .pastaMadre {
-                EditableSliderRow(title: "Hydracja Pasta Madre", value: $recipe.lievitoMadreHydrationPercent, range: 45...50, step: 1, unit: "%", digits: 0) {
-                    refreshAuto()
+            if expertMode {
+                if recipe.lievitoMadreStyle == .pastaMadre {
+                    EditableSliderRow(title: "Hydracja Pasta Madre", value: $recipe.lievitoMadreHydrationPercent, range: 45...50, step: 1, unit: "%", digits: 0, glossaryID: "hydracjaPastaMadre") {
+                        refreshAuto()
+                    }
                 }
-            }
-            Toggle("Hybryda: Lievito Madre + ślad drożdży", isOn: $recipe.usesHybridYeast)
+                HStack {
+                    Toggle("Hybryda: Lievito Madre + ślad drożdży", isOn: $recipe.usesHybridYeast)
+                    InfoHelpButton(termID: "hybryda")
+                }
                 .onChange(of: recipe.usesHybridYeast) { _, _ in refreshAuto() }
-            if recipe.usesHybridYeast {
-                EditableSliderRow(title: "Drożdże hybrydowe", value: $recipe.hybridYeastPercent, range: 0.01...0.08, step: 0.01, unit: "%", digits: 2) {
-                    refreshAuto()
+                if recipe.usesHybridYeast {
+                    EditableSliderRow(title: "Drożdże hybrydowe", value: $recipe.hybridYeastPercent, range: 0.01...0.08, step: 0.01, unit: "%", digits: 2, glossaryID: "hybryda") {
+                        refreshAuto()
+                    }
                 }
+                EditableSliderRow(title: "Rezerwa rinfresco", value: $recipe.rinfrescoReserveGrams, range: 50...300, step: 25, unit: "g", digits: 0, glossaryID: "rezerwa")
             }
-            EditableSliderRow(title: "Rezerwa rinfresco", value: $recipe.rinfrescoReserveGrams, range: 50...300, step: 25, unit: "g", digits: 0)
             NavigationLink("Kalkulator odświeżania") {
                 RinfrescoCalculatorView(recipe: recipe)
             }
@@ -481,7 +576,7 @@ struct RecipeEditorView: View {
     private var adaptedWorkflow: some View {
         VStack(alignment: .leading, spacing: 6) {
             fieldHeader("Prowadzenie", field: .workflow)
-            Picker("Prowadzenie", selection: $recipe.workflow) {
+            LabeledPickerRow(title: "Prowadzenie fermentacji", selection: $recipe.workflow) {
                 ForEach(FermentWorkflow.allCases) { workflow in
                     Text(workflow.polishName).tag(workflow)
                 }
@@ -507,11 +602,14 @@ struct RecipeEditorView: View {
     private var prefermentCard: some View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    PizzAppIcon(kind: .levainJar, size: 18, tint: theme.accent)
-                    fieldHeader("Metoda", field: .method)
-                }
-                Picker("Metoda", selection: $recipe.prefermentStyle) {
+                CardHeader(
+                    title: "Metoda",
+                    subtitle: "Ciasto bezpośrednie jest najprostsze. Poolish i biga dają więcej smaku i rantu.",
+                    systemImage: "drop.fill",
+                    termID: recipe.prefermentStyle == .biga ? "biga" : (recipe.prefermentStyle == .poolish ? "poolish" : "autoliza")
+                )
+                fieldHeader("Metoda", field: .method)
+                LabeledPickerRow(title: "Metoda zaczynu", selection: $recipe.prefermentStyle) {
                     ForEach(PrefermentStyle.allCases) { style in
                         Text(style.polishName).tag(style)
                     }
@@ -535,10 +633,12 @@ struct RecipeEditorView: View {
     private var flourCard: some View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 8) {
-                    PizzAppIcon(kind: .flour, size: 18, tint: theme.accent)
-                    SectionLabel(text: "Mieszanka mąk")
-                }
+                CardHeader(
+                    title: "Mieszanka mąk",
+                    subtitle: "W i białko liczą się z udziału każdej mąki, na przykład Saccorosso W 310 z Pizzerią W 270.",
+                    systemImage: "leaf.fill",
+                    termID: "silaW"
+                )
                 HStack {
                     MetricChip(label: "W mieszanki", value: "\(Int(recommendation.effectiveW.rounded()))")
                     MetricChip(label: "Białko", value: proteinLabel)
@@ -602,7 +702,7 @@ struct RecipeEditorView: View {
                     Haptics.tap()
                 }
                 .foregroundStyle(theme.accent)
-                Picker("Dodaj mąkę", selection: $selectedFlourID) {
+                LabeledPickerRow(title: "Dodaj mąkę", selection: $selectedFlourID) {
                     ForEach(FlourAtlas.catalog(custom: customFlours.flours)) { flour in
                         Text(flour.name).tag(flour.id)
                     }
@@ -624,27 +724,21 @@ struct RecipeEditorView: View {
     }
 
     private var ddtCard: some View {
-        let scaled = DoughMath.scale(recipe)
-        let water = recipe.usesBuiltPreferment ? scaled.waterToAddGrams : scaled.totalWaterGrams
-        let result = DDTMath.calculate(
-            DDTInput(
-                targetDoughC: ddtTarget,
-                roomC: ddtRoom,
-                flourC: ddtFlour,
-                mixer: ddtMixer,
-                prefermentC: recipe.usesBuiltPreferment ? 20 : nil,
-                waterGrams: water,
-                coldWaterC: ddtColdWater
-            )
-        )
+        let result = liveDDT
         return ArtisanCard {
             VStack(alignment: .leading, spacing: 10) {
+                CardHeader(
+                    title: "DDT / temperatura wody",
+                    subtitle: "Cel to ciasto 23–25°C na koniec miesienia. Za ciepła woda przyspiesza fermentację.",
+                    systemImage: "drop.fill",
+                    termID: "ddt"
+                )
                 fieldHeader("DDT / temperatura wody", field: .ddtTarget)
-                EditableSliderRow(title: "Ciasto", value: $ddtTarget, range: 18...28, step: 0.5, unit: "°C", digits: 1) {
+                EditableSliderRow(title: "Ciasto", value: $ddtTarget, range: 18...28, step: 0.5, unit: "°C", digits: 1, glossaryID: "ddt") {
                     guard !applyingAuto else { return }
                     locks.lock(.ddtTarget)
                 }
-                Picker("Wyrabianie", selection: $ddtMixer) {
+                LabeledPickerRow(title: "Wyrabianie", selection: $ddtMixer) {
                     ForEach(MixerKind.allCases) { mixer in
                         Text(mixer.polishName).tag(mixer)
                     }
@@ -667,7 +761,11 @@ struct RecipeEditorView: View {
         let scaled = DoughMath.scale(recipe)
         return ArtisanCard {
             VStack(alignment: .leading, spacing: 8) {
-                SectionLabel(text: "Gramatura na żywo")
+                CardHeader(
+                    title: "Gramatura na żywo",
+                    subtitle: "To są gramy, które ważysz do dzieży. Liczby zmieniają się od razu, gdy ruszysz suwak.",
+                    systemImage: "scalemass.fill"
+                )
                 metric("Ciasto", BakerPrecision.grams(scaled.totalDoughGrams, fine: false))
                 metric("Kula", BakerPrecision.grams(recipe.ballWeightGrams, fine: false))
                 metric("W mieszanki", "\(Int(recipe.flourW.rounded()))")
@@ -709,7 +807,11 @@ struct RecipeEditorView: View {
         let steps = GuidedSchedule.makeSteps(for: recipe, start: Date())
         return ArtisanCard {
             VStack(alignment: .leading, spacing: 8) {
-                SectionLabel(text: "Harmonogram z godzinami")
+                CardHeader(
+                    title: "Harmonogram z godzinami",
+                    subtitle: "Kiedy mieszać, kiedy do lodówki i kiedy wyjąć kule przed pieczeniem.",
+                    systemImage: "calendar"
+                )
                 Text(recommendation.scheduleNote)
                     .foregroundStyle(theme.text)
                 metric("Wyrastanie w kuchni", PolishFormat.decimal(recommendation.bulkHours, digits: 1) + " h")
@@ -776,7 +878,8 @@ struct RecipeEditorView: View {
                 value: value,
                 range: range,
                 unit: "%",
-                digits: field == .leavening && !recipe.leaveningKind.isPreferment ? 2 : 1
+                digits: field == .leavening && !recipe.leaveningKind.isPreferment ? 2 : 1,
+                glossaryID: GlossaryCatalog.id(forTitle: title)
             ) {
                 guard !applyingAuto else { return }
                 locks.lock(field)
@@ -789,6 +892,9 @@ struct RecipeEditorView: View {
             Text(title)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(theme.text)
+            if let term = GlossaryCatalog.id(forTitle: title) {
+                InfoHelpButton(termID: term)
+            }
             Spacer()
             Text(locks.isManual(field) ? "Ręcznie" : "Auto")
                 .font(.caption.weight(.semibold))

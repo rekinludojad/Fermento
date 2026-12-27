@@ -90,7 +90,8 @@ struct FlourAtlasView: View {
             }
             .padding(.horizontal, 20)
             .padding(.top, 12)
-            .padding(.bottom, 128)
+            .padding(.bottom, 40)
+            .safeAreaPadding(.bottom, 100)
         }
         .dismissesKeyboardInteractively()
         .searchable(text: $query, prompt: "Mąka, młyn, typ")
@@ -307,13 +308,33 @@ struct WBlenderView: View {
 }
 
 struct KnowledgeListView: View {
+    @EnvironmentObject private var store: AppStore
     @Environment(\.pizzTheme) private var theme
 
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
                 NavigationLink {
-                    RinfrescoCalculatorView()
+                    DoughAcademyView()
+                } label: {
+                    ArtisanCard {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("AKADEMIA CIASTA")
+                                .font(.caption.weight(.semibold))
+                                .tracking(1.1)
+                                .foregroundStyle(theme.accent)
+                            Text("Instrukcja robienia ciasta krok po kroku")
+                                .font(.title3.weight(.semibold))
+                                .fontDesign(.serif)
+                                .foregroundStyle(theme.text)
+                            Text("Od mąki i zaczynu aż po wypiek, z naprawą typowych błędów amatora.")
+                                .foregroundStyle(theme.secondary)
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+                NavigationLink {
+                    RinfrescoCalculatorView(recipe: store.urgentBatch?.recipe.usesLievitoMadre == true ? store.urgentBatch?.recipe : nil)
                 } label: {
                     ArtisanCard {
                         VStack(alignment: .leading, spacing: 6) {
@@ -351,7 +372,8 @@ struct KnowledgeListView: View {
             }
             .padding(.horizontal, 20)
             .padding(.top, 20)
-            .padding(.bottom, 128)
+            .padding(.bottom, 40)
+            .safeAreaPadding(.bottom, 100)
         }
         .dismissesKeyboardInteractively()
     }

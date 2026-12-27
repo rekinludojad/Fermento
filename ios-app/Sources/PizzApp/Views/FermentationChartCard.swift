@@ -24,7 +24,12 @@ struct FermentationChartCard: View {
         VStack(alignment: .leading, spacing: 14) {
             ArtisanCard {
                 VStack(alignment: .leading, spacing: 12) {
-                    SectionLabel(text: "Wykres fermentacji")
+                    CardHeader(
+                        title: "Wykres fermentacji",
+                        subtitle: "Krzywa pokazuje, czy ciasto zdąży dojrzeć do wypieku.",
+                        systemImage: "chart.xyaxis.line",
+                        termID: "puntata"
+                    )
                     chart(forecast: forecast, comparison: comparison)
                     legend
                     milestoneRow(forecast: forecast)

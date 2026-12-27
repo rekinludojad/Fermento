@@ -1,10 +1,12 @@
 import SwiftUI
 
 enum Palette {
-    static let ovenBlack = Color(red: 0.043, green: 0.039, blue: 0.035)      // #0B0A09
+    static let ovenBlack = Color(red: 0.039, green: 0.035, blue: 0.031)      // #0A0908
     static let charcoal = Color(red: 0.078, green: 0.071, blue: 0.063)       // #141210
-    static let stone = Color(red: 0.114, green: 0.102, blue: 0.090)          // #1D1A17
+    static let stone = Color(red: 0.090, green: 0.078, blue: 0.071)          // #171412
     static let terracotta = Color(red: 0.851, green: 0.365, blue: 0.224)     // #D95D39
+    static let terracottaHot = Color(red: 0.910, green: 0.435, blue: 0.227)  // #E86F3A
+    static let warmBorder = Color(red: 0.227, green: 0.192, blue: 0.169)     // #3A312B
     static let ember = Color(red: 0.949, green: 0.624, blue: 0.220)          // #F29F38
     static let flourCream = Color(red: 0.969, green: 0.953, blue: 0.925)     // #F7F3EC
     static let stoneText = Color(red: 0.651, green: 0.616, blue: 0.576)      // #A69D93

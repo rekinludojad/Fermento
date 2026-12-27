@@ -51,6 +51,7 @@ struct DashboardView: View {
                                     ArtisanCard {
                                         StepGuideCard(batch: urgent, recipe: urgent.recipe, step: step)
                                     }
+                                    DoughGuideLink(recipe: urgent.recipe)
                                     HStack(spacing: 10) {
                                         Button {
                                             Haptics.confirm()

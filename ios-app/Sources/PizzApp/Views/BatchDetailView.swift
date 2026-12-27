@@ -26,6 +26,7 @@ struct BatchDetailView: View {
                             ArtisanCard {
                                 StepGuideCard(batch: batch, recipe: batch.recipe, step: step)
                             }
+                            DoughGuideLink(recipe: batch.recipe)
                         } else {
                             ArtisanCard {
                                 Text("Partia przeszła cały harmonogram. Oceń kule i piecz, gdy są napowietrzone.")

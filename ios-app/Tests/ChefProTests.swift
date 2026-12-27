@@ -17,13 +17,13 @@ final class ChefProTests: XCTestCase {
         let result = DDTMath.calculate(
             DDTInput(targetDoughC: 22, roomC: 26, flourC: 25, mixer: .spiral, waterGrams: 500, coldWaterC: 12)
         )
-        // 22*3 - 26 - 25 - 10 = 5
-        XCTAssertEqual(result.requiredWaterC, 5, accuracy: 0.01)
+        // 22*3 - 26 - 25 - 8 = 7
+        XCTAssertEqual(result.requiredWaterC, 7, accuracy: 0.01)
         XCTAssertTrue(result.needsIce)
         XCTAssertEqual(result.iceGrams + result.coldWaterGrams, 500, accuracy: 0.05)
         XCTAssertGreaterThan(result.iceGrams, 0)
-        // ice fraction = (12-5)/(12-0) = 7/12
-        XCTAssertEqual(result.iceGrams, 500 * (7.0 / 12.0), accuracy: 0.2)
+        // ice fraction = (12-7)/(12-0) = 5/12
+        XCTAssertEqual(result.iceGrams, 500 * (5.0 / 12.0), accuracy: 0.2)
     }
 
     func testPoolishSplitsFlourAndWaterAcrossTwoStages() {

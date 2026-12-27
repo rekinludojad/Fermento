@@ -277,8 +277,8 @@ enum MixerKind: String, Codable, CaseIterable, Identifiable, Hashable {
         switch self {
         case .hand: return 2
         case .planetary: return 6
-        case .spiral: return 10
-        case .fork: return 8
+        case .spiral: return 8
+        case .fork: return 7
         }
     }
 }

@@ -35,6 +35,19 @@ struct ScaledDough: Equatable {
     var stages: [IngredientStage]
 }
 
+struct BowlMassBalance: Equatable {
+    var bowlFlourGrams: Double
+    var bowlWaterGrams: Double
+    var prefermentOrLMGrams: Double
+    var saltGrams: Double
+    var oilGrams: Double
+    var sugarGrams: Double
+    var extraYeastGrams: Double
+    var weighedTotalGrams: Double
+    var targetDoughGrams: Double
+    var effectiveHydrationPercent: Double
+}
+
 enum DoughMath {
     /// Baker's math: every percentage is relative to total flour, including flour locked in a preferment.
     static func scale(_ recipe: DoughRecipe) -> ScaledDough {
@@ -249,6 +262,40 @@ enum DoughMath {
             single.append(ScaledIngredient(id: "sugar", name: "Cukier", grams: sugarGrams, bakerPercent: recipe.sugarPercent))
         }
         return [IngredientStage(id: "direct", title: "Ciasto bezpośrednie", ingredients: single)]
+    }
+
+    static func massBalance(_ recipe: DoughRecipe) -> BowlMassBalance {
+        let scaled = scale(recipe)
+        let prefermentGrams = scaled.preferment?.totalGrams ?? 0
+        let extraYeast: Double
+        if recipe.usesBuiltPreferment {
+            extraYeast = 0
+        } else if scaled.preferment != nil {
+            extraYeast = scaled.yeastGrams
+        } else {
+            extraYeast = scaled.yeastGrams
+        }
+        let weighed = scaled.flourToAddGrams
+            + scaled.waterToAddGrams
+            + prefermentGrams
+            + scaled.saltGrams
+            + scaled.oilGrams
+            + scaled.sugarGrams
+            + extraYeast
+        let flour = scaled.totalFlourGrams
+        let water = scaled.totalWaterGrams
+        return BowlMassBalance(
+            bowlFlourGrams: scaled.flourToAddGrams,
+            bowlWaterGrams: scaled.waterToAddGrams,
+            prefermentOrLMGrams: prefermentGrams,
+            saltGrams: scaled.saltGrams,
+            oilGrams: scaled.oilGrams,
+            sugarGrams: scaled.sugarGrams,
+            extraYeastGrams: extraYeast,
+            weighedTotalGrams: weighed,
+            targetDoughGrams: recipe.totalDoughGrams,
+            effectiveHydrationPercent: flour > 0 ? (water / flour) * 100 : 0
+        )
     }
 
     /// Fresh yeast is roughly 3× instant by weight for the same activity.

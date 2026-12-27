@@ -59,7 +59,9 @@ enum DDTMath {
                 iceGrams: 0,
                 coldWaterGrams: water,
                 needsIce: false,
-                note: "Użyj wody o temperaturze \(format(required)). Lód nie jest potrzebny."
+                note: required < 4
+                    ? "Woda wyszła poniżej 4°C. Użyj wody z lodem i schłodź mąkę."
+                    : "Użyj wody o temperaturze \(format(required)). Lód nie jest potrzebny."
             )
         }
 
@@ -68,7 +70,9 @@ enum DDTMath {
         let ice = water * iceFraction
         let cold = water - ice
         let note: String
-        if required < input.iceC {
+        if required < 4 {
+            note = "Woda wyszła poniżej 4°C. Użyj wody z lodem i schłodź mąkę, inaczej ciasto wyjdzie za ciepłe."
+        } else if required < input.iceC {
             note = "Nawet sam lód może nie wystarczyć. Schłodź mąkę albo obniż tarcie miksera."
         } else {
             note = "Woda musi być zimniejsza niż kran. Zmieszaj lód z zimną wodą, żeby trafić w \(format(required))."

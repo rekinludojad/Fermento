@@ -34,6 +34,7 @@ struct AdaptationInput: Equatable {
     var ovenTopC: Double = 450
     var ovenBottomC: Double = 350
     var crustGoal: CrustGoal = .stg
+    var doughGrams: Double = 1620
 }
 
 struct AdaptationResult: Equatable {
@@ -199,6 +200,14 @@ enum DoughAdaptation {
             style: style,
             workflow: workflow
         )
+        let adjustedDose: Double = {
+            let raw = dose * FermentationModel.thermalMassDoseFactor(doughGrams: input.doughGrams)
+            if input.leavening.isPreferment {
+                return (min(max(raw, 6), 32) * 10).rounded() / 10
+            }
+            let precision = input.leavening == .instantYeast ? 1000.0 : 100.0
+            return (raw * precision).rounded() / precision
+        }()
         let ddt = ddtTarget(hours: hours, roomC: input.roomC)
         let split = scheduleSplit(hours: hours, workflow: workflow)
         let bakeAdvice = bakeAdvice(input: input, heat: heat, hydration: hydration)
@@ -222,7 +231,7 @@ enum DoughAdaptation {
             salt: salt,
             oil: oil,
             sugar: sugar,
-            leaveningPercent: dose,
+            leaveningPercent: adjustedDose,
             workflow: workflow,
             method: method,
             ballWeightGrams: ballWeight,
@@ -272,12 +281,13 @@ enum DoughAdaptation {
     ) -> Double {
         let duration = FermentationDuration.clamp(hours)
         let split = scheduleSplit(hours: duration, workflow: workflow)
-        let roomRate = FermentationModel.activity(temperatureC: roomC)
-        let fridgeRate = FermentationModel.activity(temperatureC: fridgeC)
+        let q10 = FermentationModel.q10(for: kind)
+        let roomRate = FermentationModel.activity(temperatureC: roomC, q10: q10)
+        let fridgeRate = FermentationModel.activity(temperatureC: fridgeC, q10: q10)
         let activityHours = split.bulk * roomRate + split.fridge * fridgeRate + split.temper * roomRate
-        let reference = 2.2 * FermentationModel.activity(temperatureC: 22)
-            + 43.8 * FermentationModel.activity(temperatureC: 4)
-            + 2.0 * FermentationModel.activity(temperatureC: 20)
+        let reference = 2.2 * FermentationModel.activity(temperatureC: 22, q10: q10)
+            + 43.8 * FermentationModel.activity(temperatureC: 4, q10: q10)
+            + 2.0 * FermentationModel.activity(temperatureC: 20, q10: q10)
         let base48: Double
         switch kind {
         case .freshYeast: base48 = 0.12

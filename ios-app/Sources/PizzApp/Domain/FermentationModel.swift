@@ -311,7 +311,7 @@ enum FermentationModel {
     }
 
     static func hourlyRate(recipe: DoughRecipe, temperatureC: Double) -> Double {
-        let q10 = 2.15
+        let q10 = q10(for: recipe.leaveningKind)
         let tempFactor = pow(q10, (temperatureC - 18) / 10)
         let doseFactor = doseActivity(recipe)
         let hydrationFactor = 0.85 + (recipe.hydrationPercent - 55) / 80
@@ -320,8 +320,22 @@ enum FermentationModel {
         return max(0.002, 0.085 * tempFactor * doseFactor * hydrationFactor * saltFactor * flourFactor)
     }
 
-    static func activity(temperatureC: Double) -> Double {
-        pow(2.15, (temperatureC - 18) / 10)
+    static func q10(for kind: LeaveningKind) -> Double {
+        switch kind {
+        case .levain100, .lievitoMadre: return 2.1
+        case .freshYeast, .instantYeast: return 2.0
+        }
+    }
+
+    static func activity(temperatureC: Double, q10: Double = 2.0) -> Double {
+        pow(q10, (temperatureC - 18) / 10)
+    }
+
+    /// Large commercial doughs cool slowly in the fridge, so they keep fermenting longer.
+    static func thermalMassDoseFactor(doughGrams: Double) -> Double {
+        guard doughGrams > 5000 else { return 1 }
+        let extra = min((doughGrams - 5000) / 25000, 1)
+        return 1 - extra * 0.12
     }
 
     private static func doseActivity(_ recipe: DoughRecipe) -> Double {

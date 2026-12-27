@@ -49,4 +49,10 @@ enum RinfrescoMath {
             hydrationPercent: recipe.lievitoMadreHydrationPercent
         )
     }
+
+    static func syncedInputs(from recipe: DoughRecipe) -> (needed: Double, reserve: Double, style: LievitoMadreStyle, hydration: Double)? {
+        guard let plan = plan(for: recipe) else { return nil }
+        let hydration = recipe.lievitoMadreStyle == .licoli ? 100 : recipe.lievitoMadreHydrationPercent
+        return (plan.neededStarterGrams, plan.reserveGrams, recipe.lievitoMadreStyle, hydration)
+    }
 }

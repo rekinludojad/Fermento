@@ -82,12 +82,11 @@ struct EmergencyDoughView: View {
                                 .foregroundStyle(theme.text)
                             Text("Gdy na zmianie brakuje kul. Wyższa dawka drożdży, cieplejsza woda i fermentacja w kuchni.")
                                 .foregroundStyle(theme.secondary)
-                            Picker("Czas", selection: $hours) {
+                            LabeledPickerRow(title: "Czas fermentacji", termID: "puntata", selection: $hours) {
                                 ForEach(EmergencyDoughMath.hourChoices, id: \.self) { value in
                                     Text("\(Int(value)) h").tag(value)
                                 }
                             }
-                            .pickerStyle(.segmented)
                             BallCountEditor(count: $ballCount)
                             Toggle("Słód i oliwa", isOn: $includeMaltAndOil)
                         }
