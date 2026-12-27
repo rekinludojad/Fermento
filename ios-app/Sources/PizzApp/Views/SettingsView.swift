@@ -94,10 +94,17 @@ struct SettingsView: View {
                                     get: { store.showFoodCost },
                                     set: { store.setFoodCostVisible($0) }
                                 ))
-                                Stepper("Mąka \(PolishFormat.decimal(store.flourPricePLN, digits: 2)) zł/kg", value: Binding(
-                                    get: { store.flourPricePLN },
-                                    set: { store.setFlourPrice($0) }
-                                ), in: 1...30, step: 0.5)
+                                EditableSliderRow(
+                                    title: "Mąka",
+                                    value: Binding(
+                                        get: { store.flourPricePLN },
+                                        set: { store.setFlourPrice($0) }
+                                    ),
+                                    range: 1...30,
+                                    step: 0.5,
+                                    unit: "zł/kg",
+                                    digits: 2
+                                )
                                 NavigationLink("Porównaj 2 partie") { BatchCompareView() }
                             }
                         }
@@ -105,10 +112,17 @@ struct SettingsView: View {
                         ArtisanCard {
                             VStack(alignment: .leading, spacing: 10) {
                                 SectionLabel(text: "Mikser i piec")
-                                Stepper("Dzieża \(String(format: "%.0f", store.mixerCapacityKg)) kg", value: Binding(
-                                    get: { store.mixerCapacityKg },
-                                    set: { store.setMixerCapacity($0) }
-                                ), in: 5...40, step: 1)
+                                EditableSliderRow(
+                                    title: "Dzieża",
+                                    value: Binding(
+                                        get: { store.mixerCapacityKg },
+                                        set: { store.setMixerCapacity($0) }
+                                    ),
+                                    range: 5...40,
+                                    step: 1,
+                                    unit: "kg",
+                                    digits: 0
+                                )
                                 ForEach(store.ovenProfiles) { oven in
                                     Button {
                                         store.selectOven(oven)

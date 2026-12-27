@@ -28,6 +28,15 @@ struct BallCountEditor: View {
                 Stepper(title, value: clampedCount, in: BallCountMath.range)
                     .labelsHidden()
             }
+            Slider(
+                value: Binding(
+                    get: { Double(BallCountMath.clamp(count)) },
+                    set: { count = BallCountMath.clamp(Int($0.rounded())) }
+                ),
+                in: Double(BallCountMath.minimum)...Double(BallCountMath.maximum),
+                step: 1
+            )
+            .tint(theme.accent)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(BallCountMath.presets, id: \.self) { preset in

@@ -12,8 +12,8 @@ struct BatchRescueSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Stepper("Kuchnia \(Int(kitchenTemp))°C", value: $kitchenTemp, in: 12...36, step: 1)
-                Stepper("Serwis \(PolishFormat.signed(serviceShift, digits: 1)) h", value: $serviceShift, in: -4...6, step: 0.5)
+                EditableSliderRow(title: "Kuchnia", value: $kitchenTemp, range: 12...36, step: 1, unit: "°C", digits: 0)
+                EditableSliderRow(title: "Serwis", value: $serviceShift, range: -4...6, step: 0.5, unit: "h", digits: 1)
                 if let batch = store.batch(id: batchID) {
                     let advice = BatchRescue.advise(batch: batch, kitchenTempC: kitchenTemp, serviceShiftHours: serviceShift)
                     Text(advice.summary)

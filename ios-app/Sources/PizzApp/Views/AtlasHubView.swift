@@ -247,8 +247,8 @@ struct WBlenderView: View {
                         picker("Mąka 1", selection: $firstID)
                         picker("Mąka 2", selection: $secondID)
                         picker("Mąka 3 (opcjonalnie)", selection: $thirdID, allowNone: true)
-                        Stepper("Docelowe W: \(Int(targetW))", value: $targetW, in: 180...400, step: 5)
-                        Stepper("Mąka łącznie: \(Int(totalGrams)) g", value: $totalGrams, in: 200...5000, step: 50)
+                        EditableSliderRow(title: "Docelowe W", value: $targetW, range: 180...400, step: 5, unit: "W", digits: 0)
+                        EditableSliderRow(title: "Mąka łącznie", value: $totalGrams, range: 200...5000, step: 50, unit: "g", digits: 0)
                     }
                 }
                 if let mix {

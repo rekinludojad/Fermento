@@ -299,8 +299,8 @@ struct LeftoverConverterView: View {
                                 .fontDesign(.serif)
                                 .foregroundStyle(theme.text)
                             BallCountEditor(count: $balls, title: "Pozostałe kule")
-                            Stepper("Wiek ciasta: \(Int(ageHours)) h", value: $ageHours, in: 8...168, step: 4)
-                            Stepper("Waga kuli: \(Int(ballWeight)) g", value: $ballWeight, in: 120...400, step: 10)
+                            EditableSliderRow(title: "Wiek ciasta", value: $ageHours, range: 8...168, step: 4, unit: "h", digits: 0)
+                            EditableSliderRow(title: "Waga kuli", value: $ballWeight, range: 120...400, step: 10, unit: "g", digits: 0)
                             if store.remainingBallsAcrossTrays > 0 {
                                 Button("Weź stan z kuwet (\(store.remainingBallsAcrossTrays))") {
                                     balls = store.remainingBallsAcrossTrays

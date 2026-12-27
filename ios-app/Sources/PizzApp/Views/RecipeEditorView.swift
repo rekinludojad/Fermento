@@ -287,10 +287,12 @@ struct RecipeEditorView: View {
                 Text("\(Int(recipe.ovenTopC.rounded()))°C góra / \(Int(recipe.ovenBottomC.rounded()))°C dół")
                     .font(.title3.weight(.semibold).monospacedDigit())
                     .foregroundStyle(theme.text)
-                Stepper("Temperatura góry: \(Int(recipe.ovenTopC.rounded()))°C", value: $recipe.ovenTopC, in: 180...500, step: 5)
-                    .onChange(of: recipe.ovenTopC) { _, _ in refreshAuto() }
-                Stepper("Temperatura dołu: \(Int(recipe.ovenBottomC.rounded()))°C", value: $recipe.ovenBottomC, in: 160...500, step: 5)
-                    .onChange(of: recipe.ovenBottomC) { _, _ in refreshAuto() }
+                EditableSliderRow(title: "Temperatura góry", value: $recipe.ovenTopC, range: 180...550, step: 5, unit: "°C", digits: 0) {
+                    refreshAuto()
+                }
+                EditableSliderRow(title: "Temperatura dołu", value: $recipe.ovenBottomC, range: 160...550, step: 5, unit: "°C", digits: 0) {
+                    refreshAuto()
+                }
                 if recipe.ovenKind == .electric {
                     Button("Preset 450°C góra / 350°C dół") {
                         recipe.ovenTopC = 450
@@ -357,11 +359,10 @@ struct RecipeEditorView: View {
                 SectionLabel(text: "Skala")
                 BallCountEditor(count: $recipe.ballCount)
                 fieldHeader("Waga kuli", field: .ballWeight)
-                Stepper("Waga kuli: \(Int(recipe.ballWeightGrams)) g", value: $recipe.ballWeightGrams, in: 80...1200, step: 5)
-                    .onChange(of: recipe.ballWeightGrams) { _, _ in
-                        guard !applyingAuto else { return }
-                        locks.lock(.ballWeight)
-                    }
+                EditableSliderRow(title: "Waga kuli", value: $recipe.ballWeightGrams, range: 80...1200, step: 5, unit: "g", digits: 0) {
+                    guard !applyingAuto else { return }
+                    locks.lock(.ballWeight)
+                }
             }
         }
     }
@@ -370,7 +371,7 @@ struct RecipeEditorView: View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 14) {
                 SectionLabel(text: "Auto / Ręcznie")
-                adaptedSlider("Hydracja", field: .hydration, value: $recipe.hydrationPercent, range: 50...90)
+                adaptedSlider("Hydracja", field: .hydration, value: $recipe.hydrationPercent, range: 45...100)
                 Text("Bezpieczny zakres mąki: \(TimeFormat.percent(recommendation.hydrationMin))–\(TimeFormat.percent(recommendation.hydrationMax))")
                     .font(.caption)
                     .foregroundStyle(theme.secondary)
@@ -393,11 +394,13 @@ struct RecipeEditorView: View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 10) {
                 SectionLabel(text: "Temperatury kuchni")
-                Stepper("Kuchnia \(DDTMath.format(ddtRoom))", value: $ddtRoom, in: 10...34, step: 0.5)
-                    .onChange(of: ddtRoom) { _, _ in refreshAuto() }
-                Stepper("Lodówka \(DDTMath.format(ddtFridge))", value: $ddtFridge, in: 2...8, step: 0.5)
-                    .onChange(of: ddtFridge) { _, _ in refreshAuto() }
-                Stepper("Mąka \(DDTMath.format(ddtFlour))", value: $ddtFlour, in: 8...30, step: 0.5)
+                EditableSliderRow(title: "Kuchnia", value: $ddtRoom, range: 10...34, step: 0.5, unit: "°C", digits: 1) {
+                    refreshAuto()
+                }
+                EditableSliderRow(title: "Lodówka", value: $ddtFridge, range: 2...8, step: 0.5, unit: "°C", digits: 1) {
+                    refreshAuto()
+                }
+                EditableSliderRow(title: "Mąka", value: $ddtFlour, range: 8...30, step: 0.5, unit: "°C", digits: 1)
             }
         }
     }
@@ -406,8 +409,9 @@ struct RecipeEditorView: View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 10) {
                 SectionLabel(text: "Czas i zaczyn")
-                Stepper("Fermentacja: \(Int(recipe.targetFermentationHours)) h", value: $recipe.targetFermentationHours, in: 4...168, step: 1)
-                    .onChange(of: recipe.targetFermentationHours) { _, _ in refreshAuto() }
+                EditableSliderRow(title: "Fermentacja", value: $recipe.targetFermentationHours, range: 4...168, step: 1, unit: "h", digits: 0) {
+                    refreshAuto()
+                }
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(FermentationDuration.presets, id: \.self) { hours in
@@ -454,31 +458,18 @@ struct RecipeEditorView: View {
                 Haptics.tap()
             }
             if recipe.lievitoMadreStyle == .pastaMadre {
-                Stepper(
-                    "Hydracja Pasta Madre: \(TimeFormat.percent(recipe.lievitoMadreHydrationPercent))",
-                    value: $recipe.lievitoMadreHydrationPercent,
-                    in: 45...50,
-                    step: 1
-                )
-                .onChange(of: recipe.lievitoMadreHydrationPercent) { _, _ in refreshAuto() }
+                EditableSliderRow(title: "Hydracja Pasta Madre", value: $recipe.lievitoMadreHydrationPercent, range: 45...50, step: 1, unit: "%", digits: 0) {
+                    refreshAuto()
+                }
             }
             Toggle("Hybryda: Lievito Madre + ślad drożdży", isOn: $recipe.usesHybridYeast)
                 .onChange(of: recipe.usesHybridYeast) { _, _ in refreshAuto() }
             if recipe.usesHybridYeast {
-                Stepper(
-                    "Drożdże hybrydowe: \(TimeFormat.percent(recipe.hybridYeastPercent))",
-                    value: $recipe.hybridYeastPercent,
-                    in: 0.01...0.08,
-                    step: 0.01
-                )
-                .onChange(of: recipe.hybridYeastPercent) { _, _ in refreshAuto() }
+                EditableSliderRow(title: "Drożdże hybrydowe", value: $recipe.hybridYeastPercent, range: 0.01...0.08, step: 0.01, unit: "%", digits: 2) {
+                    refreshAuto()
+                }
             }
-            Stepper(
-                "Rezerwa rinfresco: \(Int(recipe.rinfrescoReserveGrams)) g",
-                value: $recipe.rinfrescoReserveGrams,
-                in: 50...300,
-                step: 25
-            )
+            EditableSliderRow(title: "Rezerwa rinfresco", value: $recipe.rinfrescoReserveGrams, range: 50...300, step: 25, unit: "g", digits: 0)
             NavigationLink("Kalkulator odświeżania") {
                 RinfrescoCalculatorView(recipe: recipe)
             }
@@ -505,12 +496,11 @@ struct RecipeEditorView: View {
     private var adaptedW: some View {
         VStack(alignment: .leading, spacing: 6) {
             fieldHeader("Siła mąki W", field: .flourW)
-            Stepper("W \(Int(recipe.flourW.rounded()))", value: $recipe.flourW, in: 160...420, step: 5)
-                .onChange(of: recipe.flourW) { _, _ in
-                    guard !applyingAuto else { return }
-                    locks.lock(.flourW)
-                    refreshAuto()
-                }
+            EditableSliderRow(title: "Siła mąki W", value: $recipe.flourW, range: 160...420, step: 5, unit: "W", digits: 0) {
+                guard !applyingAuto else { return }
+                locks.lock(.flourW)
+                refreshAuto()
+            }
         }
     }
 
@@ -536,10 +526,7 @@ struct RecipeEditorView: View {
                     Haptics.tap()
                 }
                 if recipe.usesBuiltPreferment {
-                    Slider(value: $recipe.prefermentFlourPercent, in: 10...70)
-                    Text("Mąka w prefermencie \(TimeFormat.percent(recipe.prefermentFlourPercent))")
-                        .font(.caption)
-                        .foregroundStyle(theme.secondary)
+                    EditableSliderRow(title: "Mąka w prefermencie", value: $recipe.prefermentFlourPercent, range: 10...70, step: 1, unit: "%", digits: 0)
                 }
             }
         }
@@ -576,7 +563,6 @@ struct RecipeEditorView: View {
                         HStack {
                             Text(item.name).foregroundStyle(theme.text)
                             Spacer()
-                            Text(TimeFormat.percent(item.percent)).monospacedDigit().foregroundStyle(theme.secondary)
                             if recipe.flourBlend.count > 1 {
                                 Button {
                                     recipe.flourBlend.removeAll { $0.id == item.id }
@@ -591,7 +577,8 @@ struct RecipeEditorView: View {
                                 .accessibilityLabel("Usuń \(item.name)")
                             }
                         }
-                        Slider(
+                        EditableSliderRow(
+                            title: "Udział",
                             value: Binding(
                                 get: { item.percent },
                                 set: {
@@ -599,7 +586,10 @@ struct RecipeEditorView: View {
                                     refreshAuto()
                                 }
                             ),
-                            in: 0...100
+                            range: 0...100,
+                            step: 1,
+                            unit: "%",
+                            digits: 0
                         )
                     }
                 }
@@ -650,11 +640,10 @@ struct RecipeEditorView: View {
         return ArtisanCard {
             VStack(alignment: .leading, spacing: 10) {
                 fieldHeader("DDT / temperatura wody", field: .ddtTarget)
-                Stepper("Ciasto \(DDTMath.format(ddtTarget))", value: $ddtTarget, in: 18...28, step: 0.5)
-                    .onChange(of: ddtTarget) { _, _ in
-                        guard !applyingAuto else { return }
-                        locks.lock(.ddtTarget)
-                    }
+                EditableSliderRow(title: "Ciasto", value: $ddtTarget, range: 18...28, step: 0.5, unit: "°C", digits: 1) {
+                    guard !applyingAuto else { return }
+                    locks.lock(.ddtTarget)
+                }
                 Picker("Wyrabianie", selection: $ddtMixer) {
                     ForEach(MixerKind.allCases) { mixer in
                         Text(mixer.polishName).tag(mixer)
@@ -782,17 +771,16 @@ struct RecipeEditorView: View {
     private func adaptedSlider(_ title: String, field: AdaptedField, value: Binding<Double>, range: ClosedRange<Double>) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             fieldHeader(title, field: field)
-            HStack {
-                Text(TimeFormat.percent(value.wrappedValue))
-                    .monospacedDigit()
-                    .foregroundStyle(theme.text)
-                Spacer()
+            EditableSliderRow(
+                title: "",
+                value: value,
+                range: range,
+                unit: "%",
+                digits: field == .leavening && !recipe.leaveningKind.isPreferment ? 2 : 1
+            ) {
+                guard !applyingAuto else { return }
+                locks.lock(field)
             }
-            Slider(value: value, in: range)
-                .onChange(of: value.wrappedValue) { _, _ in
-                    guard !applyingAuto else { return }
-                    locks.lock(field)
-                }
         }
     }
 

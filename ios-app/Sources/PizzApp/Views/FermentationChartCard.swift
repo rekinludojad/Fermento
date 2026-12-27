@@ -339,18 +339,14 @@ struct FermentationChartCard: View {
     }
 
     private func sliderRow(_ title: String, value: Binding<Double>, range: ClosedRange<Double>, suffix: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text(title).foregroundStyle(theme.secondary)
-                Spacer()
-                Text(suffix.contains("h") ? PolishFormat.signed(value.wrappedValue, digits: 1) + suffix : PolishFormat.decimal(value.wrappedValue, digits: 0) + suffix)
-                    .monospacedDigit()
-                    .foregroundStyle(theme.text)
-            }
-            .font(.subheadline)
-            Slider(value: value, in: range, step: suffix.contains("h") ? 0.5 : 1)
-                .tint(theme.accent)
-        }
+        EditableSliderRow(
+            title: title,
+            value: value,
+            range: range,
+            step: suffix.contains("h") ? 0.5 : 1,
+            unit: suffix.trimmingCharacters(in: .whitespaces),
+            digits: suffix.contains("h") ? 1 : 0
+        )
     }
 
     private func deltaCopy(_ comparison: WhatIfComparison) -> String {

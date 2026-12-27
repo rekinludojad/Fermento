@@ -58,8 +58,8 @@ struct TemperingCalculatorCard: View {
             VStack(alignment: .leading, spacing: 10) {
                 SectionLabel(text: "Kiedy wyjąć kuwety")
                 DatePicker("Start serwisu", selection: $serviceStart)
-                Stepper("Kuchnia \(Int(kitchenC))°C", value: $kitchenC, in: 14...36)
-                Stepper("Lodówka \(Int(fridgeC))°C", value: $fridgeC, in: 2...8)
+                EditableSliderRow(title: "Kuchnia", value: $kitchenC, range: 14...36, step: 1, unit: "°C", digits: 0)
+                EditableSliderRow(title: "Lodówka", value: $fridgeC, range: 2...8, step: 1, unit: "°C", digits: 0)
                 Text(TimeFormat.clock.string(from: plan.pullAt))
                     .font(.system(size: 36, weight: .semibold, design: .rounded).monospacedDigit())
                     .foregroundStyle(theme.accent)

@@ -25,7 +25,7 @@ struct ProductionPlannerView: View {
                                 }
                             }
                             BallCountEditor(count: $balls)
-                            Stepper("Leżakowanie: \(Int(hours)) h", value: $hours, in: 4...168, step: 12)
+                            EditableSliderRow(title: "Leżakowanie", value: $hours, range: 4...168, step: 1, unit: "h", digits: 0)
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 8) {
                                     ForEach(FermentationDuration.presets, id: \.self) { preset in

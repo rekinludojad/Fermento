@@ -44,10 +44,10 @@ struct RinfrescoCalculatorView: View {
                             .onChange(of: style) { _, newStyle in
                                 hydration = newStyle.defaultHydrationPercent
                             }
-                            Stepper("LM do ciasta: \(Int(needed.rounded())) g", value: $needed, in: 20...4000, step: 10)
-                            Stepper("Rezerwa: \(Int(reserve.rounded())) g", value: $reserve, in: 0...500, step: 25)
+                            EditableSliderRow(title: "LM do ciasta", value: $needed, range: 20...4000, step: 10, unit: "g", digits: 0)
+                            EditableSliderRow(title: "Rezerwa", value: $reserve, range: 0...500, step: 25, unit: "g", digits: 0)
                             if style == .pastaMadre {
-                                Stepper("Hydracja: \(TimeFormat.percent(hydration))", value: $hydration, in: 45...50, step: 1)
+                                EditableSliderRow(title: "Hydracja", value: $hydration, range: 45...50, step: 1, unit: "%", digits: 0)
                             }
                         }
                     }
