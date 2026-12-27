@@ -49,10 +49,12 @@ struct LabeledPickerRow<Selection: Hashable, Content: View>: View {
             Picker(title, selection: $selection, content: content)
                 .pickerStyle(.menu)
                 .tint(theme.accent)
+                .lineLimit(1)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .background(theme.background, in: Capsule())
                 .overlay(Capsule().stroke(Palette.warmBorder, lineWidth: 1))
+                .frame(maxWidth: 190, alignment: .trailing)
         }
     }
 }
@@ -105,18 +107,16 @@ struct LiveRecipeStrip: View {
     var body: some View {
         let scaled = DoughMath.scale(recipe)
         let starter = scaled.preferment?.totalGrams ?? scaled.yeastGrams
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                chip("Mąka", TimeFormat.grams(scaled.flourToAddGrams))
-                chip("Woda", TimeFormat.grams(scaled.waterToAddGrams))
-                chip("Sól", BakerPrecision.grams(scaled.saltGrams, fine: true))
-                chip("Zaczyn", TimeFormat.grams(starter))
-                chip("Woda DDT", PolishFormat.celsius(waterC))
-                chip("Razem", TimeFormat.grams(scaled.totalDoughGrams))
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+            chip("Mąka", TimeFormat.grams(scaled.flourToAddGrams))
+            chip("Woda", TimeFormat.grams(scaled.waterToAddGrams))
+            chip("Sól", BakerPrecision.grams(scaled.saltGrams, fine: true))
+            chip("Zaczyn", TimeFormat.grams(starter))
+            chip("Woda DDT", PolishFormat.celsius(waterC))
+            chip("Razem", TimeFormat.grams(scaled.totalDoughGrams))
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
         .background(theme.card.opacity(0.96))
         .overlay(alignment: .bottom) {
             Rectangle().fill(Palette.warmBorder.opacity(0.7)).frame(height: 1)

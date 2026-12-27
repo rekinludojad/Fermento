@@ -31,8 +31,9 @@ struct DoughAcademyView: View {
                     }
                 }
                 .padding(20)
-                .padding(.bottom, 100)
+                .padding(.bottom, 40)
             }
+            .safeAreaPadding(.bottom, 100)
         }
         .navigationTitle("Instrukcja robienia ciasta")
         .navigationBarTitleDisplayMode(.inline)

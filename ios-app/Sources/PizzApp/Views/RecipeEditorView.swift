@@ -63,7 +63,8 @@ struct RecipeEditorView: View {
                 .padding(20)
                 .padding(.bottom, 40)
             }
-            .safeAreaInset(edge: .top, spacing: 0) {
+            .contentMargins(.top, 136, for: .scrollContent)
+            .overlay(alignment: .top) {
                 LiveRecipeStrip(recipe: recipe, waterC: liveDDT.requiredWaterC)
             }
             .safeAreaPadding(.bottom, 100)
@@ -432,7 +433,7 @@ struct RecipeEditorView: View {
                 )
                 BallCountEditor(count: $recipe.ballCount)
                 fieldHeader("Waga kuli", field: .ballWeight)
-                EditableSliderRow(title: "Waga kuli", value: $recipe.ballWeightGrams, range: 80...1200, step: 5, unit: "g", digits: 0) {
+                EditableSliderRow(title: "", value: $recipe.ballWeightGrams, range: 80...1200, step: 5, unit: "g", digits: 0) {
                     guard !applyingAuto else { return }
                     locks.lock(.ballWeight)
                 }
@@ -499,21 +500,17 @@ struct RecipeEditorView: View {
                 EditableSliderRow(title: "Fermentacja", value: $recipe.targetFermentationHours, range: 4...168, step: 1, unit: "h", digits: 0, glossaryID: "puntata") {
                     refreshAuto()
                 }
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(FermentationDuration.presets, id: \.self) { hours in
-                            Button(FermentationDuration.presetLabel(hours)) {
-                                recipe.targetFermentationHours = hours
-                                refreshAuto()
-                                Haptics.tap()
-                            }
-                            .buttonStyle(.bordered)
-                            .fixedSize()
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 78), spacing: 8)], alignment: .leading, spacing: 8) {
+                    ForEach(FermentationDuration.presets, id: \.self) { hours in
+                        Button(FermentationDuration.presetLabel(hours)) {
+                            recipe.targetFermentationHours = hours
+                            refreshAuto()
+                            Haptics.tap()
                         }
+                        .buttonStyle(.bordered)
+                        .fixedSize()
                     }
-                    .padding(.trailing, 28)
                 }
-                .dismissesKeyboardInteractively()
                 LabeledPickerRow(title: "Rodzaj zaczynu", selection: $recipe.leaveningKind) {
                     ForEach(LeaveningKind.allCases) { kind in
                         Text(kind.polishName).tag(kind)
