@@ -96,7 +96,7 @@ struct AdvisorView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Doradca na żywo")
-                .font(.largeTitle.weight(.semibold))
+                .font(embedsNavigation ? .largeTitle.weight(.semibold) : .title2.weight(.semibold))
                 .fontDesign(.serif)
                 .foregroundStyle(theme.text)
             Text(advisor.availability.polishLabel)
@@ -110,7 +110,7 @@ struct AdvisorView: View {
             VStack(alignment: .leading, spacing: 10) {
                 SectionLabel(text: "Partia w kontekście")
                 if store.activeBatches.isEmpty {
-                    Text("Brak aktywnych partii. Możesz pytać ogólnie albo uruchomić ciasto z biblioteki.")
+                    Text("Brak aktywnych partii. Możesz pytać ogólnie albo uruchomić ciasto w Recepturach.")
                         .font(.subheadline)
                         .foregroundStyle(theme.secondary)
                 } else {

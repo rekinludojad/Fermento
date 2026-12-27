@@ -37,8 +37,21 @@ struct AppTheme {
         heroEnd: Color(red: 0.28, green: 0.12, blue: 0.08)
     )
 
+    static let light = AppTheme(
+        background: Color(red: 0.965, green: 0.945, blue: 0.910),
+        card: Color(red: 0.992, green: 0.980, blue: 0.960),
+        cardStroke: Color(red: 0.45, green: 0.32, blue: 0.22).opacity(0.16),
+        text: Color(red: 0.145, green: 0.110, blue: 0.085),
+        secondary: Color(red: 0.420, green: 0.360, blue: 0.310),
+        accent: Palette.terracotta,
+        ember: Color(red: 0.720, green: 0.420, blue: 0.120),
+        olive: Color(red: 0.360, green: 0.460, blue: 0.250),
+        heroStart: Color(red: 0.62, green: 0.28, blue: 0.16),
+        heroEnd: Color(red: 0.38, green: 0.16, blue: 0.10)
+    )
+
     static func resolve(_ scheme: ColorScheme) -> AppTheme {
-        .dark
+        scheme == .dark ? .dark : .light
     }
 }
 
@@ -54,6 +67,7 @@ extension EnvironmentValues {
 }
 
 struct ThemeProvider<Content: View>: View {
+    @Environment(\.colorScheme) private var scheme
     let content: Content
 
     init(@ViewBuilder content: () -> Content) {
@@ -61,9 +75,9 @@ struct ThemeProvider<Content: View>: View {
     }
 
     var body: some View {
+        let theme = AppTheme.resolve(scheme)
         content
-            .environment(\.pizzTheme, AppTheme.dark)
-            .tint(AppTheme.dark.accent)
-            .preferredColorScheme(.dark)
+            .environment(\.pizzTheme, theme)
+            .tint(theme.accent)
     }
 }

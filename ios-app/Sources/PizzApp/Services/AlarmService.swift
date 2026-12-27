@@ -30,6 +30,8 @@ final class AlarmService {
 
     func reschedule(for batch: DoughBatch) async {
         await cancel(for: batch)
+        let enabled = UserDefaults.standard.object(forKey: "pizzapp.alarmsEnabled") as? Bool ?? true
+        guard enabled else { return }
         #if canImport(AlarmKit)
         if #available(iOS 26.0, *) {
             await scheduleAlarmKit(for: batch)

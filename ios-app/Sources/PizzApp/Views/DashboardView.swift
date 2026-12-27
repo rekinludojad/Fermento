@@ -6,6 +6,8 @@ struct DashboardView: View {
     @Environment(\.pizzTheme) private var theme
     @State private var now = Date()
     @State private var showStart = false
+    @State private var showHandsFree = false
+    @State private var pane = 0
 
     private let ticker = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
 
@@ -13,130 +15,152 @@ struct DashboardView: View {
         NavigationStack {
             ZStack {
                 ScreenBackground()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
-                        header
-                        KitchenPresetBar()
-                        if store.remainingBallsAcrossTrays > 0 {
-                            ArtisanCard {
-                                Text("W kuwetach zostało \(store.remainingBallsAcrossTrays) kulek")
-                                    .font(.headline)
-                                    .foregroundStyle(theme.text)
-                            }
-                        }
-                        if let urgent = store.urgentBatch, let step = urgent.currentStep {
-                            NavigationLink(value: urgent.id) {
-                                HeroStepCard(batch: urgent, step: step, now: now)
-                            }
-                            .buttonStyle(.plain)
-                        } else {
-                            ArtisanCard {
-                                EmptyKitchen(
-                                    title: "Kuchnia czeka",
-                                    subtitle: "Uruchom partię z biblioteki. Przy 48 h, 5 dniach albo dłużej zobaczysz tu wszystkie aktywne ciasta naraz."
-                                )
-                            }
-                        }
+                VStack(spacing: 0) {
+                    Picker("Widok kuchni", selection: $pane) {
+                        Text("Partie").tag(0)
+                        Text("Harmonogram").tag(1)
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 8)
+                    .padding(.bottom, 6)
+                    .onChange(of: pane) { _, _ in
+                        Haptics.tap()
+                    }
 
-                        NavigationLink {
-                            AdvisorView(initialBatchID: store.urgentBatch?.id, embedsNavigation: false)
-                        } label: {
-                            ArtisanCard {
-                                HStack(spacing: 14) {
-                                    Image(systemName: "bubble.left.and.text.bubble.right.fill")
-                                        .font(.title2)
-                                        .foregroundStyle(theme.accent)
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text("Doradca na żywo")
+                    if pane == 1 {
+                        KitchenScheduleView(showsNavigationTitle: false)
+                    } else {
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 20) {
+                                header
+                                KitchenPresetBar()
+                                if store.remainingBallsAcrossTrays > 0 {
+                                    ArtisanCard {
+                                        Text("W kuwetach zostało \(store.remainingBallsAcrossTrays) kulek")
                                             .font(.headline)
                                             .foregroundStyle(theme.text)
-                                        Text("Pytaj o aktywną partię: lodówka, kulkowanie, temperatury.")
-                                            .font(.subheadline)
-                                            .foregroundStyle(theme.secondary)
                                     }
-                                    Spacer()
-                                    Image(systemName: "chevron.right")
-                                        .foregroundStyle(theme.secondary)
                                 }
-                            }
-                        }
-                        .buttonStyle(.plain)
-
-                        NavigationLink {
-                            KitchenScheduleView()
-                        } label: {
-                            ArtisanCard {
-                                HStack(spacing: 14) {
-                                    Image(systemName: "calendar")
-                                        .font(.title2)
-                                        .foregroundStyle(theme.accent)
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text("Harmonogram kuchni")
+                                if let urgent = store.urgentBatch, let step = urgent.currentStep {
+                                    NavigationLink(value: urgent.id) {
+                                        HeroStepCard(batch: urgent, step: step, now: now)
+                                    }
+                                    .buttonStyle(.plain)
+                                    HStack(spacing: 10) {
+                                        Button {
+                                            Haptics.confirm()
+                                            store.completeStep(batchID: urgent.id, stepID: step.id)
+                                        } label: {
+                                            Text("Oznacz krok")
+                                                .font(.headline)
+                                                .frame(maxWidth: .infinity)
+                                                .padding(.vertical, 14)
+                                                .background(theme.accent, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                                .foregroundStyle(.white)
+                                        }
+                                        .buttonStyle(.plain)
+                                        Button {
+                                            Haptics.tap()
+                                            showHandsFree = true
+                                        } label: {
+                                            Text("Tryb w mące")
+                                                .font(.headline)
+                                                .frame(maxWidth: .infinity)
+                                                .padding(.vertical, 14)
+                                                .background(theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                                .overlay(
+                                                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                                        .stroke(theme.cardStroke, lineWidth: 1)
+                                                )
+                                                .foregroundStyle(theme.text)
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                } else if store.urgentBatch != nil {
+                                    ArtisanCard {
+                                        EmptyKitchen(
+                                            title: "Kule czekają na piec",
+                                            subtitle: "Harmonogram tej partii jest domknięty. Oceń wypiek albo uruchom kolejne ciasto."
+                                        )
+                                    }
+                                    Button {
+                                        Haptics.tap()
+                                        showHandsFree = true
+                                    } label: {
+                                        Text("Tryb w mące")
                                             .font(.headline)
+                                            .frame(maxWidth: .infinity)
+                                            .padding(.vertical, 14)
+                                            .background(theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                                    .stroke(theme.cardStroke, lineWidth: 1)
+                                            )
                                             .foregroundStyle(theme.text)
-                                        Text("Do 7 dni — wszystkie partie na jednej osi, dzień po dniu.")
-                                            .font(.subheadline)
-                                            .foregroundStyle(theme.secondary)
                                     }
-                                    Spacer()
-                                    Image(systemName: "chevron.right")
-                                        .foregroundStyle(theme.secondary)
-                                }
-                            }
-                        }
-                        .buttonStyle(.plain)
-
-                        NavigationLink {
-                            ProductionPlannerView()
-                        } label: {
-                            ArtisanCard {
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text("Planer i magazyn")
-                                            .font(.headline)
-                                            .foregroundStyle(theme.text)
-                                        Text("Zmiany, wsteczny harmonogram i wydanie mąki.")
-                                            .font(.subheadline)
-                                            .foregroundStyle(theme.secondary)
+                                    .buttonStyle(.plain)
+                                } else {
+                                    ArtisanCard {
+                                        EmptyKitchen(
+                                            title: "Kuchnia czeka",
+                                            subtitle: "Uruchom partię w Recepturach. Przy 48 godzinach, 5 dniach albo dłużej zobaczysz tu wszystkie aktywne ciasta naraz."
+                                        )
                                     }
-                                    Spacer()
-                                    Image(systemName: "chevron.right").foregroundStyle(theme.secondary)
                                 }
-                            }
-                        }
-                        .buttonStyle(.plain)
 
-                        KitchenToolsHub()
-
-                        HStack {
-                            SectionLabel(text: "Aktywne partie")
-                            Spacer()
-                            Text("\(store.activeBatches.count)")
-                                .font(.caption.weight(.semibold).monospacedDigit())
-                                .foregroundStyle(theme.secondary)
-                        }
-
-                        if store.activeBatches.isEmpty {
-                            ArtisanCard {
-                                Text("Brak aktywnych partii. Jutro i tak będziesz mieć wczorajsze ciasto — zacznij dziś.")
-                                    .foregroundStyle(theme.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        } else {
-                            ForEach(store.activeBatches) { batch in
-                                NavigationLink(value: batch.id) {
-                                    BatchGlanceCard(batch: batch, now: now)
+                                NavigationLink {
+                                    ProductionPlannerView()
+                                } label: {
+                                    compactLink(
+                                        title: "Planer i magazyn",
+                                        subtitle: "Zmiany, wsteczny harmonogram i wydanie mąki."
+                                    )
                                 }
                                 .buttonStyle(.plain)
+
+                                NavigationLink {
+                                    KitchenToolsScreen()
+                                } label: {
+                                    compactLink(
+                                        title: "Narzędzia zmiany",
+                                        subtitle: "Dokrętka, kuwety, ściągawka i resztki ciasta."
+                                    )
+                                }
+                                .buttonStyle(.plain)
+
+                                HStack {
+                                    SectionLabel(text: "Aktywne partie")
+                                    Spacer()
+                                    Text("\(store.activeBatches.count)")
+                                        .font(.caption.weight(.semibold).monospacedDigit())
+                                        .foregroundStyle(theme.secondary)
+                                }
+
+                                if store.activeBatches.isEmpty {
+                                    ArtisanCard {
+                                        Text("Brak aktywnych partii. Zacznij ciasto w Recepturach — jutro wrócisz do wczorajszej partii.")
+                                            .foregroundStyle(theme.secondary)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                } else {
+                                    ForEach(store.activeBatches) { batch in
+                                        NavigationLink(value: batch.id) {
+                                            BatchGlanceCard(batch: batch, now: now)
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
                             }
+                            .padding(.horizontal, 20)
+                            .padding(.bottom, 96)
                         }
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 96)
                 }
             }
-            .navigationTitle("PizzApp")
+            .navigationTitle("Kuchnia")
             .navigationBarTitleDisplayMode(.large)
+            .toolbarBackground(theme.background, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -157,6 +181,12 @@ struct DashboardView: View {
             .sheet(isPresented: $showStart) {
                 StartBatchSheet()
             }
+            .fullScreenCover(isPresented: $showHandsFree) {
+                if let id = store.urgentBatch?.id {
+                    HandsFreeKitchenView(batchID: id)
+                        .environmentObject(store)
+                }
+            }
             .onReceive(ticker) { now = $0 }
         }
     }
@@ -166,8 +196,8 @@ struct DashboardView: View {
             Text(greeting)
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(theme.secondary)
-            Text("Co teraz zrobić")
-                .font(.largeTitle.weight(.semibold))
+            Text("Następny krok")
+                .font(.title.weight(.semibold))
                 .fontDesign(.serif)
                 .foregroundStyle(theme.text)
         }
@@ -177,8 +207,41 @@ struct DashboardView: View {
     private var greeting: String {
         let hour = Calendar.current.component(.hour, from: now)
         if hour < 11 { return "Poranny serwis ciasta" }
-        if hour < 17 { return "Popołudniowe prowadzenie" }
+        if hour < 17 { return "Popołudniowa produkcja" }
         return "Wieczorna produkcja"
+    }
+
+    private func compactLink(title: String, subtitle: String) -> some View {
+        ArtisanCard {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(.headline)
+                        .foregroundStyle(theme.text)
+                    Text(subtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(theme.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").foregroundStyle(theme.secondary)
+            }
+        }
+    }
+}
+
+struct KitchenToolsScreen: View {
+    var body: some View {
+        ZStack {
+            ScreenBackground()
+            ScrollView {
+                KitchenToolsHub()
+                    .padding(.horizontal, 20)
+                    .padding(.top, 12)
+                    .padding(.bottom, 96)
+            }
+        }
+        .navigationTitle("Narzędzia zmiany")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -224,18 +287,6 @@ struct HeroStepCard: View {
             Text(step.instruction)
                 .font(.subheadline)
                 .foregroundStyle(.white.opacity(0.86))
-            Button {
-                Haptics.confirm()
-                store.completeStep(batchID: batch.id, stepID: step.id)
-            } label: {
-                Text("Oznacz jako zrobione")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .foregroundStyle(theme.heroEnd)
-            }
-            .buttonStyle(.plain)
         }
         .padding(22)
         .background(
@@ -294,23 +345,28 @@ struct StartBatchSheet: View {
         NavigationStack {
             ZStack {
                 ScreenBackground()
-                List(store.recipes) { recipe in
-                    Button {
-                        store.startBatch(from: recipe)
-                        dismiss()
-                    } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(recipe.name)
-                                .font(.headline)
-                                .foregroundStyle(theme.text)
-                            Text("\(recipe.style.polishName) · \(Int(recipe.targetFermentationHours)) h · \(recipe.ballCount) kul")
-                                .font(.subheadline)
-                                .foregroundStyle(theme.secondary)
+                if store.recipes.isEmpty {
+                    EmptyKitchen(title: "Brak ciast", subtitle: "Najpierw zapisz recepturę w zakładce Receptury.")
+                } else {
+                    List(store.recipes) { recipe in
+                        Button {
+                            Haptics.confirm()
+                            store.startBatch(from: recipe)
+                            dismiss()
+                        } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(recipe.name)
+                                    .font(.headline)
+                                    .foregroundStyle(theme.text)
+                                Text("\(recipe.style.polishName) · \(Int(recipe.targetFermentationHours)) h · \(recipe.ballCount) kul")
+                                    .font(.subheadline)
+                                    .foregroundStyle(theme.secondary)
+                            }
+                            .padding(.vertical, 6)
                         }
-                        .padding(.vertical, 6)
                     }
+                    .scrollContentBackground(.hidden)
                 }
-                .scrollContentBackground(.hidden)
             }
             .navigationTitle("Nowa partia")
             .toolbar {

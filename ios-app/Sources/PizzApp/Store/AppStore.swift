@@ -10,6 +10,8 @@ final class AppStore: ObservableObject {
     @Published var searchText: String = ""
     @Published var showFoodCost: Bool = UserDefaults.standard.bool(forKey: "pizzapp.showFoodCost")
     @Published var flourPricePLN: Double = UserDefaults.standard.object(forKey: "pizzapp.flourPrice") as? Double ?? 6.5
+    @Published var notificationsEnabled: Bool = UserDefaults.standard.object(forKey: "pizzapp.notificationsEnabled") as? Bool ?? true
+    @Published var alarmsEnabled: Bool = UserDefaults.standard.object(forKey: "pizzapp.alarmsEnabled") as? Bool ?? true
     @Published var kitchenPresets: [KitchenPreset] = KitchenPreset.builtIn
     @Published var activePresetID: UUID?
     @Published var ovenProfiles: [OvenProfile] = OvenProfile.builtIn
@@ -263,6 +265,32 @@ final class AppStore: ObservableObject {
     func setFlourPrice(_ price: Double) {
         flourPricePLN = price
         UserDefaults.standard.set(price, forKey: "pizzapp.flourPrice")
+    }
+
+    func setNotificationsEnabled(_ enabled: Bool) {
+        notificationsEnabled = enabled
+        UserDefaults.standard.set(enabled, forKey: "pizzapp.notificationsEnabled")
+        Task {
+            if enabled {
+                await notifications.requestAuthorization()
+                await notifications.rescheduleAll(batches: activeBatches)
+            } else {
+                for batch in activeBatches {
+                    await notifications.cancel(for: batch)
+                }
+            }
+        }
+    }
+
+    func setAlarmsEnabled(_ enabled: Bool) {
+        alarmsEnabled = enabled
+        UserDefaults.standard.set(enabled, forKey: "pizzapp.alarmsEnabled")
+        Task {
+            if enabled {
+                await AlarmService.shared.requestAuthorization()
+            }
+            await notifications.rescheduleAll(batches: activeBatches)
+        }
     }
 
     func selectPreset(_ preset: KitchenPreset) {

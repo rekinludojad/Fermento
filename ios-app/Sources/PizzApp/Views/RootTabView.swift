@@ -6,16 +6,15 @@ struct RootTabView: View {
     var body: some View {
         TabView {
             DashboardView()
-                .tabItem { Label("Pulpit", systemImage: "square.grid.2x2.fill") }
+                .tabItem { Label("Kuchnia", systemImage: "flame.fill") }
             LibraryView()
-                .tabItem { Label("Moje ciasta", systemImage: "books.vertical.fill") }
-            AtlasHubView()
-                .tabItem { Label("Atlas", systemImage: "leaf.fill") }
-            AdvisorView()
-                .tabItem { Label("Doradca", systemImage: "bubble.left.and.text.bubble.right.fill") }
-            SettingsView()
-                .tabItem { Label("Więcej", systemImage: "slider.horizontal.3") }
+                .tabItem { Label("Receptury", systemImage: "book.closed.fill") }
+            FermentationHubView()
+                .tabItem { Label("Fermentacja", systemImage: "chart.xyaxis.line") }
+            KnowledgeHubView()
+                .tabItem { Label("Wiedza", systemImage: "leaf.fill") }
         }
         .toolbarBackground(theme.card, for: .tabBar)
+        .toolbarBackground(.visible, for: .tabBar)
     }
 }

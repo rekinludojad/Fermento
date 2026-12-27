@@ -47,13 +47,14 @@ enum KitchenTimeline {
 struct KitchenScheduleView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.pizzTheme) private var theme
+    var showsNavigationTitle: Bool = true
 
     var body: some View {
         ZStack {
             ScreenBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    Text("Wszystkie aktywne partie na jednej osi, dzień po dniu, aż do 7 dni.")
+                    Text("Harmonogram kuchni: wszystkie aktywne partie na jednej osi, dzień po dniu, aż do 7 dni.")
                         .font(.subheadline)
                         .foregroundStyle(theme.secondary)
 
@@ -101,11 +102,8 @@ struct KitchenScheduleView: View {
                 .padding(.bottom, 96)
             }
         }
-        .navigationTitle("Harmonogram kuchni")
+        .navigationTitle(showsNavigationTitle ? "Harmonogram kuchni" : "")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(for: UUID.self) { id in
-            BatchDetailView(batchID: id)
-        }
     }
 
     private var tasks: [KitchenTask] {

@@ -93,7 +93,7 @@ struct FermentationChartCard: View {
                     y: .value("Postęp", point.progress * 100),
                     series: .value("Seria", "Pomiary")
                 )
-                .foregroundStyle(theme.flourLine)
+                .foregroundStyle(theme.text)
                 .lineStyle(StrokeStyle(lineWidth: 3))
                 .interpolationMethod(.catmullRom)
             }
@@ -223,7 +223,7 @@ struct FermentationChartCard: View {
 
     private var legend: some View {
         HStack(spacing: 12) {
-            legendDot(Palette.flourCream, "Pomiary")
+            legendDot(theme.text, "Pomiary")
             legendDot(theme.accent, "Prognoza")
             legendDot(theme.olive, "Okno idealne")
             if whatIf.isActive {
@@ -389,8 +389,4 @@ struct FermentationChartCard: View {
             Text(label).foregroundStyle(theme.secondary)
         }
     }
-}
-
-private extension AppTheme {
-    var flourLine: Color { Palette.flourCream }
 }

@@ -1,28 +1,28 @@
 # PizzApp
 
-PizzApp to natywna aplikacja iOS dla pizzaiolo, który codziennie wyrabia ciasto i prowadzi partie przez około 48 godzin fermentacji. Wszystko dzieje się lokalnie na iPhonie: receptury, kilka aktywnych partii naraz, harmonogram z godzinami zegarowymi, dziennik temperatur, alarmy, Live Activity i widżet.
+PizzApp to natywna aplikacja iOS dla pizzaiolo, który codziennie wyrabia ciasto i prowadzi partie od kilku godzin do 7 dni fermentacji. Wszystko dzieje się lokalnie na iPhonie: receptury, kilka aktywnych partii naraz, harmonogram z godzinami zegarowymi, dziennik temperatur, alarmy, Live Activity i widżet.
 
 Repozytorium: [rekinludojad/PizzApp](https://github.com/rekinludojad/PizzApp)  
 Bundle ID: `com.rekinludojad.pizzapp`
 
 ## Co potrafi
 
-- **Pulpit wielu partii** — przy 48 h fermentacji jednocześnie widać wczorajszą i dzisiejszą partię, fazę, postęp i następny krok.
+- **Cztery zakładki** — Kuchnia, Receptury, Fermentacja i Wiedza. Na Kuchni jest następny krok, partie i harmonogram; krzywa i doradca są razem w Fermentacji; atlas mąk, porady, archiwum i ustawienia są w Wiedzy.
 - **Prowadzi za rączkę** — dokładne godziny autolizy, dosypywania drożdży/zakwasu, soli i oliwy, składań, lodówki, kulkowania i ogrzewania przed wypiekiem. Ukończenie kroku wcześniej lub później przesuwa resztę harmonogramu.
 - **Moje ciasta** — biblioteka receptur: zapis, wyszukiwanie, edycja, duplikowanie, ulubione i start partii jednym stuknięciem.
 - **Kalkulator** — kule i gramatura, hydracja, sól, oliwa, cukier, zaczyn, style (neapolitańska, rzymska, teglia, alla pala, sfincione, sycylijska), mieszanki mąk oraz drożdże świeże, instant, zakwas 100% i Lievito Madre Molino Grassi.
 - **Atlas mąk i wiedza** — polski atlas mąk z W, białkiem, hydracją i oknem fermentacji plus praktyczna diagnostyka ciasta.
 - **Model fermentacji** — dziennik etapów, interaktywna krzywa z przesuwaniem palcem, oknem idealnym, scenariuszem „Co jeśli?” i analizą AI opartą na modelu. Harmonogram obejmuje 4–168 h, w tym 120 h / 5 dni, z oceną wytrzymałości mąki W.
-- **Alarmy, Live Activity, widżet** — przypomnienia etapów, Dynamic Island / Lock Screen i widżet pulpitu.
+- **Alarmy, Live Activity, widżet** — przypomnienia etapów, Dynamic Island / Lock Screen i widżet na ekranie początkowym.
 - **Kopia JSON** — eksport i przywracanie bez konta i bez serwera.
 - **Doradca na żywo** — pytania o aktywną partię. Na iPhonie z Apple Intelligence korzysta z lokalnego FoundationModels i zawsze odpowiada po polsku. Gdy model jest niedostępny, działa regułowy doradca offline na podstawie harmonogramu, dziennika i modelu fermentacji.
 - **DDT** — kalkulator temperatury wody z tarciem miksera i podziałem lód/woda.
-- **Ręce w mące** — pełnoekranowy tryb kuchenny z wielką typografią, odliczaniem i polskim odczytem głosowym.
+- **Tryb w mące** — pełnoekranowy tryb kuchenny z wielką typografią, odliczaniem i polskim odczytem głosowym.
 - **Poolish i biga** — preferment z podziałem składników na dwa etapy i krokami w harmonogramie.
 - **Harmonogram kuchni** — wspólna oś czasu wszystkich aktywnych partii na dziś, jutro i pojutrze.
 - **Karta wypieku** — zdjęcie, oceny rantu, rozciągliwości, chrupkości i fermentacji oraz notatki w archiwum.
 - **Skróty Siri** — „Jaki jest następny krok w PizzApp” i „Oznacz krok ciasta w PizzApp”.
-- **Ciemny motyw OLED** — stały, ciepły motyw kuchenny bez trybu jasnego.
+- **Ciepły motyw kuchenny** — ciemny OLED jako domyślny wygląd oraz czytelny tryb jasny z kremem, kamieniem i terakotą.
 - **Atlas 118 mąk** — zweryfikowana baza IT/PL/USA, własne mąki, przypięte Caputo Saccorosso i Pizzeria oraz dobór mieszanki pod docelowe W.
 - **Planer, magazyn, ratunek partii, porównanie i food cost** — produkcja zmianowa, lista wydań, korekta harmonogramu i koszt kulki.
 - **Karta receptury PNG** — ciemna karta do WhatsApp, iMessage, AirDrop i Zapisu w Zdjęciach.

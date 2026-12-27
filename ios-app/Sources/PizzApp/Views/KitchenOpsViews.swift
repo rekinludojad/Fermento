@@ -117,6 +117,7 @@ struct KitchenPresetBar: View {
             HStack(spacing: 8) {
                 ForEach(store.kitchenPresets) { preset in
                     Button(preset.name) {
+                        Haptics.tap()
                         store.selectPreset(preset)
                     }
                     .font(.subheadline.weight(.semibold))

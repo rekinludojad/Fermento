@@ -13,7 +13,6 @@ struct PizzAppMain: App {
                     .environmentObject(store)
                     .environmentObject(customFlours)
             }
-            .preferredColorScheme(.dark)
             .task {
                 await NotificationService.shared.requestAuthorization()
                 store.refreshLiveSurfaces()

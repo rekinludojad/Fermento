@@ -45,7 +45,10 @@ struct FlourAtlasView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(FlourAtlas.countries, id: \.self) { item in
-                            Button(item) { country = item }
+                            Button(item) {
+                                Haptics.tap()
+                                country = item
+                            }
                                 .font(.subheadline.weight(.semibold))
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 8)

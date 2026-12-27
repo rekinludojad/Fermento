@@ -20,6 +20,8 @@ final class NotificationService: NotificationScheduling {
     func reschedule(for batch: DoughBatch) async {
         await cancel(for: batch)
         guard batch.status == .active else { return }
+        let enabled = UserDefaults.standard.object(forKey: "pizzapp.notificationsEnabled") as? Bool ?? true
+        guard enabled else { return }
         let center = UNUserNotificationCenter.current()
         for step in batch.steps where !step.isComplete && step.scheduledAt > Date().addingTimeInterval(-60) {
             let content = UNMutableNotificationContent()

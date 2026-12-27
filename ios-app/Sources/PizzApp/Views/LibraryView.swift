@@ -13,36 +13,60 @@ struct LibraryView: View {
                 ScreenBackground()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
+                        SectionLabel(text: "Moje ciasta")
                         if !store.goldenRecipes.isEmpty {
-                            SectionLabel(text: "Złote nastawy")
                             ForEach(store.goldenRecipes) { recipe in
                                 goldenCard(recipe)
                             }
                         }
                         if store.filteredRecipes.isEmpty {
                             ArtisanCard {
-                                EmptyKitchen(title: "Brak receptur", subtitle: "Zapisz pierwsze ciasto albo zacznij od presetu stylu.")
+                                EmptyKitchen(title: "Brak zapisanych ciast", subtitle: "Ułóż pierwsze ciasto w kalkulatorze albo zacznij od stylu.")
                             }
                         }
                         ForEach(store.filteredRecipes) { recipe in
                             recipeCard(recipe)
                         }
+
+                        Button {
+                            showNew = true
+                            Haptics.tap()
+                        } label: {
+                            ArtisanCard {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text("Kalkulator ciasta")
+                                            .font(.headline)
+                                            .foregroundStyle(theme.text)
+                                        Text("Styl, biga albo poolish, mieszanka mąk, 4–168 h i temperatura wody z lodem.")
+                                            .font(.subheadline)
+                                            .foregroundStyle(theme.secondary)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "slider.horizontal.3")
+                                        .foregroundStyle(theme.accent)
+                                }
+                            }
+                        }
+                        .buttonStyle(.plain)
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 20)
                     .padding(.bottom, 96)
                 }
             }
-            .navigationTitle("Moje ciasta")
+            .navigationTitle("Receptury")
+            .toolbarBackground(theme.background, for: .navigationBar)
             .searchable(text: $store.searchText, prompt: "Szukaj nazwy, stylu, notatki")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
+                        Haptics.tap()
                         showNew = true
                     } label: {
                         Image(systemName: "plus.circle.fill").font(.title2)
                     }
-                    .accessibilityLabel("Nowa receptura")
+                    .accessibilityLabel("Nowe ciasto")
                 }
             }
             .sheet(item: $editorRecipe) { recipe in
@@ -73,7 +97,7 @@ struct LibraryView: View {
                     Haptics.confirm()
                     store.startGolden(recipe, ballCount: balls)
                 } label: {
-                    Text("Start złotego nastawu")
+                    Text("Rozpocznij partię")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
@@ -97,12 +121,14 @@ struct LibraryView: View {
                         .foregroundStyle(theme.text)
                     Spacer()
                     Button {
+                        Haptics.tap()
                         store.toggleFavorite(recipe)
                     } label: {
                         Image(systemName: recipe.isFavorite ? "star.fill" : "star")
                             .foregroundStyle(recipe.isFavorite ? theme.accent : theme.secondary)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(recipe.isFavorite ? "Usuń z ulubionych" : "Dodaj do ulubionych")
                 }
                 Text("\(recipe.style.polishName) · hydracja \(TimeFormat.percent(recipe.hydrationPercent)) · \(Int(recipe.targetFermentationHours)) h")
                     .font(.subheadline)
@@ -123,7 +149,7 @@ struct LibraryView: View {
                         Haptics.confirm()
                         store.startBatch(from: recipe)
                     } label: {
-                        Text("Start partii")
+                        Text("Rozpocznij partię")
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)

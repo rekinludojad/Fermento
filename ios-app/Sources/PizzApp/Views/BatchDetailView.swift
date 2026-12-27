@@ -52,7 +52,7 @@ struct BatchDetailView: View {
                         .buttonStyle(.plain)
 
                         if batch.status == .active {
-                            PrimaryButton(title: "Ręce w mące", systemImage: "hand.raised.fill") {
+                            PrimaryButton(title: "Tryb w mące", systemImage: "hand.raised.fill") {
                                 showHandsFree = true
                             }
                             if [.autolyse, .addLeaven, .addSalt, .addOil, .fold, .mixPreferment].contains(batch.currentStep?.kind ?? .bake) {

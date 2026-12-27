@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 
 struct SettingsView: View {
@@ -8,9 +9,17 @@ struct SettingsView: View {
     @State private var showImporter = false
     @State private var message: String?
     @State private var showHistory = false
+    var embedsNavigation: Bool = true
 
     var body: some View {
-        NavigationStack {
+        if embedsNavigation {
+            NavigationStack { settingsBody }
+        } else {
+            settingsBody
+        }
+    }
+
+    private var settingsBody: some View {
             ZStack {
                 ScreenBackground()
                 ScrollView {
@@ -21,7 +30,7 @@ struct SettingsView: View {
                                     .font(.largeTitle.weight(.semibold))
                                     .fontDesign(.serif)
                                     .foregroundStyle(theme.text)
-                                Text("Narzędzie pizzaiolo: receptury od 4 h do 7 dni fermentacji, kilka partii naraz. Wszystko zostaje na iPhonie.")
+                                Text("Narzędzie pizzaiolo: ciasta od 4 godzin do 7 dni fermentacji, kilka partii naraz. Wszystko zostaje na iPhonie.")
                                     .foregroundStyle(theme.secondary)
                             }
                         }
@@ -54,13 +63,15 @@ struct SettingsView: View {
                             }
                         }
 
-                        ArtisanCard {
-                            VStack(alignment: .leading, spacing: 12) {
-                                SectionLabel(text: "Historia")
-                                Text("Zarchiwizowane partie: \(store.archivedBatches.count)")
-                                    .foregroundStyle(theme.text)
-                                NavigationLink("Otwórz historię") {
-                                    HistoryView()
+                        if embedsNavigation {
+                            ArtisanCard {
+                                VStack(alignment: .leading, spacing: 12) {
+                                    SectionLabel(text: "Archiwum")
+                                    Text("Zarchiwizowane partie: \(store.archivedBatches.count)")
+                                        .foregroundStyle(theme.text)
+                                    NavigationLink("Otwórz archiwum") {
+                                        HistoryView()
+                                    }
                                 }
                             }
                         }
@@ -131,9 +142,17 @@ struct SettingsView: View {
                         }
 
                         ArtisanCard {
-                            VStack(alignment: .leading, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 12) {
                                 SectionLabel(text: "Alarmy")
-                                Text("PizzApp planuje powiadomienia lokalne dla każdego kroku. Na iOS 26 dodatkowo korzysta z AlarmKit, jeśli wyrazisz zgodę.")
+                                Toggle("Powiadomienia o krokach", isOn: Binding(
+                                    get: { store.notificationsEnabled },
+                                    set: { store.setNotificationsEnabled($0) }
+                                ))
+                                Toggle("Głośne alarmy etapów", isOn: Binding(
+                                    get: { store.alarmsEnabled },
+                                    set: { store.setAlarmsEnabled($0) }
+                                ))
+                                Text("Powiadomienia przypominają o każdym kroku. AlarmKit na iOS 26 budzi nawet przy wyciszonym iPhonie, jeśli wyrazisz zgodę.")
                                     .font(.subheadline)
                                     .foregroundStyle(theme.secondary)
                             }
@@ -144,7 +163,7 @@ struct SettingsView: View {
                     .padding(.bottom, 96)
                 }
             }
-            .navigationTitle("Więcej")
+            .navigationTitle(embedsNavigation ? "Ustawienia" : "")
             .fileImporter(isPresented: $showImporter, allowedContentTypes: [.json]) { result in
                 switch result {
                 case .success(let url):
@@ -162,7 +181,6 @@ struct SettingsView: View {
                 }
             }
         }
-    }
 
     private func exportBackup() {
         do {
@@ -192,29 +210,51 @@ struct SettingsView: View {
 struct HistoryView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.pizzTheme) private var theme
+    var showsNavigationTitle: Bool = true
 
     var body: some View {
+        historyBody
+            .navigationTitle(showsNavigationTitle ? "Archiwum" : "")
+            .modifier(HistoryDestinationModifier(enabled: showsNavigationTitle))
+    }
+
+    private var historyBody: some View {
         ZStack {
             ScreenBackground()
             ScrollView {
                 VStack(spacing: 12) {
                     if store.archivedBatches.isEmpty {
-                        EmptyKitchen(title: "Brak historii", subtitle: "Zarchiwizowane partie pojawią się tutaj.")
+                        EmptyKitchen(title: "Brak archiwum", subtitle: "Zarchiwizowane partie z oceną wypieku i zdjęciem pojawią się tutaj.")
                     }
                     ForEach(store.archivedBatches) { batch in
                         NavigationLink(value: batch.id) {
                             ArtisanCard {
-                                VStack(alignment: .leading, spacing: 6) {
-                                    Text(batch.name)
-                                        .font(.headline)
-                                        .foregroundStyle(theme.text)
-                                    Text(batch.recipe.style.polishName)
-                                        .foregroundStyle(theme.secondary)
-                                    if let archived = batch.archivedAt {
-                                        Text(TimeFormat.full.string(from: archived))
-                                            .font(.caption)
-                                            .foregroundStyle(theme.secondary)
+                                HStack(alignment: .top, spacing: 14) {
+                                    if let name = batch.bakeReview?.photoFileName, let image = PhotoStore.image(named: name) {
+                                        Image(uiImage: image)
+                                            .resizable()
+                                            .scaledToFill()
+                                            .frame(width: 64, height: 64)
+                                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                                     }
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        Text(batch.name)
+                                            .font(.headline)
+                                            .foregroundStyle(theme.text)
+                                        Text(batch.recipe.style.polishName)
+                                            .foregroundStyle(theme.secondary)
+                                        if let review = batch.bakeReview {
+                                            Text("Rant \(review.cornicione)/5 · fermentacja \(review.fermentationAccuracy)/5")
+                                                .font(.caption.weight(.semibold))
+                                                .foregroundStyle(theme.accent)
+                                        }
+                                        if let archived = batch.archivedAt {
+                                            Text(TimeFormat.full.string(from: archived))
+                                                .font(.caption)
+                                                .foregroundStyle(theme.secondary)
+                                        }
+                                    }
+                                    Spacer(minLength: 0)
                                 }
                             }
                         }
@@ -224,9 +264,19 @@ struct HistoryView: View {
                 .padding(20)
             }
         }
-        .navigationTitle("Historia")
-        .navigationDestination(for: UUID.self) { id in
-            BatchDetailView(batchID: id)
+    }
+}
+
+private struct HistoryDestinationModifier: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.navigationDestination(for: UUID.self) { id in
+                BatchDetailView(batchID: id)
+            }
+        } else {
+            content
         }
     }
 }
