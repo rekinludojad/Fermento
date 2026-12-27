@@ -89,7 +89,7 @@ struct SettingsView: View {
                         ArtisanCard {
                             VStack(alignment: .leading, spacing: 10) {
                                 SectionLabel(text: "Koszt kulki")
-                                Toggle("Pokazuj food cost", isOn: Binding(
+                                Toggle("Pokazuj koszt kulki", isOn: Binding(
                                     get: { store.showFoodCost },
                                     set: { store.setFoodCostVisible($0) }
                                 ))
@@ -160,10 +160,10 @@ struct SettingsView: View {
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 20)
-                    .padding(.bottom, 96)
+                    .padding(.bottom, 128)
                 }
             }
-            .navigationTitle(embedsNavigation ? "Ustawienia" : "")
+            .modifier(SettingsTitleModifier(enabled: embedsNavigation))
             .fileImporter(isPresented: $showImporter, allowedContentTypes: [.json]) { result in
                 switch result {
                 case .success(let url):
@@ -214,7 +214,7 @@ struct HistoryView: View {
 
     var body: some View {
         historyBody
-            .navigationTitle(showsNavigationTitle ? "Archiwum" : "")
+            .modifier(HistoryTitleModifier(enabled: showsNavigationTitle))
             .modifier(HistoryDestinationModifier(enabled: showsNavigationTitle))
     }
 
@@ -263,6 +263,30 @@ struct HistoryView: View {
                 }
                 .padding(20)
             }
+        }
+    }
+}
+
+private struct SettingsTitleModifier: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.navigationTitle("Ustawienia")
+        } else {
+            content
+        }
+    }
+}
+
+private struct HistoryTitleModifier: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.navigationTitle("Archiwum")
+        } else {
+            content
         }
     }
 }

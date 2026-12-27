@@ -52,7 +52,7 @@ struct LibraryView: View {
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 20)
-                    .padding(.bottom, 96)
+                    .padding(.bottom, 128)
                 }
             }
             .navigationTitle("Receptury")

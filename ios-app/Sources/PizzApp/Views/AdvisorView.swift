@@ -16,6 +16,7 @@ struct AdvisorView: View {
     @State private var isResponding = false
     var initialBatchID: UUID? = nil
     var embedsNavigation: Bool = true
+    var ownsNavigationTitle: Bool = true
     var initialQuestion: String? = nil
     @State private var didSendInitialQuestion = false
 
@@ -64,8 +65,7 @@ struct AdvisorView: View {
                 composer
             }
         }
-        .navigationTitle("Doradca")
-        .navigationBarTitleDisplayMode(.inline)
+        .modifier(AdvisorTitleModifier(enabled: ownsNavigationTitle))
         .onAppear {
             advisor.refreshAvailability()
             if selectedBatchID == nil {
@@ -235,5 +235,19 @@ struct AdvisorView: View {
             }
         }
         isResponding = false
+    }
+}
+
+private struct AdvisorTitleModifier: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content
+                .navigationTitle("Doradca")
+                .navigationBarTitleDisplayMode(.inline)
+        } else {
+            content
+        }
     }
 }

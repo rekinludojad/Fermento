@@ -42,6 +42,26 @@ struct FlourAtlasView: View {
         let rest = flours.filter { !FlourAtlas.pinnedIDs.contains($0.id) }
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                NavigationLink {
+                    WBlenderView()
+                } label: {
+                    ArtisanCard {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Mieszanka pod docelowe W")
+                                    .font(.headline)
+                                    .foregroundStyle(theme.text)
+                                Text("Dobierz dwie albo trzy mąki i gramy na dzieżę.")
+                                    .font(.subheadline)
+                                    .foregroundStyle(theme.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .foregroundStyle(theme.secondary)
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(FlourAtlas.countries, id: \.self) { item in
@@ -69,7 +89,7 @@ struct FlourAtlasView: View {
             }
             .padding(.horizontal, 20)
             .padding(.top, 12)
-            .padding(.bottom, 96)
+            .padding(.bottom, 128)
         }
         .searchable(text: $query, prompt: "Mąka, młyn, typ")
         .toolbar {
@@ -253,6 +273,8 @@ struct WBlenderView: View {
             }
             .padding(20)
         }
+        .navigationTitle("Mieszanka W")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func picker(_ title: String, selection: Binding<String>, allowNone: Bool = false) -> some View {
@@ -301,7 +323,7 @@ struct KnowledgeListView: View {
             }
             .padding(.horizontal, 20)
             .padding(.top, 20)
-            .padding(.bottom, 96)
+            .padding(.bottom, 128)
         }
     }
 }

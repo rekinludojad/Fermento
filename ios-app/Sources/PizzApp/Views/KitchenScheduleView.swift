@@ -99,11 +99,10 @@ struct KitchenScheduleView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 12)
-                .padding(.bottom, 96)
+                .padding(.bottom, 128)
             }
         }
-        .navigationTitle(showsNavigationTitle ? "Harmonogram kuchni" : "")
-        .navigationBarTitleDisplayMode(.inline)
+        .modifier(ScheduleTitleModifier(enabled: showsNavigationTitle))
     }
 
     private var tasks: [KitchenTask] {
@@ -132,6 +131,20 @@ struct KitchenScheduleView: View {
             return true
         default:
             return false
+        }
+    }
+}
+
+private struct ScheduleTitleModifier: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content
+                .navigationTitle("Harmonogram kuchni")
+                .navigationBarTitleDisplayMode(.inline)
+        } else {
+            content
         }
     }
 }

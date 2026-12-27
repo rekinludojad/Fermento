@@ -25,7 +25,11 @@ struct FermentationHubView: View {
                     if pane == 0 {
                         curvePane
                     } else {
-                        AdvisorView(initialBatchID: selectedBatchID ?? store.urgentBatch?.id, embedsNavigation: false)
+                        AdvisorView(
+                            initialBatchID: selectedBatchID ?? store.urgentBatch?.id,
+                            embedsNavigation: false,
+                            ownsNavigationTitle: false
+                        )
                     }
                 }
             }
@@ -75,7 +79,7 @@ struct FermentationHubView: View {
                 }
             }
             .padding(.horizontal, 20)
-            .padding(.bottom, 96)
+            .padding(.bottom, 128)
         }
     }
 

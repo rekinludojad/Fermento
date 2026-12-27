@@ -137,13 +137,7 @@ struct DashboardView: View {
                                         .foregroundStyle(theme.secondary)
                                 }
 
-                                if store.activeBatches.isEmpty {
-                                    ArtisanCard {
-                                        Text("Brak aktywnych partii. Zacznij ciasto w Recepturach — jutro wrócisz do wczorajszej partii.")
-                                            .foregroundStyle(theme.secondary)
-                                            .fixedSize(horizontal: false, vertical: true)
-                                    }
-                                } else {
+                                if !store.activeBatches.isEmpty {
                                     ForEach(store.activeBatches) { batch in
                                         NavigationLink(value: batch.id) {
                                             BatchGlanceCard(batch: batch, now: now)
@@ -153,7 +147,7 @@ struct DashboardView: View {
                                 }
                             }
                             .padding(.horizontal, 20)
-                            .padding(.bottom, 96)
+                            .padding(.bottom, 128)
                         }
                     }
                 }
@@ -237,7 +231,7 @@ struct KitchenToolsScreen: View {
                 KitchenToolsHub()
                     .padding(.horizontal, 20)
                     .padding(.top, 12)
-                    .padding(.bottom, 96)
+                    .padding(.bottom, 128)
             }
         }
         .navigationTitle("Narzędzia zmiany")

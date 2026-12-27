@@ -3,7 +3,6 @@ import SwiftUI
 struct KnowledgeHubView: View {
     @Environment(\.pizzTheme) private var theme
     @State private var section = 0
-    @State private var flourPane = 0
 
     var body: some View {
         NavigationStack {
@@ -23,7 +22,7 @@ struct KnowledgeHubView: View {
 
                 switch section {
                 case 0:
-                    flourSection
+                    FlourAtlasView()
                 case 1:
                     KnowledgeListView()
                 case 2:
@@ -38,26 +37,6 @@ struct KnowledgeHubView: View {
             .toolbarBackground(theme.background, for: .navigationBar)
             .navigationDestination(for: UUID.self) { id in
                 BatchDetailView(batchID: id)
-            }
-        }
-    }
-
-    private var flourSection: some View {
-        VStack(spacing: 0) {
-            Picker("Mąki", selection: $flourPane) {
-                Text("Atlas").tag(0)
-                Text("Mieszanka").tag(1)
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 20)
-            .padding(.bottom, 8)
-            .onChange(of: flourPane) { _, _ in
-                Haptics.tap()
-            }
-            if flourPane == 0 {
-                FlourAtlasView()
-            } else {
-                WBlenderView()
             }
         }
     }

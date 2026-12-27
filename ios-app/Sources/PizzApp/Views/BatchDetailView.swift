@@ -146,7 +146,7 @@ struct BatchDetailView: View {
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 20)
-                    .padding(.bottom, 96)
+                    .padding(.bottom, 128)
                 }
             } else {
                 EmptyKitchen(title: "Nie znaleziono partii", subtitle: "Mogła zostać usunięta.")
