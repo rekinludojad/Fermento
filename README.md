@@ -10,7 +10,7 @@ Bundle ID: `com.rekinludojad.pizzapp`
 - **Cztery zakładki** — Kuchnia, Kreator, Fermentacja i Wiedza. Kreator układa ciasto z efektu i warunków kuchni; Moje ciasta są pod ręką w tej samej zakładce.
 - **Prowadzi za rączkę** — dokładne godziny autolizy, dosypywania drożdży/zakwasu, soli i oliwy, składań, lodówki, kulkowania i ogrzewania przed wypiekiem. Ukończenie kroku wcześniej lub później przesuwa resztę harmonogramu.
 - **Moje ciasta** — zapisane nastawy z Kreatora: wyszukiwanie, edycja, duplikowanie, ulubione i start partii jednym stuknięciem.
-- **Kreator ciasta** — najpierw efekt rantu i warunki kuchni (piec góra/dół, temperatury, 4–168 h, mąki, zaczyn, kule), potem żywe najlepsze ciasto z gramaturą, metodą, DDT, harmonogramem oraz startem partii albo zapisem.
+- **Kreator ciasta** — najpierw efekt rantu i warunki kuchni (piec góra/dół, temperatury, 4–168 h, mąki, zaczyn, kule), potem żywe najlepsze ciasto z gramaturą, metodą, DDT, harmonogramem oraz startem partii albo zapisem. Można też wpisać krótki opis po polsku i poprosić o lokalną ocenę AI z zapasowym doradcą regułowym.
 - **Atlas mąk i wiedza** — polski atlas mąk z W, białkiem, hydracją i oknem fermentacji plus praktyczna diagnostyka ciasta.
 - **Model fermentacji** — dziennik etapów, interaktywna krzywa z przesuwaniem palcem, oknem idealnym, scenariuszem „Co jeśli?” i analizą AI opartą na modelu. Harmonogram obejmuje 4–168 h, w tym 120 h / 5 dni, z oceną wytrzymałości mąki W.
 - **Alarmy, Live Activity, widżet** — przypomnienia etapów, Dynamic Island / Lock Screen i widżet na ekranie początkowym.

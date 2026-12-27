@@ -23,6 +23,12 @@ struct RecipeEditorView: View {
     @State private var applyingAuto = false
     @State private var saveMessage: String?
     @State private var didSeedKitchen = false
+    @State private var briefText = ""
+    @State private var briefMessage: String?
+    @State private var aiReview: KreatorAIReview?
+    @State private var aiBusy = false
+    @State private var aiApplyMessage: String?
+    @StateObject private var chefAI = KreatorChefAI()
 
     private let quickFlourIDs = ["caputo-saccorosso", "caputo-pizzeria", "caputo-nuvola", "caputo-manitoba"]
 
@@ -45,6 +51,7 @@ struct RecipeEditorView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     identityCard
+                    briefCard
                     crustGoalCard
                     kitchenConditionsCard
                     generatedRecipeCard
@@ -126,6 +133,64 @@ struct RecipeEditorView: View {
         }
     }
 
+    private var briefCard: some View {
+        ArtisanCard {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionLabel(text: "Opisz, co robisz")
+                TextField("np. 12 kulek 275g, duże ranty, piec 450/350, 72h, Nuvola + Manitoba", text: $briefText, axis: .vertical)
+                    .foregroundStyle(theme.text)
+                Button("Wypełnij Kreator") {
+                    applyBrief()
+                }
+                .font(.headline)
+                .foregroundStyle(theme.accent)
+                .disabled(briefText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if let briefMessage {
+                    Text(briefMessage)
+                        .font(.caption)
+                        .foregroundStyle(theme.secondary)
+                }
+            }
+        }
+    }
+
+    private var aiReviewCard: some View {
+        ArtisanCard {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionLabel(text: "Zoptymalizuj z AI")
+                Text(chefAI.availability.polishLabel)
+                    .font(.caption)
+                    .foregroundStyle(theme.secondary)
+                if let aiReview {
+                    Text(aiReview.insight)
+                        .font(.body)
+                        .foregroundStyle(theme.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("Zastosuj sugestię AI") {
+                        applyAISuggestion(aiReview)
+                    }
+                    .font(.headline)
+                    .foregroundStyle(theme.accent)
+                    if let aiApplyMessage {
+                        Text(aiApplyMessage)
+                            .font(.caption)
+                            .foregroundStyle(theme.olive)
+                    }
+                } else {
+                    Text("Poproś o krótką ocenę autolizy, metody i wytrzymałości mąki przy tych ustawieniach.")
+                        .font(.subheadline)
+                        .foregroundStyle(theme.secondary)
+                }
+                Button(aiBusy ? "Liczenie…" : "Zoptymalizuj z AI") {
+                    Task { await runAIReview() }
+                }
+                .font(.headline)
+                .foregroundStyle(theme.accent)
+                .disabled(aiBusy)
+            }
+        }
+    }
+
     private var crustGoalCard: some View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 12) {
@@ -183,6 +248,7 @@ struct RecipeEditorView: View {
         VStack(alignment: .leading, spacing: 16) {
             SectionLabel(text: "Wygenerowane ciasto")
             recommendationCard
+            aiReviewCard
             adaptationCard
             prefermentCard
             ddtCard
@@ -732,6 +798,47 @@ struct RecipeEditorView: View {
         recipe = copy
         store.saveRecipe(copy)
         saveMessage = "Zapisano w Moich ciastach."
+    }
+
+    private func applyBrief() {
+        let brief = KreatorBriefParser.parse(briefText, extras: customFlours.flours)
+        guard !brief.isEmpty else {
+            briefMessage = "Nie rozpoznałem liczb ani mąk. Spróbuj: 12 kulek 275g, duże ranty, piec 450/350, 72h."
+            return
+        }
+        recipe = KreatorBriefParser.apply(brief, to: recipe)
+        if brief.ballWeightGrams != nil { locks.lock(.ballWeight) }
+        if brief.method != nil { locks.lock(.method) }
+        refreshAuto()
+        briefMessage = "Kreator uzupełniony z Twojego opisu."
+        Haptics.confirm()
+    }
+
+    private func runAIReview() async {
+        aiBusy = true
+        chefAI.refreshAvailability()
+        let rec = recommendation
+        aiReview = await chefAI.review(
+            state: KreatorReviewState(
+                recipe: recipe,
+                roomC: ddtRoom,
+                fridgeC: ddtFridge,
+                flourC: ddtFlour,
+                effectiveW: rec.effectiveW,
+                locks: locks
+            ),
+            recommendation: rec
+        )
+        aiBusy = false
+    }
+
+    private func applyAISuggestion(_ review: KreatorAIReview) {
+        recipe = KreatorChefFallback.apply(review, to: recipe, locks: locks)
+        refreshAuto()
+        aiApplyMessage = locks.manual.isEmpty
+            ? "Sugestia AI weszła w pola Auto."
+            : "Sugestia AI zmieniła tylko pola Auto. Ręcznie zostaje bez zmian."
+        Haptics.confirm()
     }
 
     private func startGeneratedBatch() {
