@@ -1,11 +1,17 @@
 import SwiftUI
 
+enum RecipeEditorPresentation {
+    case sheet
+    case tab
+}
+
 struct RecipeEditorView: View {
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var customFlours: CustomFlourStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.pizzTheme) private var theme
     @State var recipe: DoughRecipe
+    var presentation: RecipeEditorPresentation = .sheet
     @State private var selectedFlourID: String = FlourAtlas.all.first?.id ?? "caputo-pizzeria"
     @State private var locks = FieldLocks()
     @State private var ddtTarget: Double = 24
@@ -15,49 +21,59 @@ struct RecipeEditorView: View {
     @State private var ddtMixer: MixerKind = .spiral
     @State private var ddtColdWater: Double = 8
     @State private var applyingAuto = false
+    @State private var saveMessage: String?
+    @State private var didSeedKitchen = false
 
     private let quickFlourIDs = ["caputo-saccorosso", "caputo-pizzeria", "caputo-nuvola", "caputo-manitoba"]
 
+    init(recipe: DoughRecipe, presentation: RecipeEditorPresentation = .sheet) {
+        _recipe = State(initialValue: recipe)
+        self.presentation = presentation
+    }
+
     var body: some View {
-        NavigationStack {
-            ZStack {
-                ScreenBackground()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        identityCard
-                        crustGoalCard
-                        ovenCard
-                        recommendationCard
-                        scaleCard
-                        flourCard
-                        adaptationCard
-                        prefermentCard
-                        ddtCard
-                        liveMathCard
-                        scheduleCard
-                    }
-                    .padding(20)
-                    .padding(.bottom, 40)
+        if presentation == .sheet {
+            NavigationStack { editorChrome }
+        } else {
+            editorChrome
+        }
+    }
+
+    private var editorChrome: some View {
+        ZStack {
+            ScreenBackground()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    identityCard
+                    crustGoalCard
+                    kitchenConditionsCard
+                    generatedRecipeCard
                 }
+                .padding(20)
+                .padding(.bottom, presentation == .tab ? 128 : 40)
             }
-            .onAppear {
-                if let preset = store.activePreset {
-                    ddtRoom = preset.ambientC
-                    ddtFlour = preset.flourC
-                    ddtFridge = preset.fridgeC
-                }
-                refreshAuto()
-            }
-            .navigationTitle("Kalkulator ciasta")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
+        }
+        .onAppear {
+            seedKitchenIfNeeded()
+            refreshAuto()
+        }
+        .navigationTitle(presentation == .tab ? "Kreator ciasta" : "Edycja ciasta")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if presentation == .sheet {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Anuluj") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Zapisz") {
-                        store.saveRecipe(recipe)
+                        saveGeneratedRecipe()
                         dismiss()
+                    }
+                }
+            } else {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink("Moje ciasta") {
+                        LibraryView(embedsNavigation: false)
                     }
                 }
             }
@@ -92,12 +108,13 @@ struct RecipeEditorView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 10) {
                     PizzAppIcon(kind: recipe.crustGoal.pizzIcon, size: 26, tint: theme.accent)
-                    SectionLabel(text: "Kalkulator ciasta")
+                    SectionLabel(text: "Kreator ciasta")
                 }
-                TextField("Nazwa", text: $recipe.name)
+                Text("Ustaw efekt i warunki w kuchni. PizzApp ułoży najlepsze ciasto na żywo.")
+                    .font(.subheadline)
+                    .foregroundStyle(theme.secondary)
+                TextField("Nazwa zapisu", text: $recipe.name)
                     .foregroundStyle(theme.text)
-                TextField("Notatki", text: $recipe.notes, axis: .vertical)
-                Toggle("Ulubione", isOn: $recipe.isFavorite)
                 Button("Resetuj wszystko do Auto") {
                     locks.unlockAll()
                     refreshAuto()
@@ -114,7 +131,7 @@ struct RecipeEditorView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) {
                     PizzAppIcon(kind: .cornicione, size: 18, tint: theme.accent)
-                    SectionLabel(text: "Cel wypieku / rant")
+                    SectionLabel(text: "Jaki chcesz efekt?")
                 }
                 ForEach(CrustGoal.allCases) { goal in
                     Button {
@@ -148,6 +165,30 @@ struct RecipeEditorView: View {
                     .buttonStyle(.plain)
                 }
             }
+        }
+    }
+
+    private var kitchenConditionsCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            SectionLabel(text: "Twoje warunki w kuchni")
+            ovenCard
+            kitchenTempsCard
+            timeAndLeavenCard
+            flourCard
+            scaleCard
+        }
+    }
+
+    private var generatedRecipeCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            SectionLabel(text: "Wygenerowane ciasto")
+            recommendationCard
+            adaptationCard
+            prefermentCard
+            ddtCard
+            liveMathCard
+            scheduleCard
+            actionCard
         }
     }
 
@@ -250,22 +291,35 @@ struct RecipeEditorView: View {
                 adaptedSlider("Sól", field: .salt, value: $recipe.saltPercent, range: 1.5...3.5)
                 adaptedSlider("Oliwa", field: .oil, value: $recipe.oilPercent, range: 0...8)
                 adaptedSlider("Cukier / słód", field: .sugar, value: $recipe.sugarPercent, range: 0...4)
-                Picker("Zaczyn", selection: $recipe.leaveningKind) {
-                    ForEach(LeaveningKind.allCases) { kind in
-                        Text(kind.polishName).tag(kind)
-                    }
-                }
-                .onChange(of: recipe.leaveningKind) { _, _ in
-                    locks.unlock(.leavening)
-                    refreshAuto()
-                    Haptics.tap()
-                }
                 adaptedSlider(
                     "Dawka zaczynu",
                     field: .leavening,
                     value: $recipe.leaveningPercent,
                     range: recipe.leaveningKind.isPreferment ? 5...40 : 0.02...1.2
                 )
+                adaptedWorkflow
+                adaptedW
+            }
+        }
+    }
+
+    private var kitchenTempsCard: some View {
+        ArtisanCard {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionLabel(text: "Temperatury kuchni")
+                Stepper("Kuchnia \(DDTMath.format(ddtRoom))", value: $ddtRoom, in: 10...34, step: 0.5)
+                    .onChange(of: ddtRoom) { _, _ in refreshAuto() }
+                Stepper("Lodówka \(DDTMath.format(ddtFridge))", value: $ddtFridge, in: 2...8, step: 0.5)
+                    .onChange(of: ddtFridge) { _, _ in refreshAuto() }
+                Stepper("Mąka \(DDTMath.format(ddtFlour))", value: $ddtFlour, in: 8...30, step: 0.5)
+            }
+        }
+    }
+
+    private var timeAndLeavenCard: some View {
+        ArtisanCard {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionLabel(text: "Czas i zaczyn")
                 Stepper("Fermentacja: \(Int(recipe.targetFermentationHours)) h", value: $recipe.targetFermentationHours, in: 4...168, step: 1)
                     .onChange(of: recipe.targetFermentationHours) { _, _ in refreshAuto() }
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -280,8 +334,16 @@ struct RecipeEditorView: View {
                         }
                     }
                 }
-                adaptedWorkflow
-                adaptedW
+                Picker("Dostępny zaczyn", selection: $recipe.leaveningKind) {
+                    ForEach(LeaveningKind.allCases) { kind in
+                        Text(kind.polishName).tag(kind)
+                    }
+                }
+                .onChange(of: recipe.leaveningKind) { _, _ in
+                    locks.unlock(.leavening)
+                    refreshAuto()
+                    Haptics.tap()
+                }
             }
         }
     }
@@ -453,11 +515,6 @@ struct RecipeEditorView: View {
                         guard !applyingAuto else { return }
                         locks.lock(.ddtTarget)
                     }
-                Stepper("Kuchnia \(DDTMath.format(ddtRoom))", value: $ddtRoom, in: 10...34, step: 0.5)
-                    .onChange(of: ddtRoom) { _, _ in refreshAuto() }
-                Stepper("Lodówka \(DDTMath.format(ddtFridge))", value: $ddtFridge, in: 2...8, step: 0.5)
-                    .onChange(of: ddtFridge) { _, _ in refreshAuto() }
-                Stepper("Mąka \(DDTMath.format(ddtFlour))", value: $ddtFlour, in: 8...30, step: 0.5)
                 Picker("Wyrabianie", selection: $ddtMixer) {
                     ForEach(MixerKind.allCases) { mixer in
                         Text(mixer.polishName).tag(mixer)
@@ -510,14 +567,58 @@ struct RecipeEditorView: View {
     }
 
     private var scheduleCard: some View {
-        ArtisanCard {
+        let steps = GuidedSchedule.makeSteps(for: recipe, start: Date())
+        return ArtisanCard {
             VStack(alignment: .leading, spacing: 8) {
-                SectionLabel(text: "Podział fermentacji")
+                SectionLabel(text: "Harmonogram z godzinami")
                 Text(recommendation.scheduleNote)
                     .foregroundStyle(theme.text)
                 metric("Bulk / kuchnia", String(format: "%.1f h", recommendation.bulkHours))
                 metric("Lodówka", String(format: "%.1f h", recommendation.fridgeHours))
                 metric("Ogrzewanie", String(format: "%.1f h", recommendation.temperHours))
+                ForEach(steps) { step in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(TimeFormat.dayClock.string(from: step.scheduledAt))
+                            .font(.caption.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(theme.accent)
+                        Text(step.title)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(theme.text)
+                        Text(step.instruction)
+                            .font(.caption)
+                            .foregroundStyle(theme.secondary)
+                            .lineLimit(2)
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+        }
+    }
+
+    private var actionCard: some View {
+        ArtisanCard {
+            VStack(alignment: .leading, spacing: 12) {
+                SectionLabel(text: "Co dalej")
+                PrimaryButton(title: "Rozpocznij tę partię", systemImage: "play.fill") {
+                    startGeneratedBatch()
+                }
+                Button {
+                    saveGeneratedRecipe()
+                    Haptics.confirm()
+                } label: {
+                    Text("Zapisz do Moich ciast")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(theme.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .foregroundStyle(theme.text)
+                }
+                .buttonStyle(.plain)
+                if let saveMessage {
+                    Text(saveMessage)
+                        .font(.caption)
+                        .foregroundStyle(theme.olive)
+                }
             }
         }
     }
@@ -597,5 +698,73 @@ struct RecipeEditorView: View {
         DispatchQueue.main.async {
             applyingAuto = false
         }
+    }
+
+    private func seedKitchenIfNeeded() {
+        guard !didSeedKitchen else { return }
+        didSeedKitchen = true
+        if let preset = store.activePreset {
+            ddtRoom = preset.ambientC
+            ddtFlour = preset.flourC
+            ddtFridge = preset.fridgeC
+        }
+        if presentation == .tab, let oven = store.activeOven {
+            recipe.ovenKind = oven.kind
+            recipe.ovenTopC = oven.topC
+            recipe.ovenBottomC = oven.bottomC
+        }
+        if recipe.name.isEmpty || recipe.name == "Neapolitańska 48 h" {
+            recipe.name = KreatorMath.generatedName(for: recipe)
+        }
+    }
+
+    private func preparedRecipe() -> DoughRecipe {
+        var copy = recipe
+        if copy.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            copy.name = KreatorMath.generatedName(for: copy)
+        }
+        copy.flourBlend = FlourBlend.normalized(copy.flourBlend)
+        return copy
+    }
+
+    private func saveGeneratedRecipe() {
+        let copy = preparedRecipe()
+        recipe = copy
+        store.saveRecipe(copy)
+        saveMessage = "Zapisano w Moich ciastach."
+    }
+
+    private func startGeneratedBatch() {
+        let copy = preparedRecipe()
+        recipe = copy
+        store.startBatch(from: copy, name: copy.name, applyLastAdjustment: false)
+        saveMessage = "Partia ruszyła. Harmonogram jest na Kuchni."
+        if presentation == .sheet {
+            dismiss()
+        }
+    }
+}
+
+enum KreatorMath {
+    static func generatedName(for recipe: DoughRecipe) -> String {
+        "\(recipe.crustGoal.polishDetail) · \(Int(recipe.targetFermentationHours.rounded())) h · \(Int(recipe.ovenTopC.rounded()))/\(Int(recipe.ovenBottomC.rounded()))°C"
+    }
+
+    static func seededRecipe(oven: OvenProfile?) -> DoughRecipe {
+        var recipe = StylePresets.recipe(for: .neapolitan)
+        recipe.crustGoal = .canotto
+        recipe.style = .neapolitan
+        recipe.name = ""
+        if let oven {
+            recipe.ovenKind = oven.kind
+            recipe.ovenTopC = oven.topC
+            recipe.ovenBottomC = oven.bottomC
+        } else {
+            recipe.ovenKind = .electric
+            recipe.ovenTopC = 450
+            recipe.ovenBottomC = 350
+        }
+        recipe.name = generatedName(for: recipe)
+        return recipe
     }
 }

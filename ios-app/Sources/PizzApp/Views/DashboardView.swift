@@ -104,7 +104,7 @@ struct DashboardView: View {
                                     ArtisanCard {
                                         EmptyKitchen(
                                             title: "Kuchnia czeka",
-                                            subtitle: "Uruchom partię w Recepturach. Przy 48 godzinach, 5 dniach albo dłużej zobaczysz tu wszystkie aktywne ciasta naraz."
+                                            subtitle: "Ułóż ciasto w Kreatorze i rozpocznij partię. Przy 48 godzinach, 5 dniach albo dłużej zobaczysz tu wszystkie aktywne ciasta naraz."
                                         )
                                     }
                                 }
@@ -344,7 +344,7 @@ struct StartBatchSheet: View {
             ZStack {
                 ScreenBackground()
                 if store.recipes.isEmpty {
-                    EmptyKitchen(title: "Brak ciast", subtitle: "Najpierw zapisz recepturę w zakładce Receptury.")
+                    EmptyKitchen(title: "Brak ciast", subtitle: "Najpierw wygeneruj ciasto w zakładce Kreator.")
                 } else {
                     List(store.recipes) { recipe in
                         Button {

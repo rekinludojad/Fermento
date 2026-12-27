@@ -110,7 +110,7 @@ struct AdvisorView: View {
             VStack(alignment: .leading, spacing: 10) {
                 SectionLabel(text: "Partia w kontekście")
                 if store.activeBatches.isEmpty {
-                    Text("Brak aktywnych partii. Możesz pytać ogólnie albo uruchomić ciasto w Recepturach.")
+                    Text("Brak aktywnych partii. Możesz pytać ogólnie albo uruchomić ciasto w Kreatorze.")
                         .font(.subheadline)
                         .foregroundStyle(theme.secondary)
                 } else {

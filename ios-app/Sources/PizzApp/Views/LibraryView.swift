@@ -3,77 +3,63 @@ import SwiftUI
 struct LibraryView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.pizzTheme) private var theme
+    var embedsNavigation: Bool = true
     @State private var editorRecipe: DoughRecipe?
     @State private var showNew = false
     @State private var goldenBalls: [UUID: Int] = [:]
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                ScreenBackground()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        SectionLabel(text: "Moje ciasta")
-                        if !store.goldenRecipes.isEmpty {
-                            ForEach(store.goldenRecipes) { recipe in
-                                goldenCard(recipe)
-                            }
-                        }
-                        if store.filteredRecipes.isEmpty {
-                            ArtisanCard {
-                                EmptyKitchen(title: "Brak zapisanych ciast", subtitle: "Ułóż pierwsze ciasto w kalkulatorze albo zacznij od stylu.")
-                            }
-                        }
-                        ForEach(store.filteredRecipes) { recipe in
-                            recipeCard(recipe)
-                        }
+        if embedsNavigation {
+            NavigationStack { libraryBody }
+        } else {
+            libraryBody
+        }
+    }
 
-                        Button {
-                            showNew = true
-                            Haptics.tap()
-                        } label: {
-                            ArtisanCard {
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text("Kalkulator ciasta")
-                                            .font(.headline)
-                                            .foregroundStyle(theme.text)
-                                        Text("Piec góra/dół, rant, mieszanka mąk, 4–168 h i temperatura wody z lodem.")
-                                            .font(.subheadline)
-                                            .foregroundStyle(theme.secondary)
-                                    }
-                                    Spacer()
-                                    PizzAppIcon(kind: .flour, size: 28, tint: theme.accent)
-                                }
-                            }
+    private var libraryBody: some View {
+        ZStack {
+            ScreenBackground()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    SectionLabel(text: "Zapisane nastawy z Kreatora")
+                    if !store.goldenRecipes.isEmpty {
+                        ForEach(store.goldenRecipes) { recipe in
+                            goldenCard(recipe)
                         }
-                        .buttonStyle(.plain)
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 20)
-                    .padding(.bottom, 128)
-                }
-            }
-            .navigationTitle("Receptury")
-            .toolbarBackground(theme.background, for: .navigationBar)
-            .searchable(text: $store.searchText, prompt: "Szukaj nazwy, stylu, notatki")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        Haptics.tap()
-                        showNew = true
-                    } label: {
-                        Image(systemName: "plus.circle.fill").font(.title2)
+                    if store.filteredRecipes.isEmpty {
+                        ArtisanCard {
+                            EmptyKitchen(title: "Brak zapisanych ciast", subtitle: "Ułóż ciasto w Kreatorze i zapisz je tutaj, żeby wracać do ulubionych nastaw.")
+                        }
                     }
-                    .accessibilityLabel("Nowe ciasto")
+                    ForEach(store.filteredRecipes) { recipe in
+                        recipeCard(recipe)
+                    }
                 }
+                .padding(.horizontal, 20)
+                .padding(.top, 20)
+                .padding(.bottom, 128)
             }
-            .sheet(item: $editorRecipe) { recipe in
-                RecipeEditorView(recipe: recipe)
+        }
+        .navigationTitle("Moje ciasta")
+        .toolbarBackground(theme.background, for: .navigationBar)
+        .searchable(text: $store.searchText, prompt: "Szukaj nazwy, stylu, notatki")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    Haptics.tap()
+                    showNew = true
+                } label: {
+                    Image(systemName: "plus.circle.fill").font(.title2)
+                }
+                .accessibilityLabel("Nowe ciasto")
             }
-            .sheet(isPresented: $showNew) {
-                RecipeEditorView(recipe: seededCalculatorRecipe())
-            }
+        }
+        .sheet(item: $editorRecipe) { recipe in
+            RecipeEditorView(recipe: recipe)
+        }
+        .sheet(isPresented: $showNew) {
+            RecipeEditorView(recipe: KreatorMath.seededRecipe(oven: store.activeOven))
         }
     }
 
@@ -168,21 +154,5 @@ struct LibraryView: View {
                 }
             }
         }
-    }
-
-    private func seededCalculatorRecipe() -> DoughRecipe {
-        var recipe = StylePresets.recipe(for: .neapolitan)
-        recipe.crustGoal = .canotto
-        recipe.style = .neapolitan
-        if let oven = store.activeOven {
-            recipe.ovenKind = oven.kind
-            recipe.ovenTopC = oven.topC
-            recipe.ovenBottomC = oven.bottomC
-        } else {
-            recipe.ovenKind = .electric
-            recipe.ovenTopC = 450
-            recipe.ovenBottomC = 350
-        }
-        return recipe
     }
 }

@@ -55,7 +55,7 @@ struct FermentationHubView: View {
                     ArtisanCard {
                         EmptyKitchen(
                             title: "Brak aktywnej partii",
-                            subtitle: "Uruchom ciasto w Recepturach. Tu pojawi się krzywa, okno wypieku i scenariusz Co jeśli?."
+                            subtitle: "Uruchom ciasto w Kreatorze. Tu pojawi się krzywa, okno wypieku i scenariusz Co jeśli?."
                         )
                     }
                 } else {

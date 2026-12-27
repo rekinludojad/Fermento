@@ -7,8 +7,8 @@ struct RootTabView: View {
         TabView {
             DashboardView()
                 .tabItem { Label("Kuchnia", systemImage: "flame.fill") }
-            LibraryView()
-                .tabItem { Label("Receptury", systemImage: "book.closed.fill") }
+            KreatorView()
+                .tabItem { Label("Kreator", systemImage: "slider.horizontal.3") }
             FermentationHubView()
                 .tabItem { Label("Fermentacja", systemImage: "chart.xyaxis.line") }
             KnowledgeHubView()
