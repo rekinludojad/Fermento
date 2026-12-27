@@ -165,60 +165,7 @@ private struct PhaseGlyph: View {
 
     @ViewBuilder
     private var glyph: some View {
-        switch kind {
-        case .mixing:
-            MixerMark()
-                .padding(6)
-        case .balling:
-            Circle()
-                .fill(LivePalette.cream.opacity(0.92))
-                .padding(8)
-                .overlay(
-                    Circle()
-                        .stroke(LivePalette.terracotta.opacity(0.7), lineWidth: 1)
-                        .padding(8)
-                )
-        case .cooling:
-            DoughDomeMark(progress: progress)
-                .padding(7)
-        case .tempering:
-            Image(systemName: "sun.max.fill")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(LivePalette.ember)
-        }
-    }
-}
-
-private struct MixerMark: View {
-    var body: some View {
-        Canvas { context, size in
-            let bowl = CGRect(x: size.width * 0.08, y: size.height * 0.38, width: size.width * 0.84, height: size.height * 0.52)
-            context.stroke(Path(ellipseIn: bowl), with: .color(LivePalette.ember), lineWidth: 1.4)
-            var hook = Path()
-            hook.move(to: CGPoint(x: size.width * 0.5, y: size.height * 0.08))
-            hook.addLine(to: CGPoint(x: size.width * 0.5, y: size.height * 0.55))
-            hook.addQuadCurve(
-                to: CGPoint(x: size.width * 0.72, y: size.height * 0.62),
-                control: CGPoint(x: size.width * 0.5, y: size.height * 0.78)
-            )
-            context.stroke(hook, with: .color(LivePalette.cream), lineWidth: 1.5)
-        }
-    }
-}
-
-private struct DoughDomeMark: View {
-    let progress: Double
-
-    var body: some View {
-        Canvas { context, size in
-            let rise = 0.38 + min(max(progress, 0), 1) * 0.34
-            let dome = CGRect(
-                x: size.width * 0.12,
-                y: size.height * (0.82 - rise),
-                width: size.width * 0.76,
-                height: size.height * rise
-            )
-            context.fill(Path(ellipseIn: dome), with: .color(LivePalette.cream.opacity(0.92)))
-        }
+        PizzAppIcon(kind: kind.pizzIcon, size: 16, tint: LivePalette.cream)
+            .padding(5)
     }
 }

@@ -43,8 +43,7 @@ struct LibraryView: View {
                                             .foregroundStyle(theme.secondary)
                                     }
                                     Spacer()
-                                    Image(systemName: "slider.horizontal.3")
-                                        .foregroundStyle(theme.accent)
+                                    PizzAppIcon(kind: .flour, size: 28, tint: theme.accent)
                                 }
                             }
                         }
@@ -113,8 +112,7 @@ struct LibraryView: View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Image(systemName: recipe.style.symbolName)
-                        .foregroundStyle(theme.accent)
+                    PizzAppIcon(kind: recipe.style.pizzIcon, size: 26, tint: theme.accent)
                     Text(recipe.name)
                         .font(.title3.weight(.semibold))
                         .fontDesign(.serif)

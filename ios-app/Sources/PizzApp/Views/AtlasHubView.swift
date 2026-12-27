@@ -112,6 +112,7 @@ struct FlourAtlasView: View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
+                    PizzAppIcon(kind: .flour, size: 20, tint: theme.accent)
                     Text(flour.name)
                         .font(.headline)
                         .foregroundStyle(theme.text)

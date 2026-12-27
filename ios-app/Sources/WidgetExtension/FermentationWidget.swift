@@ -48,8 +48,11 @@ struct FermentationWidgetView: View {
         let batches = entry.snapshot.batches
         if batches.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text("PizzApp")
-                    .font(.headline)
+                HStack(spacing: 6) {
+                    PizzAppIcon(kind: .cornicione, size: 18, tint: Color(red: 0.620, green: 0.255, blue: 0.165))
+                    Text("PizzApp")
+                        .font(.headline)
+                }
                 Text("Brak aktywnych partii")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -59,9 +62,12 @@ struct FermentationWidgetView: View {
             small(batch)
         } else {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Aktywne partie")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color(red: 0.620, green: 0.255, blue: 0.165))
+                HStack(spacing: 6) {
+                    PizzAppIcon(kind: .fermentation, size: 14, tint: Color(red: 0.620, green: 0.255, blue: 0.165))
+                    Text("Aktywne partie")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color(red: 0.620, green: 0.255, blue: 0.165))
+                }
                 ForEach(batches.prefix(family == .systemLarge ? 4 : 2)) { batch in
                     row(batch)
                 }

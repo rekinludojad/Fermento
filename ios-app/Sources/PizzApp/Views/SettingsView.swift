@@ -113,6 +113,7 @@ struct SettingsView: View {
                                         store.selectOven(oven)
                                     } label: {
                                         HStack {
+                                            PizzAppIcon(kind: .oven, size: 22, tint: theme.accent)
                                             VStack(alignment: .leading, spacing: 2) {
                                                 Text(oven.name)
                                                     .foregroundStyle(theme.text)

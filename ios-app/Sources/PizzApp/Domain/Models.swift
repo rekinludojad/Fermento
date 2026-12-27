@@ -31,6 +31,14 @@ enum PizzaStyle: String, Codable, CaseIterable, Identifiable, Hashable {
         case .sicilian: return "square.fill"
         }
     }
+
+    var pizzIcon: PizzAppIconKind {
+        switch self {
+        case .neapolitan: return .cornicione
+        case .roman, .allaPala: return .peel
+        case .teglia, .sfincione, .sicilian: return .oven
+        }
+    }
 }
 
 enum LeaveningKind: String, Codable, CaseIterable, Identifiable, Hashable {
@@ -195,6 +203,16 @@ enum GuideStepKind: String, Codable, CaseIterable, Hashable {
         case .balling: return "Skulkuj ciasto (staglio)"
         case .temper: return "Wyjmij i ogrzej przed wypiekiem"
         case .bake: return "Wypiek"
+        }
+    }
+
+    var pizzIcon: PizzAppIconKind {
+        switch self {
+        case .mixPreferment, .prefermentRest, .addLeaven: return .levainJar
+        case .autolyse, .addSalt, .addOil: return .flour
+        case .fold, .bulkRest, .balling: return .doughBall
+        case .fridgeIn, .temper: return .fermentation
+        case .bake: return .peel
         }
     }
 

@@ -81,7 +81,10 @@ struct RecipeEditorView: View {
     private var identityCard: some View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 12) {
-                SectionLabel(text: "Kalkulator ciasta")
+                HStack(spacing: 10) {
+                    PizzAppIcon(kind: recipe.style.pizzIcon, size: 26, tint: theme.accent)
+                    SectionLabel(text: "Kalkulator ciasta")
+                }
                 TextField("Nazwa", text: $recipe.name)
                     .foregroundStyle(theme.text)
                 Picker("Styl", selection: $recipe.style) {
@@ -193,7 +196,10 @@ struct RecipeEditorView: View {
     private var prefermentCard: some View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 10) {
-                SectionLabel(text: "Metoda")
+                HStack(spacing: 8) {
+                    PizzAppIcon(kind: .levainJar, size: 18, tint: theme.accent)
+                    SectionLabel(text: "Metoda")
+                }
                 Picker("Metoda", selection: $recipe.prefermentStyle) {
                     ForEach(PrefermentStyle.allCases) { style in
                         Text(style.polishName).tag(style)
@@ -219,7 +225,10 @@ struct RecipeEditorView: View {
     private var flourCard: some View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 10) {
-                SectionLabel(text: "Mieszanka mąk")
+                HStack(spacing: 8) {
+                    PizzAppIcon(kind: .flour, size: 18, tint: theme.accent)
+                    SectionLabel(text: "Mieszanka mąk")
+                }
                 Text("Efektywne W \(Int(recommendation.effectiveW.rounded()))")
                     .font(.headline)
                     .foregroundStyle(theme.text)

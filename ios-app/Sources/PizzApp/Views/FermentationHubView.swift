@@ -61,7 +61,10 @@ struct FermentationHubView: View {
                 } else {
                     ArtisanCard {
                         VStack(alignment: .leading, spacing: 8) {
-                            SectionLabel(text: "Partia")
+                            HStack(spacing: 8) {
+                                PizzAppIcon(kind: .fermentation, size: 18, tint: theme.accent)
+                                SectionLabel(text: "Partia")
+                            }
                             Picker("Partia", selection: Binding(
                                 get: { selectedBatchID ?? store.urgentBatch?.id },
                                 set: { selectedBatchID = $0 }

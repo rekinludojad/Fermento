@@ -391,7 +391,10 @@ struct OvenHintCard: View {
         if let oven = store.activeOven {
             ArtisanCard {
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionLabel(text: "Piec")
+                    HStack(spacing: 8) {
+                        PizzAppIcon(kind: .oven, size: 22, tint: theme.accent)
+                        SectionLabel(text: "Piec")
+                    }
                     Text("\(oven.name) · \(Int(oven.topC))/\(Int(oven.bottomC))°C · \(oven.bakeSeconds) s")
                         .font(.headline)
                         .foregroundStyle(theme.text)

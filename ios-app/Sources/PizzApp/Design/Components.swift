@@ -151,6 +151,7 @@ struct TimelineRow: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
+                    PizzAppIcon(kind: step.kind.pizzIcon, size: 20, tint: isCurrent ? theme.accent : theme.secondary)
                     Text(TimeFormat.dayClock.string(from: step.scheduledAt))
                         .font(.subheadline.weight(.semibold).monospacedDigit())
                         .foregroundStyle(isCurrent ? theme.accent : theme.text)

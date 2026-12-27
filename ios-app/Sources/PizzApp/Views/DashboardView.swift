@@ -190,10 +190,13 @@ struct DashboardView: View {
             Text(greeting)
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(theme.secondary)
-            Text("Następny krok")
-                .font(.title.weight(.semibold))
-                .fontDesign(.serif)
-                .foregroundStyle(theme.text)
+            HStack(spacing: 10) {
+                PizzAppIcon(kind: .doughBall, size: 26, tint: theme.accent)
+                Text("Następny krok")
+                    .font(.title.weight(.semibold))
+                    .fontDesign(.serif)
+                    .foregroundStyle(theme.text)
+            }
         }
         .padding(.top, 8)
     }
@@ -250,6 +253,7 @@ struct HeroStepCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
+                PizzAppIcon(kind: step.kind.pizzIcon, size: 18, tint: .white)
                 Text("NASTĘPNY KROK")
                     .font(.caption.weight(.bold))
                     .tracking(1.4)
