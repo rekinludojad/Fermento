@@ -722,6 +722,7 @@ struct KitchenPreset: Codable, Hashable, Identifiable {
     }
 
     static let builtIn: [KitchenPreset] = [
+        KitchenPreset(name: "Standard 22°C", ambientC: 22, flourC: 20, fridgeC: 4),
         KitchenPreset(name: "Zima 19°C", ambientC: 19, flourC: 17, fridgeC: 4),
         KitchenPreset(name: "Lato 28°C", ambientC: 28, flourC: 26, fridgeC: 5),
         KitchenPreset(name: "Przy piecu 32°C", ambientC: 32, flourC: 28, fridgeC: 5)

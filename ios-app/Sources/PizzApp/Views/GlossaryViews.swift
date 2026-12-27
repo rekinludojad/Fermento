@@ -48,13 +48,32 @@ struct GlossarySheet: View {
                                 }
                             }
                         }
-                        Button("Zapytaj Doradcę AI") {
+                        if let tip = entry.masterTip {
+                            ArtisanCard {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    SectionLabel(text: "Wskazówka mistrza")
+                                    Text(tip)
+                                        .foregroundStyle(theme.text)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                        }
+                        Button {
                             store.openAdvisor(batchID: store.urgentBatch?.id, prompt: entry.advisorPrompt)
                             dismiss()
                             Haptics.tap()
+                        } label: {
+                            HStack {
+                                Image(systemName: "sparkles")
+                                Text("Zapytaj Doradcę AI")
+                                    .font(.headline)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(theme.accent, in: Capsule())
+                            .foregroundStyle(.white)
                         }
-                        .font(.headline)
-                        .foregroundStyle(theme.accent)
+                        .buttonStyle(.plain)
                     }
                     .padding(20)
                     .padding(.bottom, 40)

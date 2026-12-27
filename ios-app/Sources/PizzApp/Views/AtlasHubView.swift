@@ -74,8 +74,11 @@ struct FlourAtlasView: View {
                                 .padding(.vertical, 8)
                                 .background(country == item ? theme.accent : theme.card, in: Capsule())
                                 .foregroundStyle(country == item ? Palette.flourCream : theme.text)
+                                .fixedSize()
                         }
                     }
+                    .padding(.horizontal, 4)
+                    .padding(.trailing, 24)
                 }
                 .dismissesKeyboardInteractively()
                 if country == "Wszystkie" || country == "Włochy" {

@@ -56,7 +56,7 @@ struct BatchDetailView: View {
                         .buttonStyle(.plain)
 
                         if batch.status == .active {
-                            PrimaryButton(title: "Tryb w mące", systemImage: "hand.raised.fill") {
+                            PrimaryButton(title: "Tryb kuchenny", systemImage: "hand.raised.fill") {
                                 showHandsFree = true
                             }
                             if [.autolyse, .addLeaven, .addSalt, .addOil, .fold, .mixPreferment].contains(batch.currentStep?.kind ?? .bake) {

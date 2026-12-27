@@ -107,13 +107,21 @@ struct LiveRecipeStrip: View {
     var body: some View {
         let scaled = DoughMath.scale(recipe)
         let starter = scaled.preferment?.totalGrams ?? scaled.yeastGrams
-        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-            chip("Mąka", TimeFormat.grams(scaled.flourToAddGrams))
-            chip("Woda", TimeFormat.grams(scaled.waterToAddGrams))
-            chip("Sól", BakerPrecision.grams(scaled.saltGrams, fine: true))
-            chip("Zaczyn", TimeFormat.grams(starter))
-            chip("Woda DDT", PolishFormat.celsius(waterC))
-            chip("Razem", TimeFormat.grams(scaled.totalDoughGrams))
+        VStack(alignment: .leading, spacing: 6) {
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                chip("Mąka", TimeFormat.grams(scaled.flourToAddGrams))
+                chip("Woda", TimeFormat.grams(scaled.waterToAddGrams))
+                chip("Sól", BakerPrecision.grams(scaled.saltGrams, fine: true))
+                chip("Zaczyn", TimeFormat.grams(starter))
+                chip("Woda DDT", PolishFormat.celsius(waterC))
+                chip("Razem", TimeFormat.grams(scaled.totalDoughGrams))
+            }
+            if let hint = DDTMath.waterHint(waterC) {
+                Text(hint)
+                    .font(.caption2)
+                    .foregroundStyle(theme.ember)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)

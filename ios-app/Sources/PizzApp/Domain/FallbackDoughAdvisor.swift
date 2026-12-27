@@ -41,6 +41,18 @@ enum FallbackDoughAdvisor {
         if matches(q, ["rinfresco", "lievito", "madre", "licoli", "zakwas", "odswiez", "kapiel"]) {
             return lievitoAnswer(context)
         }
+        if matches(q, ["wsad", "dziez", "85", "podziel"]) {
+            return mixerAnswer(context)
+        }
+        if matches(q, ["rant", "450", "350"]) {
+            return crustAnswer(context)
+        }
+        if matches(q, ["przeferment", "uratow"]) {
+            return rescueAnswer(context)
+        }
+        if matches(q, ["klei", "dziezy", "dzieży"]) {
+            return stickyAnswer(context)
+        }
         if matches(q, ["sol", "sól"]) {
             return "Sól dodaj po zaczynie, nie bezpośrednio na drożdże. W tej partii sól to \(TimeFormat.percent(context.saltPercent)) mąki. Po dosypaniu wyrabiaj, aż ciasto znów będzie gładkie. Aktualny krok: \(context.currentStepTitle)."
         }
@@ -149,17 +161,41 @@ enum FallbackDoughAdvisor {
         return text
     }
 
+    private static func mixerAnswer(_ context: AdvisorBatchContext) -> String {
+        "Przy większej partii, na przykład 85 kulkach, nie wrzucaj całego ciasta do jednej dzieży. Podziel masę na wsady mieszczące się w mikserze, zwykle do około 15 kg, i każdy wsad wyrób osobno do 23–25°C. Potem połącz kule w kuwetach. Aktualna partia: \(context.doughName), krok \(context.currentStepTitle)."
+    }
+
+    private static func crustAnswer(_ context: AdvisorBatchContext) -> String {
+        "Żeby dostać większe ranty przy 450°C góra / 350°C dół, zostaw więcej ciasta na brzegu, nie zgniataj rantu palcami i wypychaj gaz ze środka na zewnątrz. Hydracja \(TimeFormat.percent(context.hydrationPercent)) i mąka W \(Int(context.flourW.rounded())) pomogą, jeśli kule są dobrze napowietrzone. Partia: \(context.doughName)."
+    }
+
+    private static func rescueAnswer(_ context: AdvisorBatchContext) -> String {
+        "Jeśli kulki \(context.doughName) są przefermentowane, piecz wcześniej i nie dokładaj ciepła. Rozciągaj delikatnie, bo gluten jest już słaby. Jeśli da się jeszcze uformować placek, zrób cieńszą pizzę albo blachę zamiast wysokiego rantu. Postęp modelu: \(Int((context.progress * 100).rounded()))%."
+    }
+
     private static func generalAnswer(for question: String) -> String {
+        if matches(question, ["rinfresco", "lievito", "madre", "licoli", "kapiel"]) {
+            return "Rinfresco: jeśli matka spała w lodówce, zrób kąpiel wodną 10–15 min w wodzie około 38°C z łyżeczką cukru, odciśnij i osusz. Potem odśwież Pasta Madre 1:1:0,50 albo LiCoLi 1:1:1, plus około 100 g rezerwy. Trzymaj 26–28°C przez 3,5–4,5 h, aż zaczyn urośnie 2,5–3× i zapachnie słodkawo."
+        }
+        if matches(question, ["85", "wsad", "podziel", "dziez"]) {
+            return "85 kulek po 270 g to około 23 kg ciasta. Przy dzieży 15 kg zrób dwa wsady: najpierw około 12 kg, potem resztę. Każdy wsad wyrób osobno do 23–25°C, potem kulkuj i układaj w kuwetach 60×40 z odstępem."
+        }
+        if matches(question, ["klei", "klej", "dziez"]) {
+            return "Gdy ciasto klei się w dzieży, nie dosypuj od razu mąki. Daj 10 minut odpoczynku, zwilż dłonie i sprawdź, czy woda nie była za ciepła. Jeśli hydracja jest wysoka, dolewaj resztę wody dopiero gdy gluten już trzyma."
+        }
+        if matches(question, ["rant", "450", "350"]) {
+            return "Większe ranty przy 450°C góra / 350°C dół: zostaw gruby brzeg, wypchnij gaz ze środka do rantu i nie przebijaj krawędzi. Rozgrzej kamień i obracaj pizzę, aż rant urośnie i się zarumieni."
+        }
+        if matches(question, ["przeferment", "uratow"]) {
+            return "Przefermentowane kulki piecz wcześniej. Formuj delikatnie, bez mocnego odgazowania. Jeśli kula się rozlewa, zrób cieńszy placek albo użyj ciasta na blachę zamiast wysokiego rantu."
+        }
         if matches(question, ["lodowk"]) {
-            return KnowledgeBase.articles.first { $0.id == "fridge" }?.body ?? "Wstaw ciasto do lodówki, gdy jest gładkie i lekko napuszone."
+            return KnowledgeBase.articles.first { $0.id == "fridge" }?.body ?? "Wstaw ciasto do lodówki, gdy jest gładkie i lekko napuszone. Przy 48–120 h trzymaj 3–4°C."
         }
-        if matches(question, ["klej"]) {
-            return KnowledgeBase.articles.first { $0.id == "sticky" }?.body ?? "Wydłuż autolizę i składaj mokrymi dłońmi."
+        if matches(question, ["kulk"]) {
+            return "Kulkuj, gdy masa jest napowietrzona i sprężysta. Tnij wagą, podwiń brzegi pod spód, zamknij łączenie i ułóż kule w kuwecie z odstępem."
         }
-        if matches(question, ["rinfresco", "lievito", "madre", "licoli"]) {
-            return "Odśwież Lievito Madre 3,5–4,5 h przed miesieniem w 26–28°C. Pasta Madre 1:1:0,45, LiCoLi 1:1:1, plus około 100 g rezerwy. Po chłodni zrób kąpiel wodną."
-        }
-        return "Nie mam jeszcze aktywnej partii w kontekście. Uruchom ciasto na pulpicie albo wybierz partię u góry — wtedy odpowiem godzinami, temperaturami i kolejnym krokiem."
+        return "Mogę pomóc od razu: rinfresco, temperatura wody, klejące ciasto, kulkowanie, lodówka, ranty i ratowanie przefermentowanych kulek. Napisz, na którym kroku jesteś i co widzisz w dzieży albo w kuwecie."
     }
 
     private static func normalize(_ text: String) -> String {

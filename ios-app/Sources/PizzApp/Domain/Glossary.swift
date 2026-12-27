@@ -7,6 +7,7 @@ struct GlossaryEntry: Equatable, Identifiable {
     var effect: String
     var steps: [String]
     var advisorPrompt: String
+    var masterTip: String?
 }
 
 enum GlossaryCatalog {
@@ -66,7 +67,8 @@ enum GlossaryCatalog {
         make("rinfresco", "Rinfresco",
              "Rinfresco to odświeżenie zakwasu. Mieszasz starą matkę z nową mąką i wodą, żeby zaczyn znów był silny i gotowy do ciasta.",
              "Za krótkie odświeżenie daje słaby wzrost. Za długie albo za ciepłe robi ostry, octowy zapach.",
-             ["Jeśli matka była w lodówce, zrób najpierw kąpiel wodną.", "Odważ matkę, mąkę i wodę według proporcji.", "Wymieszaj, przykryj i trzymaj w 26–28°C przez 3,5–4,5 h.", "Odważ porcję do ciasta, a resztę schowaj jako rezerwę."]),
+             ["Jeśli matka była w lodówce, zrób najpierw kąpiel wodną.", "Odważ matkę, mąkę i wodę według proporcji.", "Wymieszaj, przykryj i trzymaj w 26–28°C przez 3,5–4,5 h.", "Odważ porcję do ciasta, a resztę schowaj jako rezerwę."],
+             tip: "Matka jest gotowa, gdy urośnie 2,5–3×, zrobi kopułę i zapachnie słodkawo, nie octem."),
         make("lmDoCiasta", "LM do ciasta",
              "To ilość dojrzałego Lievito Madre, którą wrzucasz do dzieży. Reszta po odświeżeniu wraca do lodówki.",
              "Więcej zaczynu przyspiesza fermentację i mocniej zakwasza ciasto. Mniej zaczynu daje łagodniejszy smak i wolniejszy wzrost.",
@@ -82,7 +84,8 @@ enum GlossaryCatalog {
         make("kapielWodna", "Kąpiel wodna / bagno",
              "Kąpiel wodna, czyli bagno, budzi Lievito Madre po chłodni. Zanurzasz zaczyn w letniej wodzie, żeby zszedł z niego nadmiar kwasu i matka szybciej ruszyła.",
              "Bez kąpieli zimna i kwaśna matka wolniej rośnie i może osłabić ciasto.",
-             ["Przygotuj wodę około 38°C.", "Dodaj łyżeczkę cukru.", "Zanurz matkę na 10–15 minut.", "Odciśnij i osusz, potem zrób rinfresco."]),
+             ["Przygotuj miskę z wodą około 38°C.", "Dodaj łyżeczkę cukru i zamieszaj.", "Zanurz matkę na 10–15 minut.", "Odciśnij, osusz ściereczką i dopiero wtedy zrób rinfresco."],
+             tip: "Woda ma być letnia jak kąpiel, nie gorąca. Powyżej 40°C osłabisz zaczyn."),
         make("pastaMadre", "Pasta Madre stały",
              "Pasta Madre to stały Lievito Madre. Jest zwarty jak miękkie ciasto i ma zwykle 45–50% wody względem mąki.",
              "Daje bardziej mleczny smak i mocniejszą strukturę. Trzeba go rwać i rozpuszczać w wodzie albo wkruszać do mąki.",
@@ -110,11 +113,13 @@ enum GlossaryCatalog {
         make("silaW", "Siła mąki W",
              "W mówi, jak mocna jest mąka i jak długo utrzyma fermentację. Wyższe W wytrzymuje dłuższy chłód i więcej wody.",
              "Za słaba mąka przy 72–120 h puszcza gluten. Za mocna może dać gumowate, słabo rosnące ciasto.",
-             ["Sprawdź W na worku albo w atlasie.", "Do 5 dni chłodu wybierz mocniejszą mąkę albo mieszankę.", "Nie podnoś hydracji ponad to, co mąka uniesie."]),
+             ["Sprawdź W na worku albo w atlasie.", "Do 5 dni chłodu wybierz mocniejszą mąkę albo mieszankę.", "Nie podnoś hydracji ponad to, co mąka uniesie."],
+             tip: "Saccorosso W 310 z Pizzerią W 270 daje mieszankę około W 290, jeśli obie mąki są po połowie."),
         make("pl", "P/L",
              "P/L opisuje, czy ciasto z tej mąki jest bardziej sprężyste, czy bardziej rozciągliwe. Niskie P/L łatwiej się rozciąga, wysokie stawia opór.",
              "Za wysokie P/L utrudnia formowanie. Za niskie sprawia, że placek się rozlewa.",
-             ["Znajdź P/L w atlasie mąk.", "Przy wysokim P/L daj dłuższą autolizę.", "Przy niskim P/L nie przesadzaj z wodą."]),
+             ["Znajdź P/L w atlasie mąk.", "Przy wysokim P/L daj dłuższą autolizę.", "Przy niskim P/L nie przesadzaj z wodą."],
+             tip: "Jeśli placek wraca jak guma, P/L jest za wysokie albo ciasto jest za zimne."),
         make("bialko", "Białko",
              "Białko w mące buduje gluten. Więcej białka zwykle oznacza mocniejsze ciasto, ale nie zastępuje wskaźnika W.",
              "Za mało białka i ciasto się rwie. Bardzo dużo białka może dać twardy rant, jeśli ciasto jest słabo nawodnione.",
@@ -122,7 +127,8 @@ enum GlossaryCatalog {
         make("ddt", "DDT — docelowa temperatura ciasta",
              "DDT to temperatura, jaką ciasto ma mieć na koniec miesienia. Dla pizzy cel to zwykle 23–25°C.",
              "Za ciepłe ciasto pędzi i kwaśnieje. Za zimne stoi w miejscu.",
-             ["Zmierz temperaturę kuchni, mąki i lodówki.", "Dobierz temperaturę wody.", "Po miesieniu zmierz ciasto i zapisz wynik."]),
+             ["Zmierz kuchnię i mąkę. Domyślnie licz 22°C i 20°C, jeśli nie masz termometru pod ręką.", "Dobierz temperaturę wody wzorem DDT.", "Po miesieniu zmierz ciasto. Cel to 23–25°C."],
+             tip: "Przy prefermencie albo Lievito Madre licz też temperaturę zaczynu, zwykle około 24°C."),
         make("temperatury", "Temperatury mąki, kuchni i chłodni",
              "Te trzy temperatury sterują tempem ciasta. Ciepła kuchnia przyspiesza, zimna lodówka spowalnia.",
              "Jeśli zignorujesz temperaturę, harmonogram godzin przestaje być prawdziwy.",
@@ -130,15 +136,18 @@ enum GlossaryCatalog {
         make("autoliza", "Autoliza",
              "Autoliza to odpoczynek mąki z wodą bez soli i drożdży. Mąka sama się nawilża i gluten zaczyna się układać.",
              "Dłuższa autoliza ułatwia późniejsze miesienie. Za długa w cieple może osłabić ciasto.",
-             ["Wymieszaj mąkę z wodą tylko do nawilżenia.", "Przykryj na 30–60 minut.", "Dopiero potem dodaj zaczyn i sól."]),
+             ["Wsyp mąkę do miski.", "Wlej wodę i mieszaj tylko do nawilżenia, bez soli i drożdży.", "Przykryj na 30–60 minut.", "Dopiero potem dodaj zaczyn i sól."],
+             tip: "Po autolizie ciasto powinno być mniej poszarpane i łatwiej się łączyć."),
         make("poolish", "Poolish",
              "Poolish to rzadki preferment: mąka, woda i odrobina drożdży. Po nocy jest luźny jak ciasto naleśnikowe.",
              "Daje aromat i bardziej otwarty miękisz. Przefermentowany poolish pachnie octem i opada.",
-             ["Rozpuść drożdże w wodzie.", "Wsyp mąkę i wymieszaj na gładką papkę.", "Przykryj i zostaw miejsce na 3× wzrost.", "Dodaj do ciasta, gdy środek lekko opada."]),
+             ["Odważ mąkę, wodę i drożdże.", "Rozpuść drożdże w wodzie.", "Wsyp mąkę i wymieszaj na gładką papkę.", "Przykryj i zostaw miejsce na 3× wzrost.", "Dodaj do ciasta, gdy środek lekko opada."],
+             tip: "Dobry poolish pachnie słodkawo i ma pęcherzyki. Ocet i zapadnięty środek oznaczają, że jest za stary."),
         make("biga", "Biga",
              "Biga to suchszy preferment. Ma być grudkowata, nie gładka jak kula ciasta.",
              "Wzmacnia rant i smak. Jeśli wyrobisz ją na gładko, straci swój charakter.",
-             ["Rozpuść drożdże w zimnej wodzie.", "Mieszaj 2–3 minuty tylko do suchawych grudek.", "Fermentuj w 16–18°C.", "Przed ciastem porwij bigę na kawałki."]),
+             ["Odważ mąkę, zimną wodę i drożdże.", "Rozpuść drożdże w wodzie.", "Mieszaj 2–3 minuty tylko do suchawych grudek.", "Fermentuj w 16–18°C.", "Przed ciastem porwij bigę na kawałki."],
+             tip: "Biga ma zostać grudkowata. Jeśli wyrobisz ją na gładką kulę, straci swój charakter."),
         make("bassinage", "Bassinage",
              "Bassinage to dolewanie reszty wody cienkim strumieniem pod koniec miesienia, gdy ciasto już trzyma gluten.",
              "Pozwala dać więcej wody bez zamiany ciasta w zupę na starcie.",
@@ -146,11 +155,13 @@ enum GlossaryCatalog {
         make("skladanie", "Składanie",
              "Składanie wzmacnia ciasto bez długiego wyrabiania. Coil fold to delikatne podwijanie, slap and fold to składanie na blacie.",
              "Za mało składać i ciasto jest słabe. Za dużo i robi się ciepłe oraz zbite.",
-             ["Zwilż dłonie.", "Coil fold: unieś środek i pozwól brzegom złożyć się pod spód.", "Slap and fold: uderz ciastem o blat i złóż je na siebie.", "Zrób serię i zostaw ciasto w spokoju."]),
+             ["Zwilż dłonie, nie podsypuj od razu mąki.", "Coil fold: unieś środek i pozwól brzegom złożyć się pod spód.", "Slap and fold: uderz ciastem o blat i złóż je na siebie.", "Zrób serię i zostaw ciasto w spokoju na 20–30 minut."],
+             tip: "Ciasto jest gotowe, gdy jest gładkie, trzyma kształt i nie rozlewa się od razu."),
         make("kulkowanie", "Kulkowanie / staglio",
              "Kulkowanie, czyli staglio, to dzielenie ciasta na kule o zadanej wadze i napinanie powierzchni.",
              "Słabo zamknięta kula rozlewa się w kuwecie. Za mocne odgazowanie daje płaski rant.",
-             ["Podziel ciasto wagą.", "Podwijaj brzegi pod spód.", "Zamknij łączenie na spodzie.", "Ułóż kule w kuwecie 60×40 z odstępem."]),
+             ["Podziel ciasto wagą na równe kawałki.", "Podwijaj brzegi pod spód, aż powierzchnia się napnie.", "Zamknij łączenie na spodzie.", "Ułóż kule w kuwecie 60×40 z odstępem."],
+             tip: "Nie zgniataj kuli na placek. Gaz w środku później zrobi rant."),
         make("puntata", "Puntata",
              "Puntata to fermentacja całego ciasta w masie, zanim podzielisz je na kule.",
              "Za krótka puntata daje słaby rant. Za długa osłabia strukturę.",
@@ -162,7 +173,8 @@ enum GlossaryCatalog {
         make("temperowanie", "Temperowanie",
              "Temperowanie to ogrzanie kul wyjętych z lodówki, zanim je rozciągniesz.",
              "Zimna kula się rwie. Za długo w cieple i kula przefermentuje.",
-             ["Wyjmij kuwetę przed serwisem.", "Zostaw pokrywkę, żeby kule nie obeschły.", "Rozciągaj, gdy kula po naciśnięciu wraca powoli."]),
+             ["Wyjmij kuwetę przed serwisem.", "Zostaw pokrywkę, żeby kule nie obeschły.", "Zrób test palca: naciśnij kulę.", "Rozciągaj, gdy wgłębienie wraca powoli."],
+             tip: "Szybki powrót = jeszcze poczekaj. Dziura, która zostaje = kula jest przefermentowana."),
         make("kuwety", "Kuwety 60×40",
              "Kuweta 60×40 to standardowa skrzynka na kule. Trzyma odstęp i wilgoć w chłodni.",
              "Za dużo kul w jednej kuwecie i zrastają się w jeden placek.",
@@ -173,14 +185,15 @@ enum GlossaryCatalog {
              ["Dla szybkiej pizzy ustaw około 450°C góra i 350°C dół.", "Rozgrzej kamień.", "Obracaj pizzę, aż rant będzie wypieczony."])
     ]
 
-    private static func make(_ id: String, _ title: String, _ plain: String, _ effect: String, _ steps: [String]) -> GlossaryEntry {
+    private static func make(_ id: String, _ title: String, _ plain: String, _ effect: String, _ steps: [String], tip: String? = nil) -> GlossaryEntry {
         GlossaryEntry(
             id: id,
             title: title,
             plain: plain,
             effect: effect,
             steps: steps,
-            advisorPrompt: "Wytłumacz mi po ludzku: \(title). Co to jest, co zmienia w cieście i jak to zrobić krok po kroku?"
+            advisorPrompt: "Wytłumacz mi po ludzku: \(title). Co to jest, co zmienia w cieście i jak to zrobić krok po kroku?",
+            masterTip: tip
         )
     }
 }

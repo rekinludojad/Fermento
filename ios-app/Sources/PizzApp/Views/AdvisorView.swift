@@ -21,10 +21,13 @@ struct AdvisorView: View {
     @State private var didSendInitialQuestion = false
 
     private let chips = [
+        "Jak zrobić rinfresco Lievito Madre?",
+        "85 kulek — jak podzielić na wsady?",
+        "Ciasto klei się w dzieży — co robić?",
+        "Większe ranty w piecu 450/350°C",
+        "Kulki przefermentowały — jak uratować?",
         "Ciasto za szybko rośnie",
-        "Klejące przy składaniu",
         "Kiedy dać do lodówki?",
-        "Za zimno w kuchni",
         "Czy już kulkować?"
     ]
 

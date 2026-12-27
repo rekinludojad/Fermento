@@ -90,6 +90,20 @@ enum DDTMath {
     static func format(_ value: Double) -> String {
         PolishFormat.celsius(value)
     }
+
+    static func waterHint(_ waterC: Double) -> String? {
+        if waterC > 28 {
+            return "Woda wyszła ciepła, powyżej 28°C. Schłodź ją albo mąkę, inaczej ciasto wyjdzie za ciepłe i przyspieszy."
+        }
+        if waterC < 12 {
+            return "Woda wyszła zimna, poniżej 12°C. To pomaga w ciepłej kuchni albo przy długim miesieniu w dzieży."
+        }
+        return nil
+    }
+
+    static let defaultRoomC = 22.0
+    static let defaultFlourC = 20.0
+    static let defaultPrefermentC = 24.0
 }
 
 enum StepIngredients {

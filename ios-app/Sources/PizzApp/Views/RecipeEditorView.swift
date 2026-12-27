@@ -15,8 +15,8 @@ struct RecipeEditorView: View {
     @State private var selectedFlourID: String = FlourAtlas.all.first?.id ?? "caputo-pizzeria"
     @State private var locks = FieldLocks()
     @State private var ddtTarget: Double = 24
-    @State private var ddtRoom: Double = 22
-    @State private var ddtFlour: Double = 20
+    @State private var ddtRoom: Double = DDTMath.defaultRoomC
+    @State private var ddtFlour: Double = DDTMath.defaultFlourC
     @State private var ddtFridge: Double = 4
     @State private var ddtMixer: MixerKind = .spiral
     @State private var ddtColdWater: Double = 8
@@ -50,9 +50,8 @@ struct RecipeEditorView: View {
         ZStack {
             ScreenBackground()
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    identityCard
-                    modeToggle
+                VStack(alignment: .leading, spacing: 16) {
+                    compactHeaderCard
                     if expertMode {
                         briefCard
                         crustGoalCard
@@ -63,7 +62,7 @@ struct RecipeEditorView: View {
                 .padding(20)
                 .padding(.bottom, 40)
             }
-            .contentMargins(.top, 136, for: .scrollContent)
+            .contentMargins(.top, DDTMath.waterHint(liveDDT.requiredWaterC) == nil ? 128 : 168, for: .scrollContent)
             .overlay(alignment: .top) {
                 LiveRecipeStrip(recipe: recipe, waterC: liveDDT.requiredWaterC)
             }
@@ -131,29 +130,45 @@ struct RecipeEditorView: View {
                 roomC: ddtRoom,
                 flourC: ddtFlour,
                 mixer: ddtMixer,
-                prefermentC: (recipe.usesBuiltPreferment || recipe.usesLievitoMadre) ? 20 : nil,
+                prefermentC: (recipe.usesBuiltPreferment || recipe.usesLievitoMadre) ? DDTMath.defaultPrefermentC : nil,
                 waterGrams: water,
                 coldWaterC: ddtColdWater
             )
         )
     }
 
-    private var modeToggle: some View {
+    private var compactHeaderCard: some View {
         ArtisanCard {
-            VStack(alignment: .leading, spacing: 8) {
-                CardHeader(
-                    title: "Tryb Kreatora",
-                    subtitle: expertMode
-                        ? "Ekspert pokazuje hydrację, sól, temperatury, piec i wszystkie drobne ustawienia."
-                        : "Prosty zostawia tylko kulki, wagę, czas, mąkę i zaczyn. Resztę PizzApp liczy sam.",
-                    systemImage: "slider.horizontal.3"
-                )
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("\(recipe.crustGoal.polishDetail) · \(Int(recipe.targetFermentationHours.rounded())) h · \(Int(recipe.ovenTopC.rounded()))/\(Int(recipe.ovenBottomC.rounded()))°C")
+                            .font(.headline)
+                            .foregroundStyle(theme.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(expertMode ? "Ekspert pokazuje wszystkie drobne ustawienia." : "Prosty: kulki, waga, czas, mąka i zaczyn.")
+                            .font(.caption)
+                            .foregroundStyle(theme.secondary)
+                    }
+                    Spacer(minLength: 8)
+                    Button("Resetuj do Auto") {
+                        locks.unlockAll()
+                        refreshAuto()
+                        Haptics.confirm()
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(theme.accent)
+                }
                 HStack(spacing: 6) {
                     modeButton("Prosty", selected: !expertMode) { expertMode = false }
                     modeButton("Ekspert", selected: expertMode) { expertMode = true }
                 }
                 .padding(4)
                 .background(theme.background, in: Capsule())
+                if expertMode {
+                    TextField("Nazwa zapisu", text: $recipe.name)
+                        .foregroundStyle(theme.text)
+                }
             }
         }
     }
@@ -171,27 +186,6 @@ struct RecipeEditorView: View {
                 .foregroundStyle(selected ? Color.white : theme.text)
         }
         .buttonStyle(.plain)
-    }
-
-    private var identityCard: some View {
-        ArtisanCard {
-            VStack(alignment: .leading, spacing: 12) {
-                CardHeader(
-                    title: "Kreator ciasta",
-                    subtitle: "Ustawiasz, ile pizzy robisz i jaki chcesz rant. PizzApp liczy resztę na żywo.",
-                    systemImage: "flame.fill"
-                )
-                TextField("Nazwa zapisu", text: $recipe.name)
-                    .foregroundStyle(theme.text)
-                Button("Resetuj wszystko do Auto") {
-                    locks.unlockAll()
-                    refreshAuto()
-                    Haptics.confirm()
-                }
-                .font(.headline)
-                .foregroundStyle(theme.accent)
-            }
-        }
     }
 
     private var briefCard: some View {
@@ -750,6 +744,11 @@ struct RecipeEditorView: View {
                 Text(result.note)
                     .font(.caption)
                     .foregroundStyle(theme.secondary)
+                if let hint = DDTMath.waterHint(result.requiredWaterC) {
+                    Text(hint)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(theme.ember)
+                }
             }
         }
     }
@@ -941,10 +940,13 @@ struct RecipeEditorView: View {
     private func seedKitchenIfNeeded() {
         guard !didSeedKitchen else { return }
         didSeedKitchen = true
-        if let preset = store.activePreset {
+        if store.activePresetID != nil, let preset = store.activePreset {
             ddtRoom = preset.ambientC
             ddtFlour = preset.flourC
             ddtFridge = preset.fridgeC
+        } else {
+            ddtRoom = DDTMath.defaultRoomC
+            ddtFlour = DDTMath.defaultFlourC
         }
         if presentation == .tab, let oven = store.activeOven {
             recipe.ovenKind = oven.kind

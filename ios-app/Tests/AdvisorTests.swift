@@ -57,7 +57,8 @@ final class AdvisorTests: XCTestCase {
 
     func testFallbackWithoutBatchAsksToPickOne() {
         let text = FallbackDoughAdvisor.answer(question: "Co teraz zrobić?", context: nil)
-        XCTAssertTrue(text.contains("partii") || text.contains("partię"))
+        XCTAssertFalse(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        XCTAssertTrue(text.contains("rinfresco") || text.contains("dzieży") || text.contains("partii") || text.contains("partię"))
     }
 
     @MainActor

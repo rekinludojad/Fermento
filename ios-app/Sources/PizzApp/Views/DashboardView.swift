@@ -69,7 +69,7 @@ struct DashboardView: View {
                                             Haptics.tap()
                                             showHandsFree = true
                                         } label: {
-                                            Text("Tryb w mące")
+                                            Text("Tryb kuchenny")
                                                 .font(.headline)
                                                 .frame(maxWidth: .infinity)
                                                 .padding(.vertical, 14)
@@ -93,7 +93,7 @@ struct DashboardView: View {
                                         Haptics.tap()
                                         showHandsFree = true
                                     } label: {
-                                        Text("Tryb w mące")
+                                        Text("Tryb kuchenny")
                                             .font(.headline)
                                             .frame(maxWidth: .infinity)
                                             .padding(.vertical, 14)
