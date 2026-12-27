@@ -1,0 +1,66 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "ios-app/**"
+      - ".github/workflows/build-ios-ipa.yml"
+
+concurrency:
+  group: build-ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    defaults:
+      run:
+        working-directory: ios-app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer || true
+          xcodebuild -version
+          xcrun simctl list devices available
+
+      - name: Generate project
+        run: xcodegen generate --spec project.yml
+
+      - name: Run unit tests
+        run: |
+          DEST=""
+          if xcrun simctl list devices available | grep -q "iPhone 17 Pro Max"; then
+            DEST="platform=iOS Simulator,name=iPhone 17 Pro Max"
+          else
+            DEVICE_NAME=$(xcrun simctl list devices available | grep -E "iPhone" | head -n 1 | sed -E 's/^[[:space:]]+([^(]+).*/\1/' | sed 's/[[:space:]]*$//')
+            if [[ -z "$DEVICE_NAME" ]]; then
+              echo "No iPhone simulator available" >&2
+              exit 1
+            fi
+            DEST="platform=iOS Simulator,name=${DEVICE_NAME}"
+          fi
+          echo "Testing on $DEST"
+          xcodebuild test \
+            -project PizzApp.xcodeproj \
+            -scheme PizzApp \
+            -destination "$DEST" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Build unsigned IPA
+        run: zsh build-ipa.sh
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: PizzApp-unsigned-IPA
+          path: ios-app/build/PizzApp-unsigned.ipa
+          if-no-files-found: error

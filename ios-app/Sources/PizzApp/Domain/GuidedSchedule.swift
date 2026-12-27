@@ -1,0 +1,117 @@
+import Foundation
+
+enum GuidedSchedule {
+    static func makeSteps(for recipe: DoughRecipe, start: Date) -> [GuideStep] {
+        let hours = max(recipe.targetFermentationHours, 4)
+        let mix = mixOffsets(includeOil: recipe.oilPercent > 0.05)
+        var steps: [GuideStep] = []
+
+        steps.append(step(.autolyse, start: start, minutes: mix.autolyse))
+        steps.append(step(.addLeaven, start: start, minutes: mix.leaven))
+        steps.append(step(.addSalt, start: start, minutes: mix.salt))
+        if recipe.oilPercent > 0.05 {
+            steps.append(step(.addOil, start: start, minutes: mix.oil))
+        }
+        steps.append(step(.fold, start: start, minutes: mix.fold1, title: "Pierwsze składanie", fold: 1))
+        steps.append(step(.fold, start: start, minutes: mix.fold2, title: "Drugie składanie", fold: 2))
+        steps.append(step(.bulkRest, start: start, minutes: mix.bulk))
+
+        let temperHours = temperDurationHours(for: hours, workflow: recipe.workflow)
+        let mixHours = mix.bulk / 60 + 0.4
+        let coldHours = max(hours - mixHours - temperHours, 1)
+
+        switch recipe.workflow {
+        case .ballThenCold:
+            steps.append(step(.balling, start: start, minutes: mix.bulk + 20))
+            if hours >= 12 {
+                steps.append(step(.fridgeIn, start: start, minutes: mix.bulk + 45))
+            }
+            let temperAt = hours - temperHours
+            steps.append(step(.temper, start: start, hours: temperAt))
+        case .bulkThenCold:
+            if hours >= 12 {
+                steps.append(step(.fridgeIn, start: start, minutes: mix.bulk + 15))
+                let ballAt = max(hours - temperHours - 1.0, mixHours + coldHours * 0.85)
+                steps.append(step(.balling, start: start, hours: ballAt))
+            } else {
+                steps.append(step(.balling, start: start, minutes: mix.bulk + 20))
+            }
+            steps.append(step(.temper, start: start, hours: hours - temperHours))
+        case .roomTemperature:
+            steps.append(step(.balling, start: start, hours: max(hours - temperHours - 0.5, mixHours + 0.5)))
+            steps.append(step(.temper, start: start, hours: hours - temperHours))
+        }
+
+        steps.append(step(.bake, start: start, hours: hours))
+        return steps.sorted { $0.scheduledAt < $1.scheduledAt }
+    }
+
+    /// Completing a step early or late shifts every remaining step by the same delta,
+    /// so intervals stay intact and wall-clock times stay honest.
+    static func complete(steps: [GuideStep], stepID: UUID, at date: Date) -> [GuideStep] {
+        guard let index = steps.firstIndex(where: { $0.id == stepID }) else { return steps }
+        var updated = steps
+        let planned = updated[index].scheduledAt
+        updated[index].completedAt = date
+        let delta = date.timeIntervalSince(planned)
+        if abs(delta) >= 30 {
+            for i in updated.indices where i > index && updated[i].completedAt == nil {
+                updated[i].scheduledAt = updated[i].scheduledAt.addingTimeInterval(delta)
+            }
+        }
+        return updated
+    }
+
+    static func nextStep(in steps: [GuideStep]) -> GuideStep? {
+        steps.first(where: { !$0.isComplete })
+    }
+
+    static func fridgeStep(in steps: [GuideStep]) -> GuideStep? {
+        steps.first(where: { $0.kind == .fridgeIn })
+    }
+
+    static func ballingStep(in steps: [GuideStep]) -> GuideStep? {
+        steps.first(where: { $0.kind == .balling })
+    }
+
+    static func temperStep(in steps: [GuideStep]) -> GuideStep? {
+        steps.first(where: { $0.kind == .temper })
+    }
+
+    private static func mixOffsets(includeOil: Bool) -> (autolyse: Double, leaven: Double, salt: Double, oil: Double, fold1: Double, fold2: Double, bulk: Double) {
+        if includeOil {
+            return (0, 30, 42, 52, 70, 95, 130)
+        }
+        return (0, 30, 40, 50, 60, 85, 120)
+    }
+
+    private static func temperDurationHours(for totalHours: Double, workflow: FermentWorkflow) -> Double {
+        if workflow == .roomTemperature { return min(1.0, totalHours * 0.12) }
+        if totalHours >= 60 { return 3 }
+        if totalHours >= 36 { return 2 }
+        if totalHours >= 16 { return 1.5 }
+        return 1
+    }
+
+    private static func step(
+        _ kind: GuideStepKind,
+        start: Date,
+        minutes: Double? = nil,
+        hours: Double? = nil,
+        title: String? = nil,
+        fold: Int? = nil
+    ) -> GuideStep {
+        let offset: TimeInterval
+        if let hours {
+            offset = hours * 3600
+        } else {
+            offset = (minutes ?? 0) * 60
+        }
+        return GuideStep(
+            kind: kind,
+            title: title,
+            scheduledAt: start.addingTimeInterval(offset),
+            foldIndex: fold
+        )
+    }
+}

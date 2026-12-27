@@ -1,2 +1,52 @@
 # PizzApp
-Pizza dough, fermentation and your whole process. In one place. Native iOS + PWA.
+
+PizzApp to natywna aplikacja iOS dla pizzaiolo, który codziennie wyrabia ciasto i prowadzi partie przez około 48 godzin fermentacji. Wszystko dzieje się lokalnie na iPhonie: receptury, kilka aktywnych partii naraz, harmonogram z godzinami zegarowymi, dziennik temperatur, alarmy, Live Activity i widżet.
+
+Repozytorium: [rekinludojad/PizzApp](https://github.com/rekinludojad/PizzApp)  
+Bundle ID: `com.rekinludojad.pizzapp`
+
+## Co potrafi
+
+- **Pulpit wielu partii** — przy 48 h fermentacji jednocześnie widać wczorajszą i dzisiejszą partię, fazę, postęp i następny krok.
+- **Prowadzi za rączkę** — dokładne godziny autolizy, dosypywania drożdży/zakwasu, soli i oliwy, składań, lodówki, kulkowania i ogrzewania przed wypiekiem. Ukończenie kroku wcześniej lub później przesuwa resztę harmonogramu.
+- **Moje ciasta** — biblioteka receptur: zapis, wyszukiwanie, edycja, duplikowanie, ulubione i start partii jednym stuknięciem.
+- **Kalkulator** — kule i gramatura, hydracja, sól, oliwa, cukier, zaczyn, style (neapolitańska, rzymska, teglia, alla pala, sfincione, sycylijska), mieszanki mąk oraz drożdże świeże, instant, zakwas 100% i Lievito Madre Molino Grassi.
+- **Atlas mąk i wiedza** — polski atlas mąk z W, białkiem, hydracją i oknem fermentacji plus praktyczna diagnostyka ciasta.
+- **Model fermentacji** — dziennik etapów, krzywa z pomiarów i prognozy oraz szacowane okno gotowości.
+- **Alarmy, Live Activity, widżet** — przypomnienia etapów, Dynamic Island / Lock Screen i widżet pulpitu.
+- **Kopia JSON** — eksport i przywracanie bez konta i bez serwera.
+
+## Pobranie IPA z GitHub Actions
+
+1. Otwórz zakładkę **Actions** w repozytorium `rekinludojad/PizzApp`.
+2. Wybierz workflow **Build iOS IPA**.
+3. Uruchom go ręcznie (**Run workflow**) albo wypchnij zmiany do `main`. Workflow nie startuje na pull requestach, żeby nie zużywać minut runnera macOS.
+4. Po zakończeniu joba wejdź w przebieg i pobierz artefakt **`PizzApp-unsigned-IPA`**.
+5. Rozpakuj artefakt — w środku jest `PizzApp-unsigned.ipa`.
+
+Workflow działa na `macos-26`, instaluje XcodeGen, uruchamia testy na symulatorze iPhone (preferowany iPhone 17 Pro Max) i buduje niepodpisany pakiet.
+
+## Instalacja przez Signulous
+
+Niepodpisany IPA nie zainstaluje się bezpośrednio z Findera. Najprostsza droga na własnym iPhonie:
+
+1. Wejdź na [Signulous](https://signulous.com) i zaloguj się albo załóż konto.
+2. Zainstaluj profil / certyfikat Signulous na iPhonie zgodnie z ich instrukcją.
+3. W panelu Signulous wybierz instalację własnego IPA i wgraj `PizzApp-unsigned.ipa`.
+4. Po podpisaniu zainstaluj aplikację na iPhonie.
+5. Przy pierwszym uruchomieniu zezwól na powiadomienia i alarmy — bez tego PizzApp nie przypomni o lodówce, kulkowaniu ani ogrzewaniu kul.
+
+Aplikacja jest przeznaczona na iPhone, w tym iPhone 17 Pro Max.
+
+## Budowanie lokalnie
+
+Wymagania: macOS, Xcode 26 lub nowszy, XcodeGen.
+
+```bash
+cd ios-app
+xcodegen generate --spec project.yml
+xcodebuild test -project PizzApp.xcodeproj -scheme PizzApp -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max'
+zsh build-ipa.sh
+```
+
+Gotowy plik: `ios-app/build/PizzApp-unsigned.ipa`.
