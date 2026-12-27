@@ -13,6 +13,12 @@ struct ScaledIngredient: Equatable, Identifiable {
     var bakerPercent: Double
 }
 
+struct IngredientStage: Equatable, Identifiable {
+    var id: String
+    var title: String
+    var ingredients: [ScaledIngredient]
+}
+
 struct ScaledDough: Equatable {
     var totalDoughGrams: Double
     var totalFlourGrams: Double
@@ -26,6 +32,7 @@ struct ScaledDough: Equatable {
     var waterToAddGrams: Double
     var flourBlendGrams: [FlourBlendItem: Double]
     var ingredients: [ScaledIngredient]
+    var stages: [IngredientStage]
 }
 
 enum DoughMath {
@@ -57,7 +64,18 @@ enum DoughMath {
         var flourToAdd = totalFlour
         var waterToAdd = totalWater
 
-        if let prefermentHydration = recipe.leaveningKind.prefermentHydration {
+        if recipe.usesBuiltPreferment {
+            let flourInPreferment = totalFlour * (min(max(recipe.prefermentFlourPercent, 5), 80) / 100)
+            let waterInPreferment = flourInPreferment * (recipe.prefermentHydrationPercent / 100)
+            yeastGrams = totalFlour * leaven
+            preferment = PrefermentSplit(
+                totalGrams: flourInPreferment + waterInPreferment + yeastGrams,
+                flourGrams: flourInPreferment,
+                waterGrams: waterInPreferment
+            )
+            flourToAdd = totalFlour - flourInPreferment
+            waterToAdd = totalWater - waterInPreferment
+        } else if let prefermentHydration = recipe.leaveningKind.prefermentHydration {
             let prefermentTotal = totalFlour * leaven
             let flourInPreferment = prefermentTotal / (1 + prefermentHydration)
             let waterInPreferment = prefermentTotal - flourInPreferment
@@ -87,7 +105,7 @@ enum DoughMath {
             )
         }
         ingredients.append(ScaledIngredient(id: "water", name: "Woda", grams: waterToAdd, bakerPercent: (waterToAdd / totalFlour) * 100))
-        if let preferment {
+        if let preferment, !recipe.usesBuiltPreferment {
             ingredients.append(
                 ScaledIngredient(
                     id: "preferment",
@@ -96,13 +114,22 @@ enum DoughMath {
                     bakerPercent: recipe.leaveningPercent
                 )
             )
-        } else {
+        } else if !recipe.usesBuiltPreferment {
             ingredients.append(
                 ScaledIngredient(
                     id: "yeast",
                     name: recipe.leaveningKind.polishName,
                     grams: yeastGrams,
                     bakerPercent: recipe.leaveningPercent
+                )
+            )
+        } else if let preferment {
+            ingredients.append(
+                ScaledIngredient(
+                    id: "preferment",
+                    name: recipe.prefermentStyle.polishName,
+                    grams: preferment.totalGrams,
+                    bakerPercent: recipe.prefermentFlourPercent
                 )
             )
         }
@@ -113,6 +140,19 @@ enum DoughMath {
         if sugarGrams > 0.01 {
             ingredients.append(ScaledIngredient(id: "sugar", name: "Cukier", grams: sugarGrams, bakerPercent: recipe.sugarPercent))
         }
+
+        let stages = makeStages(
+            recipe: recipe,
+            blend: blend,
+            totalFlour: totalFlour,
+            flourToAdd: flourToAdd,
+            waterToAdd: waterToAdd,
+            yeastGrams: yeastGrams,
+            saltGrams: saltGrams,
+            oilGrams: oilGrams,
+            sugarGrams: sugarGrams,
+            preferment: preferment
+        )
 
         return ScaledDough(
             totalDoughGrams: totalDough,
@@ -126,8 +166,81 @@ enum DoughMath {
             flourToAddGrams: flourToAdd,
             waterToAddGrams: waterToAdd,
             flourBlendGrams: blendGrams,
-            ingredients: ingredients
+            ingredients: ingredients,
+            stages: stages
         )
+    }
+
+    private static func makeStages(
+        recipe: DoughRecipe,
+        blend: [FlourBlendItem],
+        totalFlour: Double,
+        flourToAdd: Double,
+        waterToAdd: Double,
+        yeastGrams: Double,
+        saltGrams: Double,
+        oilGrams: Double,
+        sugarGrams: Double,
+        preferment: PrefermentSplit?
+    ) -> [IngredientStage] {
+        if recipe.usesBuiltPreferment, let preferment {
+            let prefFlour = blend.map { item in
+                ScaledIngredient(
+                    id: "pref-" + item.id.uuidString,
+                    name: item.name,
+                    grams: preferment.flourGrams * (item.percent / 100),
+                    bakerPercent: recipe.prefermentFlourPercent * item.percent / 100
+                )
+            }
+            var stage1 = prefFlour
+            stage1.append(ScaledIngredient(id: "pref-water", name: "Woda", grams: preferment.waterGrams, bakerPercent: recipe.prefermentHydrationPercent * recipe.prefermentFlourPercent / 100))
+            stage1.append(ScaledIngredient(id: "pref-yeast", name: recipe.leaveningKind.polishName, grams: yeastGrams, bakerPercent: recipe.leaveningPercent))
+
+            var stage2 = blend.map { item in
+                ScaledIngredient(
+                    id: "final-" + item.id.uuidString,
+                    name: item.name,
+                    grams: flourToAdd * (item.percent / 100),
+                    bakerPercent: (flourToAdd / totalFlour) * item.percent
+                )
+            }
+            stage2.append(ScaledIngredient(id: "final-water", name: "Woda", grams: waterToAdd, bakerPercent: (waterToAdd / totalFlour) * 100))
+            stage2.append(ScaledIngredient(id: "final-pref", name: recipe.prefermentStyle.polishName, grams: preferment.totalGrams, bakerPercent: recipe.prefermentFlourPercent))
+            stage2.append(ScaledIngredient(id: "final-salt", name: "Sól", grams: saltGrams, bakerPercent: recipe.saltPercent))
+            if oilGrams > 0.01 {
+                stage2.append(ScaledIngredient(id: "final-oil", name: "Oliwa", grams: oilGrams, bakerPercent: recipe.oilPercent))
+            }
+            if sugarGrams > 0.01 {
+                stage2.append(ScaledIngredient(id: "final-sugar", name: "Cukier", grams: sugarGrams, bakerPercent: recipe.sugarPercent))
+            }
+            return [
+                IngredientStage(id: "stage1", title: "Etap 1: Preferment", ingredients: stage1),
+                IngredientStage(id: "stage2", title: "Etap 2: Ciasto właściwe", ingredients: stage2)
+            ]
+        }
+
+        var single = blend.map { item in
+            ScaledIngredient(
+                id: item.id.uuidString,
+                name: item.name,
+                grams: flourToAdd * (item.percent / 100),
+                bakerPercent: (flourToAdd / totalFlour) * item.percent
+            )
+        }
+        single.append(ScaledIngredient(id: "water", name: "Woda", grams: waterToAdd, bakerPercent: (waterToAdd / totalFlour) * 100))
+        if let preferment {
+            single.append(ScaledIngredient(id: "preferment", name: recipe.leaveningKind.polishName, grams: preferment.totalGrams, bakerPercent: recipe.leaveningPercent))
+        } else {
+            single.append(ScaledIngredient(id: "yeast", name: recipe.leaveningKind.polishName, grams: yeastGrams, bakerPercent: recipe.leaveningPercent))
+        }
+        single.append(ScaledIngredient(id: "salt", name: "Sól", grams: saltGrams, bakerPercent: recipe.saltPercent))
+        if oilGrams > 0.01 {
+            single.append(ScaledIngredient(id: "oil", name: "Oliwa", grams: oilGrams, bakerPercent: recipe.oilPercent))
+        }
+        if sugarGrams > 0.01 {
+            single.append(ScaledIngredient(id: "sugar", name: "Cukier", grams: sugarGrams, bakerPercent: recipe.sugarPercent))
+        }
+        return [IngredientStage(id: "direct", title: "Ciasto bezpośrednie", ingredients: single)]
     }
 
     /// Fresh yeast is roughly 3× instant by weight for the same activity.

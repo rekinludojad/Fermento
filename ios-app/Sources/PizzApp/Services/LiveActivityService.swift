@@ -30,13 +30,32 @@ final class LiveActivityService {
     private func contentState(for batch: DoughBatch) -> BatchActivityAttributes.ContentState {
         let next = batch.currentStep
         let date = next?.scheduledAt ?? batch.readyDate
+        let forecast = FermentationModel.forecast(batch: batch)
+        let lastDone = batch.steps.last(where: { $0.isComplete })?.completedAt
+            ?? batch.steps.last(where: { $0.isComplete })?.scheduledAt
+            ?? batch.startedAt
         return BatchActivityAttributes.ContentState(
             batchName: batch.name,
-            phaseName: batch.currentPhaseName,
+            phaseName: livePhase(for: next).polishName,
             nextAction: next?.title ?? "Gotowe do wypieku",
             nextActionDate: date,
-            progress: min(FermentationModel.forecast(batch: batch).currentProgress, 1),
-            remainingLabel: TimeFormat.countdown(to: date)
+            progress: min(forecast.currentProgress, 1),
+            remainingLabel: TimeFormat.countdown(to: date),
+            phaseKind: livePhase(for: next),
+            phaseStartedAt: lastDone,
+            ballCount: batch.recipe.ballCount,
+            doughTempC: batch.log.last?.doughTemperatureC,
+            targetTempC: 19,
+            maturityPercent: Int((min(max(forecast.currentProgress, 0), 1) * 100).rounded())
         )
+    }
+
+    private func livePhase(for step: GuideStep?) -> LivePhaseKind {
+        switch step?.kind {
+        case .balling: return .balling
+        case .fridgeIn: return .cooling
+        case .temper, .bake: return .tempering
+        default: return .mixing
+        }
     }
 }

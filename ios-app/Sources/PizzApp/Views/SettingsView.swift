@@ -66,6 +66,62 @@ struct SettingsView: View {
                         }
 
                         ArtisanCard {
+                            VStack(alignment: .leading, spacing: 10) {
+                                SectionLabel(text: "Presety kuchni")
+                                KitchenPresetBar()
+                                Text("Aktywny preset uzupełnia DDT, temperatury i kalkulator wyjęcia kuwet.")
+                                    .font(.caption)
+                                    .foregroundStyle(theme.secondary)
+                            }
+                        }
+
+                        ArtisanCard {
+                            VStack(alignment: .leading, spacing: 10) {
+                                SectionLabel(text: "Koszt kulki")
+                                Toggle("Pokazuj food cost", isOn: Binding(
+                                    get: { store.showFoodCost },
+                                    set: { store.setFoodCostVisible($0) }
+                                ))
+                                Stepper("Mąka \(String(format: "%.2f", store.flourPricePLN)) zł/kg", value: Binding(
+                                    get: { store.flourPricePLN },
+                                    set: { store.setFlourPrice($0) }
+                                ), in: 1...30, step: 0.5)
+                                NavigationLink("Porównaj 2 partie") { BatchCompareView() }
+                            }
+                        }
+
+                        ArtisanCard {
+                            VStack(alignment: .leading, spacing: 10) {
+                                SectionLabel(text: "Mikser i piec")
+                                Stepper("Dzieża \(String(format: "%.0f", store.mixerCapacityKg)) kg", value: Binding(
+                                    get: { store.mixerCapacityKg },
+                                    set: { store.setMixerCapacity($0) }
+                                ), in: 5...40, step: 1)
+                                ForEach(store.ovenProfiles) { oven in
+                                    Button {
+                                        store.selectOven(oven)
+                                    } label: {
+                                        HStack {
+                                            VStack(alignment: .leading, spacing: 2) {
+                                                Text(oven.name)
+                                                    .foregroundStyle(theme.text)
+                                                Text("\(Int(oven.topC))/\(Int(oven.bottomC))°C · \(oven.bakeSeconds) s")
+                                                    .font(.caption)
+                                                    .foregroundStyle(theme.secondary)
+                                            }
+                                            Spacer()
+                                            if store.activeOven?.id == oven.id {
+                                                Image(systemName: "checkmark.circle.fill")
+                                                    .foregroundStyle(theme.accent)
+                                            }
+                                        }
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+
+                        ArtisanCard {
                             VStack(alignment: .leading, spacing: 8) {
                                 SectionLabel(text: "Doradca na żywo")
                                 Text("Doradca działa lokalnie. Gdy Apple Intelligence jest dostępne, odpowiada modelem na urządzeniu. W przeciwnym razie korzysta z reguł fermentacji i bazy wiedzy — bez sieci.")

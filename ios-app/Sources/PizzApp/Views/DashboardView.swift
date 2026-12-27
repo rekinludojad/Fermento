@@ -16,6 +16,14 @@ struct DashboardView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
                         header
+                        KitchenPresetBar()
+                        if store.remainingBallsAcrossTrays > 0 {
+                            ArtisanCard {
+                                Text("W kuwetach zostało \(store.remainingBallsAcrossTrays) kulek")
+                                    .font(.headline)
+                                    .foregroundStyle(theme.text)
+                            }
+                        }
                         if let urgent = store.urgentBatch, let step = urgent.currentStep {
                             NavigationLink(value: urgent.id) {
                                 HeroStepCard(batch: urgent, step: step, now: now)
@@ -53,6 +61,52 @@ struct DashboardView: View {
                             }
                         }
                         .buttonStyle(.plain)
+
+                        NavigationLink {
+                            KitchenScheduleView()
+                        } label: {
+                            ArtisanCard {
+                                HStack(spacing: 14) {
+                                    Image(systemName: "calendar")
+                                        .font(.title2)
+                                        .foregroundStyle(theme.accent)
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text("Harmonogram kuchni")
+                                            .font(.headline)
+                                            .foregroundStyle(theme.text)
+                                        Text("Dziś, jutro i pojutrze — wszystkie partie na jednej osi.")
+                                            .font(.subheadline)
+                                            .foregroundStyle(theme.secondary)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .foregroundStyle(theme.secondary)
+                                }
+                            }
+                        }
+                        .buttonStyle(.plain)
+
+                        NavigationLink {
+                            ProductionPlannerView()
+                        } label: {
+                            ArtisanCard {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text("Planer i magazyn")
+                                            .font(.headline)
+                                            .foregroundStyle(theme.text)
+                                        Text("Zmiany, wsteczny harmonogram i wydanie mąki.")
+                                            .font(.subheadline)
+                                            .foregroundStyle(theme.secondary)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right").foregroundStyle(theme.secondary)
+                                }
+                            }
+                        }
+                        .buttonStyle(.plain)
+
+                        KitchenToolsHub()
 
                         HStack {
                             SectionLabel(text: "Aktywne partie")
@@ -201,7 +255,7 @@ struct BatchGlanceCard: View {
     var body: some View {
         ArtisanCard {
             HStack(alignment: .center, spacing: 16) {
-                ProgressRing(progress: min(FermentationModel.forecast(batch: batch, now: now).currentProgress, 1))
+                DoughRiseView(progress: FermentationModel.forecast(batch: batch, now: now).currentProgress)
                     .frame(width: 62, height: 62)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(batch.name)

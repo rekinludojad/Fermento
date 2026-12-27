@@ -2,10 +2,16 @@ import SwiftUI
 
 struct RecipeEditorView: View {
     @EnvironmentObject private var store: AppStore
+    @EnvironmentObject private var customFlours: CustomFlourStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.pizzTheme) private var theme
     @State var recipe: DoughRecipe
     @State private var selectedFlourID: String = FlourAtlas.all.first?.id ?? "caputo-pizzeria"
+    @State private var ddtTarget: Double = 24
+    @State private var ddtRoom: Double = 22
+    @State private var ddtFlour: Double = 20
+    @State private var ddtMixer: MixerKind = .hand
+    @State private var ddtColdWater: Double = 8
 
     var body: some View {
         NavigationStack {
@@ -29,6 +35,10 @@ struct RecipeEditorView: View {
                     Section("Skala") {
                         Stepper("Kule: \(recipe.ballCount)", value: $recipe.ballCount, in: 1...40)
                         stepperRow("Waga kuli", value: $recipe.ballWeightGrams, range: 80...1200, step: 10, suffix: "g")
+                        Button("Dobierz wagę pod 32 cm klasyk") {
+                            let plan = TraySizingMath.plan(diameterCm: 32, crust: .classic, ballCount: recipe.ballCount)
+                            recipe.ballWeightGrams = plan.ballWeightGrams
+                        }
                     }
 
                     Section("Receptura") {
@@ -54,6 +64,80 @@ struct RecipeEditorView: View {
                         stepperRow("Siła mąki W", value: $recipe.flourW, range: 160...420, step: 10, suffix: "")
                     }
 
+                    Section("Preferment") {
+                        Picker("Metoda", selection: $recipe.prefermentStyle) {
+                            ForEach(PrefermentStyle.allCases) { style in
+                                Text(style.polishName).tag(style)
+                            }
+                        }
+                        .disabled(recipe.leaveningKind.isPreferment)
+                        .onChange(of: recipe.prefermentStyle) { _, style in
+                            recipe.prefermentFlourPercent = style.defaultFlourPercent
+                            recipe.prefermentHours = style.defaultMaturationHours
+                        }
+                        if recipe.usesBuiltPreferment {
+                            percentSlider("Mąka w prefermencie", value: $recipe.prefermentFlourPercent, range: 10...70)
+                            if recipe.prefermentStyle == .biga {
+                                percentSlider("Hydracja bigy", value: $recipe.bigaHydrationPercent, range: 44...50)
+                            }
+                            stepperRow("Dojrzewanie", value: $recipe.prefermentHours, range: 8...24, step: 1, suffix: "h")
+                        } else if recipe.leaveningKind.isPreferment {
+                            Text("Zakwas i Lievito Madre są już prefermentem. Poolish i biga są dostępne przy drożdżach.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+
+                    Section("Temperatura wody (DDT)") {
+                        if let preset = store.activePreset {
+                            Text("Preset: \(preset.name)")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        ddtRow("Ciasto docelowe", value: $ddtTarget, range: 18...28)
+                        ddtRow("Kuchnia", value: $ddtRoom, range: 10...34)
+                        ddtRow("Mąka", value: $ddtFlour, range: 8...30)
+                        Picker("Wyrabianie", selection: $ddtMixer) {
+                            ForEach(MixerKind.allCases) { mixer in
+                                Text(mixer.polishName).tag(mixer)
+                            }
+                        }
+                        ddtRow("Zimna woda", value: $ddtColdWater, range: 2...18)
+                        let scaled = DoughMath.scale(recipe)
+                        let waterForDDT = recipe.usesBuiltPreferment ? scaled.waterToAddGrams : scaled.totalWaterGrams
+                        let result = DDTMath.calculate(
+                            DDTInput(
+                                targetDoughC: ddtTarget,
+                                roomC: ddtRoom,
+                                flourC: ddtFlour,
+                                mixer: ddtMixer,
+                                prefermentC: recipe.usesBuiltPreferment ? 20 : nil,
+                                waterGrams: waterForDDT,
+                                coldWaterC: ddtColdWater
+                            )
+                        )
+                        HStack {
+                            Text("Woda")
+                            Spacer()
+                            Text(DDTMath.format(result.requiredWaterC)).monospacedDigit()
+                        }
+                        if result.needsIce {
+                            HStack {
+                                Text("Lód")
+                                Spacer()
+                                Text(TimeFormat.grams(result.iceGrams)).monospacedDigit()
+                            }
+                            HStack {
+                                Text("Zimna woda")
+                                Spacer()
+                                Text(TimeFormat.grams(result.coldWaterGrams)).monospacedDigit()
+                            }
+                        }
+                        Text(result.note)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
                     Section("Mieszanka mąk") {
                         ForEach(recipe.flourBlend) { item in
                             VStack(alignment: .leading) {
@@ -76,13 +160,20 @@ struct RecipeEditorView: View {
                             recipe.flourBlend.remove(atOffsets: offsets)
                             recipe.flourBlend = FlourBlend.normalized(recipe.flourBlend)
                         }
+                        Button("Szybka mieszanka Saccorosso + Pizzeria") {
+                            recipe.flourBlend = [
+                                FlourBlendItem(flourID: "caputo-saccorosso", name: "Saccorosso", percent: 50),
+                                FlourBlendItem(flourID: "caputo-pizzeria", name: "Pizzeria", percent: 50)
+                            ]
+                            recipe.flourW = 290
+                        }
                         Picker("Dodaj mąkę", selection: $selectedFlourID) {
-                            ForEach(FlourAtlas.all) { flour in
+                            ForEach(FlourAtlas.catalog(custom: customFlours.flours)) { flour in
                                 Text(flour.name).tag(flour.id)
                             }
                         }
                         Button("Dodaj do mieszanki") {
-                            guard let flour = FlourAtlas.flour(id: selectedFlourID) else { return }
+                            guard let flour = FlourAtlas.flour(id: selectedFlourID, extras: customFlours.flours) else { return }
                             if recipe.flourBlend.contains(where: { $0.flourID == flour.id }) { return }
                             recipe.flourBlend.append(FlourBlendItem(flourID: flour.id, name: flour.name, percent: 10))
                             recipe.flourBlend = FlourBlend.normalized(recipe.flourBlend)
@@ -91,21 +182,31 @@ struct RecipeEditorView: View {
 
                     Section("Podgląd gramatury") {
                         let scaled = DoughMath.scale(recipe)
-                        ForEach(scaled.ingredients) { item in
-                            HStack {
-                                Text(item.name)
-                                Spacer()
-                                Text(TimeFormat.grams(item.grams)).monospacedDigit()
+                        ForEach(scaled.stages) { stage in
+                            Text(stage.title)
+                                .font(.headline)
+                            ForEach(stage.ingredients) { item in
+                                HStack {
+                                    Text(item.name)
+                                    Spacer()
+                                    Text(TimeFormat.grams(item.grams)).monospacedDigit()
+                                }
                             }
                         }
                         if let preferment = scaled.preferment {
-                            Text("Zaczyn: \(TimeFormat.grams(preferment.flourGrams)) mąki + \(TimeFormat.grams(preferment.waterGrams)) wody.")
+                            Text("Preferment: \(TimeFormat.grams(preferment.flourGrams)) mąki + \(TimeFormat.grams(preferment.waterGrams)) wody.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
                     }
                 }
                 .scrollContentBackground(.hidden)
+            }
+            .onAppear {
+                if let preset = store.activePreset {
+                    ddtRoom = preset.ambientC
+                    ddtFlour = preset.flourC
+                }
             }
             .navigationTitle("Receptura")
             .toolbar {
@@ -143,6 +244,18 @@ struct RecipeEditorView: View {
                 Text(TimeFormat.percent(value.wrappedValue)).monospacedDigit()
             }
             Slider(value: value, in: range)
+        }
+    }
+
+    private func ddtRow(_ title: String, value: Binding<Double>, range: ClosedRange<Double>) -> some View {
+        Stepper(value: value, in: range, step: 0.5) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text(DDTMath.format(value.wrappedValue))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 

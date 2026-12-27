@@ -83,6 +83,74 @@ enum LeaveningKind: String, Codable, CaseIterable, Identifiable, Hashable {
     }
 }
 
+enum PrefermentStyle: String, Codable, CaseIterable, Identifiable, Hashable {
+    case direct
+    case poolish
+    case biga
+
+    var id: String { rawValue }
+
+    var polishName: String {
+        switch self {
+        case .direct: return "Ciasto bezpośrednie"
+        case .poolish: return "Poolish"
+        case .biga: return "Biga"
+        }
+    }
+
+    var defaultHydrationPercent: Double {
+        switch self {
+        case .direct: return 0
+        case .poolish: return 100
+        case .biga: return 50
+        }
+    }
+
+    var defaultFlourPercent: Double {
+        switch self {
+        case .direct: return 0
+        case .poolish: return 30
+        case .biga: return 40
+        }
+    }
+
+    var defaultMaturationHours: Double {
+        switch self {
+        case .direct: return 0
+        case .poolish: return 16
+        case .biga: return 18
+        }
+    }
+}
+
+enum MixerKind: String, Codable, CaseIterable, Identifiable, Hashable {
+    case hand
+    case planetary
+    case spiral
+    case fork
+
+    var id: String { rawValue }
+
+    var polishName: String {
+        switch self {
+        case .hand: return "Ręczne wyrabianie"
+        case .planetary: return "Mikser planetarny"
+        case .spiral: return "Mikser spiralny"
+        case .fork: return "Mikser widłowy"
+        }
+    }
+
+    /// Typical dough temperature rise from friction, in °C.
+    var frictionC: Double {
+        switch self {
+        case .hand: return 2
+        case .planetary: return 6
+        case .spiral: return 10
+        case .fork: return 8
+        }
+    }
+}
+
 enum FermentWorkflow: String, Codable, CaseIterable, Identifiable, Hashable {
     case ballThenCold
     case bulkThenCold
@@ -100,6 +168,8 @@ enum FermentWorkflow: String, Codable, CaseIterable, Identifiable, Hashable {
 }
 
 enum GuideStepKind: String, Codable, CaseIterable, Hashable {
+    case mixPreferment
+    case prefermentRest
     case autolyse
     case addLeaven
     case addSalt
@@ -113,6 +183,8 @@ enum GuideStepKind: String, Codable, CaseIterable, Hashable {
 
     var polishTitle: String {
         switch self {
+        case .mixPreferment: return "Zrób preferment"
+        case .prefermentRest: return "Dojrzewanie prefermentu"
         case .autolyse: return "Autoliza — mąka i woda"
         case .addLeaven: return "Dodaj drożdże lub zakwas"
         case .addSalt: return "Dosyp sól"
@@ -128,6 +200,10 @@ enum GuideStepKind: String, Codable, CaseIterable, Hashable {
 
     var polishInstruction: String {
         switch self {
+        case .mixPreferment:
+            return "Wymieszaj mąkę, wodę i drożdże prefermentu. Przykryj i zostaw do dojrzewania."
+        case .prefermentRest:
+            return "Preferment ma być wypukły, pachnący i gotowy do ciasta właściwego."
         case .autolyse:
             return "Wymieszaj mąkę z wodą do pełnego nawilżenia. Przykryj i zostaw w spokoju."
         case .addLeaven:
@@ -153,7 +229,7 @@ enum GuideStepKind: String, Codable, CaseIterable, Hashable {
 
     var logStage: FermentationStage {
         switch self {
-        case .autolyse, .addLeaven, .addSalt, .addOil, .fold:
+        case .mixPreferment, .prefermentRest, .autolyse, .addLeaven, .addSalt, .addOil, .fold:
             return .mixing
         case .bulkRest:
             return .rest
@@ -224,6 +300,11 @@ struct DoughRecipe: Codable, Hashable, Identifiable {
     var workflow: FermentWorkflow
     var flourBlend: [FlourBlendItem]
     var flourW: Double
+    var prefermentStyle: PrefermentStyle
+    var prefermentFlourPercent: Double
+    var bigaHydrationPercent: Double
+    var prefermentHours: Double
+    var isGolden: Bool
     var createdAt: Date
     var updatedAt: Date
 
@@ -245,6 +326,11 @@ struct DoughRecipe: Codable, Hashable, Identifiable {
         workflow: FermentWorkflow = .ballThenCold,
         flourBlend: [FlourBlendItem] = [FlourBlendItem(flourID: "caputo-pizzeria", name: "Caputo Pizzeria", percent: 100)],
         flourW: Double = 270,
+        prefermentStyle: PrefermentStyle = .direct,
+        prefermentFlourPercent: Double? = nil,
+        bigaHydrationPercent: Double = 50,
+        prefermentHours: Double? = nil,
+        isGolden: Bool = false,
         createdAt: Date = Date(),
         updatedAt: Date = Date()
     ) {
@@ -265,12 +351,67 @@ struct DoughRecipe: Codable, Hashable, Identifiable {
         self.workflow = workflow
         self.flourBlend = flourBlend
         self.flourW = flourW
+        self.prefermentStyle = prefermentStyle
+        self.prefermentFlourPercent = prefermentFlourPercent ?? prefermentStyle.defaultFlourPercent
+        self.bigaHydrationPercent = min(max(bigaHydrationPercent, 44), 50)
+        self.prefermentHours = prefermentHours ?? prefermentStyle.defaultMaturationHours
+        self.isGolden = isGolden
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }
 
     var totalDoughGrams: Double {
         Double(ballCount) * ballWeightGrams
+    }
+
+    var usesBuiltPreferment: Bool {
+        prefermentStyle != .direct && !leaveningKind.isPreferment
+    }
+
+    var prefermentHydrationPercent: Double {
+        switch prefermentStyle {
+        case .direct: return 0
+        case .poolish: return 100
+        case .biga: return min(max(bigaHydrationPercent, 44), 50)
+        }
+    }
+}
+
+extension DoughRecipe {
+    enum CodingKeys: String, CodingKey {
+        case id, name, style, notes, isFavorite, ballCount, ballWeightGrams
+        case hydrationPercent, saltPercent, oilPercent, sugarPercent
+        case leaveningKind, leaveningPercent, targetFermentationHours, workflow
+        case flourBlend, flourW, prefermentStyle, prefermentFlourPercent
+        case bigaHydrationPercent, prefermentHours, isGolden, createdAt, updatedAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        style = try c.decode(PizzaStyle.self, forKey: .style)
+        notes = try c.decodeIfPresent(String.self, forKey: .notes) ?? ""
+        isFavorite = try c.decodeIfPresent(Bool.self, forKey: .isFavorite) ?? false
+        ballCount = try c.decode(Int.self, forKey: .ballCount)
+        ballWeightGrams = try c.decode(Double.self, forKey: .ballWeightGrams)
+        hydrationPercent = try c.decode(Double.self, forKey: .hydrationPercent)
+        saltPercent = try c.decode(Double.self, forKey: .saltPercent)
+        oilPercent = try c.decodeIfPresent(Double.self, forKey: .oilPercent) ?? 0
+        sugarPercent = try c.decodeIfPresent(Double.self, forKey: .sugarPercent) ?? 0
+        leaveningKind = try c.decode(LeaveningKind.self, forKey: .leaveningKind)
+        leaveningPercent = try c.decode(Double.self, forKey: .leaveningPercent)
+        targetFermentationHours = try c.decode(Double.self, forKey: .targetFermentationHours)
+        workflow = try c.decode(FermentWorkflow.self, forKey: .workflow)
+        flourBlend = try c.decode([FlourBlendItem].self, forKey: .flourBlend)
+        flourW = try c.decodeIfPresent(Double.self, forKey: .flourW) ?? 270
+        prefermentStyle = try c.decodeIfPresent(PrefermentStyle.self, forKey: .prefermentStyle) ?? .direct
+        prefermentFlourPercent = try c.decodeIfPresent(Double.self, forKey: .prefermentFlourPercent) ?? prefermentStyle.defaultFlourPercent
+        bigaHydrationPercent = try c.decodeIfPresent(Double.self, forKey: .bigaHydrationPercent) ?? 50
+        prefermentHours = try c.decodeIfPresent(Double.self, forKey: .prefermentHours) ?? prefermentStyle.defaultMaturationHours
+        isGolden = try c.decodeIfPresent(Bool.self, forKey: .isGolden) ?? false
+        createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
+        updatedAt = try c.decodeIfPresent(Date.self, forKey: .updatedAt) ?? Date()
     }
 }
 
@@ -332,6 +473,99 @@ struct FermentationLogEntry: Codable, Hashable, Identifiable {
     }
 }
 
+struct DoughBox: Codable, Hashable, Identifiable {
+    var id: UUID
+    var number: Int
+    var flourLabel: String
+    var hours: Double
+    var ballCount: Int
+    var usedBalls: Int
+
+    init(id: UUID = UUID(), number: Int, flourLabel: String, hours: Double, ballCount: Int, usedBalls: Int = 0) {
+        self.id = id
+        self.number = number
+        self.flourLabel = flourLabel
+        self.hours = hours
+        self.ballCount = ballCount
+        self.usedBalls = min(max(usedBalls, 0), ballCount)
+    }
+
+    var remainingBalls: Int { max(ballCount - usedBalls, 0) }
+    var isEmpty: Bool { remainingBalls == 0 }
+
+    var title: String {
+        "Kuweta #\(number) · \(flourLabel) · \(Int(hours.rounded()))h · \(ballCount) kulek"
+    }
+}
+
+enum ShiftOutcome: String, Codable, CaseIterable, Identifiable, Hashable {
+    case hardRim
+    case slightlyOver
+    case underproofed
+    case perfect
+
+    var id: String { rawValue }
+
+    var polishName: String {
+        switch self {
+        case .hardRim: return "Za twardy rant"
+        case .slightlyOver: return "Lekko przerośnięte"
+        case .underproofed: return "Za mało wyrosły"
+        case .perfect: return "Petarda"
+        }
+    }
+}
+
+struct KitchenPreset: Codable, Hashable, Identifiable {
+    var id: UUID
+    var name: String
+    var ambientC: Double
+    var flourC: Double
+    var fridgeC: Double
+
+    init(id: UUID = UUID(), name: String, ambientC: Double, flourC: Double, fridgeC: Double) {
+        self.id = id
+        self.name = name
+        self.ambientC = ambientC
+        self.flourC = flourC
+        self.fridgeC = fridgeC
+    }
+
+    static let builtIn: [KitchenPreset] = [
+        KitchenPreset(name: "Zima 19°C", ambientC: 19, flourC: 17, fridgeC: 4),
+        KitchenPreset(name: "Lato 28°C", ambientC: 28, flourC: 26, fridgeC: 5),
+        KitchenPreset(name: "Przy piecu 32°C", ambientC: 32, flourC: 28, fridgeC: 5)
+    ]
+}
+
+struct BakeReview: Codable, Hashable {
+    var photoFileName: String?
+    var cornicione: Int
+    var extensibility: Int
+    var crispness: Int
+    var fermentationAccuracy: Int
+    var notes: String
+    var reviewedAt: Date
+
+    init(
+        photoFileName: String? = nil,
+        cornicione: Int = 3,
+        extensibility: Int = 3,
+        crispness: Int = 3,
+        fermentationAccuracy: Int = 3,
+        notes: String = "",
+        reviewedAt: Date = Date()
+    ) {
+        self.photoFileName = photoFileName
+        self.cornicione = min(max(cornicione, 1), 5)
+        self.extensibility = min(max(extensibility, 1), 5)
+        self.crispness = min(max(crispness, 1), 5)
+        self.fermentationAccuracy = min(max(fermentationAccuracy, 1), 5)
+        self.notes = notes
+        self.reviewedAt = reviewedAt
+    }
+}
+
 struct DoughBatch: Codable, Hashable, Identifiable {
     var id: UUID
     var recipeID: UUID?
@@ -343,6 +577,9 @@ struct DoughBatch: Codable, Hashable, Identifiable {
     var status: BatchStatus
     var archivedAt: Date?
     var alarmIDs: [String]
+    var bakeReview: BakeReview?
+    var boxes: [DoughBox]
+    var shiftOutcome: ShiftOutcome?
 
     init(
         id: UUID = UUID(),
@@ -354,7 +591,10 @@ struct DoughBatch: Codable, Hashable, Identifiable {
         log: [FermentationLogEntry] = [],
         status: BatchStatus = .active,
         archivedAt: Date? = nil,
-        alarmIDs: [String] = []
+        alarmIDs: [String] = [],
+        bakeReview: BakeReview? = nil,
+        boxes: [DoughBox] = [],
+        shiftOutcome: ShiftOutcome? = nil
     ) {
         self.id = id
         self.recipeID = recipeID
@@ -366,6 +606,13 @@ struct DoughBatch: Codable, Hashable, Identifiable {
         self.status = status
         self.archivedAt = archivedAt
         self.alarmIDs = alarmIDs
+        self.bakeReview = bakeReview
+        self.boxes = boxes
+        self.shiftOutcome = shiftOutcome
+    }
+
+    var remainingBalls: Int {
+        boxes.reduce(0) { $0 + $1.remainingBalls }
     }
 
     var currentStep: GuideStep? {
@@ -390,6 +637,29 @@ struct DoughBatch: Codable, Hashable, Identifiable {
     }
 }
 
+extension DoughBatch {
+    enum CodingKeys: String, CodingKey {
+        case id, recipeID, name, recipe, startedAt, steps, log, status, archivedAt, alarmIDs, bakeReview, boxes, shiftOutcome
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        recipeID = try c.decodeIfPresent(UUID.self, forKey: .recipeID)
+        name = try c.decode(String.self, forKey: .name)
+        recipe = try c.decode(DoughRecipe.self, forKey: .recipe)
+        startedAt = try c.decode(Date.self, forKey: .startedAt)
+        steps = try c.decode([GuideStep].self, forKey: .steps)
+        log = try c.decodeIfPresent([FermentationLogEntry].self, forKey: .log) ?? []
+        status = try c.decodeIfPresent(BatchStatus.self, forKey: .status) ?? .active
+        archivedAt = try c.decodeIfPresent(Date.self, forKey: .archivedAt)
+        alarmIDs = try c.decodeIfPresent([String].self, forKey: .alarmIDs) ?? []
+        bakeReview = try c.decodeIfPresent(BakeReview.self, forKey: .bakeReview)
+        boxes = try c.decodeIfPresent([DoughBox].self, forKey: .boxes) ?? []
+        shiftOutcome = try c.decodeIfPresent(ShiftOutcome.self, forKey: .shiftOutcome)
+    }
+}
+
 struct FlourRecord: Codable, Hashable, Identifiable {
     var id: String
     var name: String
@@ -397,12 +667,60 @@ struct FlourRecord: Codable, Hashable, Identifiable {
     var country: String
     var typeLabel: String
     var strengthW: Double
-    var proteinPercent: Double
+    var wRange: String
+    var wIsEstimated: Bool
+    var proteinPercent: Double?
     var hydrationMin: Double
     var hydrationMax: Double
     var fermentHoursMin: Double
     var fermentHoursMax: Double
     var tips: String
+    var pricePerKgPLN: Double?
+    var isCustom: Bool
+    var plRatio: Double?
+
+    init(
+        id: String,
+        name: String,
+        mill: String,
+        country: String,
+        typeLabel: String,
+        strengthW: Double,
+        wRange: String? = nil,
+        wIsEstimated: Bool = false,
+        proteinPercent: Double?,
+        hydrationMin: Double,
+        hydrationMax: Double,
+        fermentHoursMin: Double,
+        fermentHoursMax: Double,
+        tips: String,
+        pricePerKgPLN: Double? = nil,
+        isCustom: Bool = false,
+        plRatio: Double? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.mill = mill
+        self.country = country
+        self.typeLabel = typeLabel
+        self.strengthW = strengthW
+        self.wRange = wRange ?? "\(Int(strengthW.rounded()))"
+        self.wIsEstimated = wIsEstimated
+        self.proteinPercent = proteinPercent
+        self.hydrationMin = hydrationMin
+        self.hydrationMax = hydrationMax
+        self.fermentHoursMin = fermentHoursMin
+        self.fermentHoursMax = fermentHoursMax
+        self.tips = tips
+        self.pricePerKgPLN = pricePerKgPLN
+        self.isCustom = isCustom
+        self.plRatio = plRatio
+    }
+
+    var proteinLabel: String {
+        guard let proteinPercent else { return "—" }
+        return TimeFormat.percent(proteinPercent)
+    }
 }
 
 struct KnowledgeArticle: Identifiable, Hashable {
@@ -417,6 +735,33 @@ struct AppBackup: Codable {
     var exportedAt: Date
     var recipes: [DoughRecipe]
     var batches: [DoughBatch]
+    var plans: [ProductionPlan]?
+    var kitchenPresets: [KitchenPreset]?
+    var activePresetID: UUID?
+    var ovenProfiles: [OvenProfile]?
+    var activeOvenID: UUID?
+    var mixerCapacityKg: Double?
+}
+
+struct OvenProfile: Codable, Hashable, Identifiable {
+    var id: UUID
+    var name: String
+    var topC: Double
+    var bottomC: Double
+    var bakeSeconds: Int
+
+    init(id: UUID = UUID(), name: String, topC: Double, bottomC: Double, bakeSeconds: Int) {
+        self.id = id
+        self.name = name
+        self.topC = topC
+        self.bottomC = bottomC
+        self.bakeSeconds = bakeSeconds
+    }
+
+    static let builtIn: [OvenProfile] = [
+        OvenProfile(name: "Neapolitański 450/350", topC: 450, bottomC: 350, bakeSeconds: 75),
+        OvenProfile(name: "Elektryczny 320/300", topC: 320, bottomC: 300, bakeSeconds: 240)
+    ]
 }
 
 enum TimeFormat {

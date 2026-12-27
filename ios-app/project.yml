@@ -28,7 +28,7 @@ targets:
       - path: Sources/Shared
       - path: Assets.xcassets
     dependencies:
-      - target: WidgetExtension
+      - target: PizzAppWidgets
         embed: true
         codeSign: false
     info:
@@ -39,12 +39,14 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
         NSAlarmKitUsageDescription: PizzApp ustawia alarmy etapów ciasta — dosypywanie składników, lodówka, kulkowanie i ogrzewanie przed wypiekiem.
+        NSPhotoLibraryUsageDescription: PizzApp zapisuje zdjęcie wypieku w dzienniku partii, tylko lokalnie na iPhonie.
         NSSupportsLiveActivities: true
         UILaunchScreen:
           UIColorName: LaunchBackground
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-        UIUserInterfaceStyle: Automatic
+        UIUserInterfaceStyle: Dark
+        NSPhotoLibraryAddUsageDescription: PizzApp zapisuje kartę receptury w Zdjęciach, tylko gdy o to poprosisz.
     entitlements:
       path: Sources/PizzApp/PizzApp.entitlements
     settings:
@@ -59,7 +61,7 @@ targets:
         SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
         TARGETED_DEVICE_FAMILY: "1"
-  WidgetExtension:
+  PizzAppWidgets:
     type: app-extension
     platform: iOS
     sources:
@@ -75,7 +77,7 @@ targets:
       path: Sources/WidgetExtension/Info.plist
       properties:
         CFBundleDevelopmentRegion: pl
-        CFBundleDisplayName: PizzApp
+        CFBundleDisplayName: PizzAppWidgets
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
         NSSupportsLiveActivities: true
@@ -84,7 +86,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rekinludojad.pizzapp.widget
-        PRODUCT_NAME: WidgetExtension
+        PRODUCT_NAME: PizzAppWidgets
         INFOPLIST_FILE: Sources/WidgetExtension/Info.plist
         CODE_SIGN_ENTITLEMENTS: Sources/WidgetExtension/WidgetExtension.entitlements
         GENERATE_INFOPLIST_FILE: NO
@@ -110,7 +112,7 @@ schemes:
     build:
       targets:
         PizzApp: all
-        WidgetExtension: all
+        PizzAppWidgets: all
         PizzAppTests: [test]
     run:
       config: Debug

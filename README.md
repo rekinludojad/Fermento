@@ -16,6 +16,19 @@ Bundle ID: `com.rekinludojad.pizzapp`
 - **Alarmy, Live Activity, widżet** — przypomnienia etapów, Dynamic Island / Lock Screen i widżet pulpitu.
 - **Kopia JSON** — eksport i przywracanie bez konta i bez serwera.
 - **Doradca na żywo** — pytania o aktywną partię. Na iPhonie z Apple Intelligence korzysta z lokalnego FoundationModels i zawsze odpowiada po polsku. Gdy model jest niedostępny, działa regułowy doradca offline na podstawie harmonogramu, dziennika i modelu fermentacji.
+- **DDT** — kalkulator temperatury wody z tarciem miksera i podziałem lód/woda.
+- **Ręce w mące** — pełnoekranowy tryb kuchenny z wielką typografią, odliczaniem i polskim odczytem głosowym.
+- **Poolish i biga** — preferment z podziałem składników na dwa etapy i krokami w harmonogramie.
+- **Harmonogram kuchni** — wspólna oś czasu wszystkich aktywnych partii na dziś, jutro i pojutrze.
+- **Karta wypieku** — zdjęcie, oceny rantu, rozciągliwości, chrupkości i fermentacji oraz notatki w archiwum.
+- **Skróty Siri** — „Jaki jest następny krok w PizzApp” i „Oznacz krok ciasta w PizzApp”.
+- **Ciemny motyw OLED** — stały, ciepły motyw kuchenny bez trybu jasnego.
+- **Atlas 118 mąk** — zweryfikowana baza IT/PL/USA, własne mąki, przypięte Caputo Saccorosso i Pizzeria oraz dobór mieszanki pod docelowe W.
+- **Planer, magazyn, ratunek partii, porównanie i food cost** — produkcja zmianowa, lista wydań, korekta harmonogramu i koszt kulki.
+- **Karta receptury PNG** — ciemna karta do WhatsApp, iMessage, AirDrop i Zapisu w Zdjęciach.
+- **Kuwety, wyjęcie przed serwisem, presety kuchni i korekta po zmianie** — żywy stan kulek, godzina wyjęcia z lodówki, profile Zima/Lato/Przy piecu oraz sugestie na jutrzejszą partię.
+- **Dokrętka awaryjna, waga kuli, ściągawka i resztki** — ciasto na dziś w 4–8 h, dobór kuli pod średnicę i kuwetę 60×40, karta dla pomocnika oraz focaccia, panuozzo i grissini z pozostałych kul.
+- **Złote nastawy, dzieża i piec** — start ulubionej partii ze zmienną liczbą kul, podział wsadu pod pojemność miksera i podpowiedzi pieca elektrycznego.
 
 ## Pobranie IPA z GitHub Actions
 

@@ -73,6 +73,12 @@ if [[ ! -f "$TMP_CHECK/Payload/PizzApp.app/$EXECUTABLE" ]]; then
   exit 1
 fi
 
+if [[ ! -d "$TMP_CHECK/Payload/PizzApp.app/PlugIns/PizzAppWidgets.appex" ]]; then
+  echo "Missing embedded PizzAppWidgets.appex" >&2
+  ls -la "$TMP_CHECK/Payload/PizzApp.app/PlugIns" >&2 || true
+  exit 1
+fi
+
 echo "IPA ready: $IPA_PATH"
 echo "Bundle ID: $BUNDLE_ID"
 echo "Executable: $EXECUTABLE"

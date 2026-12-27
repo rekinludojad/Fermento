@@ -26,6 +26,10 @@
 	<true/>
 	<key>NSAlarmKitUsageDescription</key>
 	<string>PizzApp ustawia alarmy etapów ciasta — dosypywanie składników, lodówka, kulkowanie i ogrzewanie przed wypiekiem.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>PizzApp zapisuje kartę receptury w Zdjęciach, tylko gdy o to poprosisz.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>PizzApp zapisuje zdjęcie wypieku w dzienniku partii, tylko lokalnie na iPhonie.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UILaunchScreen</key>
@@ -38,6 +42,6 @@
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
 	<key>UIUserInterfaceStyle</key>
-	<string>Automatic</string>
+	<string>Dark</string>
 </dict>
 </plist>

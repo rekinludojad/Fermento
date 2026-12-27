@@ -5,6 +5,7 @@ struct LibraryView: View {
     @Environment(\.pizzTheme) private var theme
     @State private var editorRecipe: DoughRecipe?
     @State private var showNew = false
+    @State private var goldenBalls: [UUID: Int] = [:]
 
     var body: some View {
         NavigationStack {
@@ -12,6 +13,12 @@ struct LibraryView: View {
                 ScreenBackground()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
+                        if !store.goldenRecipes.isEmpty {
+                            SectionLabel(text: "Złote nastawy")
+                            ForEach(store.goldenRecipes) { recipe in
+                                goldenCard(recipe)
+                            }
+                        }
                         if store.filteredRecipes.isEmpty {
                             ArtisanCard {
                                 EmptyKitchen(title: "Brak receptur", subtitle: "Zapisz pierwsze ciasto albo zacznij od presetu stylu.")
@@ -47,6 +54,37 @@ struct LibraryView: View {
         }
     }
 
+    private func goldenCard(_ recipe: DoughRecipe) -> some View {
+        let balls = goldenBalls[recipe.id] ?? recipe.ballCount
+        return ArtisanCard {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(recipe.name)
+                    .font(.title3.weight(.semibold))
+                    .fontDesign(.serif)
+                    .foregroundStyle(theme.text)
+                Text("Złoty nastaw · hydracja \(TimeFormat.percent(recipe.hydrationPercent))")
+                    .font(.subheadline)
+                    .foregroundStyle(theme.secondary)
+                Stepper("Kule na start: \(balls)", value: Binding(
+                    get: { goldenBalls[recipe.id] ?? recipe.ballCount },
+                    set: { goldenBalls[recipe.id] = $0 }
+                ), in: 1...80)
+                Button {
+                    Haptics.confirm()
+                    store.startGolden(recipe, ballCount: balls)
+                } label: {
+                    Text("Start złotego nastawu")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(theme.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .foregroundStyle(.white)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
     private func recipeCard(_ recipe: DoughRecipe) -> some View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 12) {
@@ -74,6 +112,11 @@ struct LibraryView: View {
                         .font(.subheadline)
                         .foregroundStyle(theme.secondary)
                         .lineLimit(2)
+                }
+                if let outcome = store.lastOutcome(for: recipe) {
+                    Text(ShiftAdjustment.suggestion(for: outcome).summary)
+                        .font(.caption)
+                        .foregroundStyle(theme.secondary)
                 }
                 HStack(spacing: 10) {
                     Button {

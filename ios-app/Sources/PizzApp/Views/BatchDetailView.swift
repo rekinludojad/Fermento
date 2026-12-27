@@ -7,6 +7,11 @@ struct BatchDetailView: View {
     let batchID: UUID
     @State private var now = Date()
     @State private var editingEntry: FermentationLogEntry?
+    @State private var showHandsFree = false
+    @State private var showBakeReview = false
+    @State private var archiveAfterReview = false
+    @State private var showRescue = false
+    @State private var shareURL: URL?
 
     private let ticker = Timer.publish(every: 20, on: .main, in: .common).autoconnect()
 
@@ -46,8 +51,58 @@ struct BatchDetailView: View {
                         }
                         .buttonStyle(.plain)
 
+                        if batch.status == .active {
+                            PrimaryButton(title: "Ręce w mące", systemImage: "hand.raised.fill") {
+                                showHandsFree = true
+                            }
+                            if [.autolyse, .addLeaven, .addSalt, .addOil, .fold, .mixPreferment].contains(batch.currentStep?.kind ?? .bake) {
+                                ArtisanCard {
+                                    MixerBowlView(phase: MixerPhase.from(step: batch.currentStep))
+                                }
+                            }
+                            Button("Ratuj partię") { showRescue = true }
+                                .font(.headline)
+                                .foregroundStyle(theme.accent)
+                        }
+                        DoughRiseView(progress: FermentationModel.forecast(batch: batch, now: now).currentProgress)
+                            .frame(maxWidth: .infinity)
+                        if store.showFoodCost {
+                            Text("Koszt partii \(String(format: "%.2f zł", FoodCostMath.batchCost(recipe: batch.recipe, flourPrice: store.flourPricePLN))) · kulka \(String(format: "%.2f zł", FoodCostMath.ballCost(recipe: batch.recipe, flourPrice: store.flourPricePLN)))")
+                                .font(.caption)
+                                .foregroundStyle(theme.secondary)
+                        }
+                        Button("Karta receptury PNG") {
+                            shareURL = RecipeCardRenderer.writeTempPNG(for: batch)
+                            if let data = RecipeCardRenderer.png(for: batch) {
+                                RecipeCardRenderer.saveToPhotos(data)
+                            }
+                        }
+                        .font(.headline)
+                        .foregroundStyle(theme.accent)
+                        if let shareURL {
+                            ShareLink(item: shareURL) {
+                                Text("Udostępnij kartę")
+                            }
+                        }
+
+                        if !batch.boxes.isEmpty {
+                            TrayTrackerCard(batch: batch)
+                        }
+                        if batch.status == .active {
+                            TemperingCalculatorCard(batch: batch)
+                        }
+                        ShiftOutcomeCard(batch: batch)
+                        MixerSplitCard(recipe: batch.recipe)
+                        OvenHintCard(recipe: batch.recipe)
+                        Button("Zapisz jako złoty nastaw") {
+                            store.saveGolden(from: batch)
+                        }
+                        .font(.headline)
+                        .foregroundStyle(theme.accent)
+
                         keyTimes(batch)
                         ingredients(batch)
+                        bakeReviewCard(batch)
                         FermentationChartCard(batch: batch)
 
                         SectionLabel(text: "Harmonogram")
@@ -69,9 +124,23 @@ struct BatchDetailView: View {
                             .buttonStyle(.plain)
                         }
 
+                        Button {
+                            archiveAfterReview = false
+                            showBakeReview = true
+                        } label: {
+                            Text(batch.bakeReview == nil ? "Oceń wypiek" : "Edytuj kartę wypieku")
+                                .font(.headline)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 14)
+                                .background(theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                .foregroundStyle(theme.text)
+                        }
+                        .buttonStyle(.plain)
+
                         if batch.status == .active {
                             PrimaryButton(title: "Archiwizuj partię", systemImage: "archivebox") {
-                                store.archiveBatch(batch)
+                                archiveAfterReview = true
+                                showBakeReview = true
                             }
                         }
                     }
@@ -88,6 +157,18 @@ struct BatchDetailView: View {
         .onReceive(ticker) { now = $0 }
         .sheet(item: $editingEntry) { entry in
             LogEditorSheet(batchID: batchID, entry: entry)
+        }
+        .fullScreenCover(isPresented: $showHandsFree) {
+            HandsFreeKitchenView(batchID: batchID)
+                .environmentObject(store)
+        }
+        .sheet(isPresented: $showBakeReview) {
+            BakeReviewSheet(batchID: batchID, archiveAfterSave: archiveAfterReview)
+                .environmentObject(store)
+        }
+        .sheet(isPresented: $showRescue) {
+            BatchRescueSheet(batchID: batchID)
+                .environmentObject(store)
         }
     }
 
@@ -119,20 +200,53 @@ struct BatchDetailView: View {
         return ArtisanCard {
             VStack(alignment: .leading, spacing: 10) {
                 SectionLabel(text: "Składniki na \(batch.recipe.ballCount) kul")
-                ForEach(scaled.ingredients) { item in
-                    HStack {
-                        Text(item.name)
-                            .foregroundStyle(theme.text)
-                        Spacer()
-                        Text(TimeFormat.grams(item.grams))
-                            .font(.headline.monospacedDigit())
-                            .foregroundStyle(theme.text)
+                ForEach(scaled.stages) { stage in
+                    Text(stage.title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(theme.accent)
+                    ForEach(stage.ingredients) { item in
+                        HStack {
+                            Text(item.name)
+                                .foregroundStyle(theme.text)
+                            Spacer()
+                            Text(TimeFormat.grams(item.grams))
+                                .font(.headline.monospacedDigit())
+                                .foregroundStyle(theme.text)
+                        }
                     }
                 }
                 if let preferment = scaled.preferment {
-                    Text("Zaczyn wnosi \(TimeFormat.grams(preferment.flourGrams)) mąki i \(TimeFormat.grams(preferment.waterGrams)) wody — odjęte od mąki z worka i wody wlewanej.")
+                    Text("Preferment wnosi \(TimeFormat.grams(preferment.flourGrams)) mąki i \(TimeFormat.grams(preferment.waterGrams)) wody — odjęte od ciasta właściwego.")
                         .font(.caption)
                         .foregroundStyle(theme.secondary)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func bakeReviewCard(_ batch: DoughBatch) -> some View {
+        if let review = batch.bakeReview {
+            ArtisanCard {
+                VStack(alignment: .leading, spacing: 10) {
+                    SectionLabel(text: "Karta wypieku")
+                    if let image = PhotoStore.image(named: review.photoFileName) {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 160)
+                            .clipped()
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
+                    Text("Rant \(review.cornicione)/5 · rozciągliwość \(review.extensibility)/5 · chrupkość \(review.crispness)/5 · fermentacja \(review.fermentationAccuracy)/5")
+                        .font(.subheadline)
+                        .foregroundStyle(theme.text)
+                    if !review.notes.isEmpty {
+                        Text(review.notes)
+                            .font(.subheadline)
+                            .foregroundStyle(theme.secondary)
+                    }
                 }
             }
         }

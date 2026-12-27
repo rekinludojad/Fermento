@@ -5,16 +5,25 @@ enum GuidedSchedule {
         let hours = max(recipe.targetFermentationHours, 4)
         let mix = mixOffsets(includeOil: recipe.oilPercent > 0.05)
         var steps: [GuideStep] = []
-
-        steps.append(step(.autolyse, start: start, minutes: mix.autolyse))
-        steps.append(step(.addLeaven, start: start, minutes: mix.leaven))
-        steps.append(step(.addSalt, start: start, minutes: mix.salt))
-        if recipe.oilPercent > 0.05 {
-            steps.append(step(.addOil, start: start, minutes: mix.oil))
+        let doughStart: Date
+        if recipe.usesBuiltPreferment {
+            let mature = max(recipe.prefermentHours, 4)
+            steps.append(step(.mixPreferment, start: start, minutes: 0, title: "Zrób \(recipe.prefermentStyle.polishName)"))
+            steps.append(step(.prefermentRest, start: start, hours: mature * 0.15, title: "Dojrzewanie \(recipe.prefermentStyle.polishName)"))
+            doughStart = start.addingTimeInterval(mature * 3600)
+        } else {
+            doughStart = start
         }
-        steps.append(step(.fold, start: start, minutes: mix.fold1, title: "Pierwsze składanie", fold: 1))
-        steps.append(step(.fold, start: start, minutes: mix.fold2, title: "Drugie składanie", fold: 2))
-        steps.append(step(.bulkRest, start: start, minutes: mix.bulk))
+
+        steps.append(step(.autolyse, start: doughStart, minutes: mix.autolyse))
+        steps.append(step(.addLeaven, start: doughStart, minutes: mix.leaven, title: recipe.usesBuiltPreferment ? "Dodaj \(recipe.prefermentStyle.polishName)" : nil))
+        steps.append(step(.addSalt, start: doughStart, minutes: mix.salt))
+        if recipe.oilPercent > 0.05 {
+            steps.append(step(.addOil, start: doughStart, minutes: mix.oil))
+        }
+        steps.append(step(.fold, start: doughStart, minutes: mix.fold1, title: "Pierwsze składanie", fold: 1))
+        steps.append(step(.fold, start: doughStart, minutes: mix.fold2, title: "Drugie składanie", fold: 2))
+        steps.append(step(.bulkRest, start: doughStart, minutes: mix.bulk))
 
         let temperHours = temperDurationHours(for: hours, workflow: recipe.workflow)
         let mixHours = mix.bulk / 60 + 0.4
@@ -22,27 +31,27 @@ enum GuidedSchedule {
 
         switch recipe.workflow {
         case .ballThenCold:
-            steps.append(step(.balling, start: start, minutes: mix.bulk + 20))
+            steps.append(step(.balling, start: doughStart, minutes: mix.bulk + 20))
             if hours >= 12 {
-                steps.append(step(.fridgeIn, start: start, minutes: mix.bulk + 45))
+                steps.append(step(.fridgeIn, start: doughStart, minutes: mix.bulk + 45))
             }
             let temperAt = hours - temperHours
-            steps.append(step(.temper, start: start, hours: temperAt))
+            steps.append(step(.temper, start: doughStart, hours: temperAt))
         case .bulkThenCold:
             if hours >= 12 {
-                steps.append(step(.fridgeIn, start: start, minutes: mix.bulk + 15))
+                steps.append(step(.fridgeIn, start: doughStart, minutes: mix.bulk + 15))
                 let ballAt = max(hours - temperHours - 1.0, mixHours + coldHours * 0.85)
-                steps.append(step(.balling, start: start, hours: ballAt))
+                steps.append(step(.balling, start: doughStart, hours: ballAt))
             } else {
-                steps.append(step(.balling, start: start, minutes: mix.bulk + 20))
+                steps.append(step(.balling, start: doughStart, minutes: mix.bulk + 20))
             }
-            steps.append(step(.temper, start: start, hours: hours - temperHours))
+            steps.append(step(.temper, start: doughStart, hours: hours - temperHours))
         case .roomTemperature:
-            steps.append(step(.balling, start: start, hours: max(hours - temperHours - 0.5, mixHours + 0.5)))
-            steps.append(step(.temper, start: start, hours: hours - temperHours))
+            steps.append(step(.balling, start: doughStart, hours: max(hours - temperHours - 0.5, mixHours + 0.5)))
+            steps.append(step(.temper, start: doughStart, hours: hours - temperHours))
         }
 
-        steps.append(step(.bake, start: start, hours: hours))
+        steps.append(step(.bake, start: doughStart, hours: hours))
         return steps.sorted { $0.scheduledAt < $1.scheduledAt }
     }
 

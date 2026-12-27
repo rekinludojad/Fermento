@@ -6,7 +6,15 @@ import WidgetKit
 final class AppStore: ObservableObject {
     @Published var recipes: [DoughRecipe] = []
     @Published var batches: [DoughBatch] = []
+    @Published var plans: [ProductionPlan] = []
     @Published var searchText: String = ""
+    @Published var showFoodCost: Bool = UserDefaults.standard.bool(forKey: "pizzapp.showFoodCost")
+    @Published var flourPricePLN: Double = UserDefaults.standard.object(forKey: "pizzapp.flourPrice") as? Double ?? 6.5
+    @Published var kitchenPresets: [KitchenPreset] = KitchenPreset.builtIn
+    @Published var activePresetID: UUID?
+    @Published var ovenProfiles: [OvenProfile] = OvenProfile.builtIn
+    @Published var activeOvenID: UUID?
+    @Published var mixerCapacityKg: Double = 15
 
     private let persistence: Persistence
     private let notifications: NotificationScheduling
@@ -22,6 +30,12 @@ final class AppStore: ObservableObject {
         if let backup = persistence.load() {
             recipes = backup.recipes
             batches = backup.batches
+            plans = backup.plans ?? []
+            kitchenPresets = backup.kitchenPresets?.isEmpty == false ? backup.kitchenPresets! : KitchenPreset.builtIn
+            activePresetID = backup.activePresetID
+            ovenProfiles = backup.ovenProfiles?.isEmpty == false ? backup.ovenProfiles! : OvenProfile.builtIn
+            activeOvenID = backup.activeOvenID ?? ovenProfiles.first?.id
+            mixerCapacityKg = backup.mixerCapacityKg ?? 15
         }
         if seedIfEmpty && recipes.isEmpty {
             recipes = StylePresets.librarySeed
@@ -108,18 +122,47 @@ final class AppStore: ObservableObject {
         persist()
     }
 
+    var activePreset: KitchenPreset? {
+        kitchenPresets.first { $0.id == activePresetID } ?? kitchenPresets.first
+    }
+
+    var remainingBallsAcrossTrays: Int {
+        activeBatches.reduce(0) { $0 + $1.remainingBalls }
+    }
+
+    var goldenRecipes: [DoughRecipe] {
+        recipes.filter(\.isGolden).sorted { $0.updatedAt > $1.updatedAt }
+    }
+
+    var activeOven: OvenProfile? {
+        ovenProfiles.first { $0.id == activeOvenID } ?? ovenProfiles.first
+    }
+
+    func lastOutcome(for recipe: DoughRecipe) -> ShiftOutcome? {
+        batches
+            .filter { $0.recipe.style == recipe.style && $0.shiftOutcome != nil }
+            .sorted { ($0.archivedAt ?? $0.startedAt) > ($1.archivedAt ?? $1.startedAt) }
+            .first?
+            .shiftOutcome
+    }
+
     @discardableResult
-    func startBatch(from recipe: DoughRecipe, start: Date = Date(), name: String? = nil) -> DoughBatch {
-        let steps = GuidedSchedule.makeSteps(for: recipe, start: start)
+    func startBatch(from recipe: DoughRecipe, start: Date = Date(), name: String? = nil, applyLastAdjustment: Bool = true) -> DoughBatch {
+        var working = recipe
+        if applyLastAdjustment, let outcome = lastOutcome(for: recipe) {
+            working = ShiftAdjustment.suggestion(for: outcome).apply(to: recipe)
+        }
+        let steps = GuidedSchedule.makeSteps(for: working, start: start)
         let batch = DoughBatch(
             recipeID: recipe.id,
             name: name ?? recipe.name,
-            recipe: recipe,
+            recipe: working,
             startedAt: start,
             steps: steps,
             log: [
-                FermentationLogEntry(stage: .mixing, startedAt: start, doughTemperatureC: 22, ambientTemperatureC: 23, notes: "Start partii")
-            ]
+                FermentationLogEntry(stage: .mixing, startedAt: start, doughTemperatureC: 22, ambientTemperatureC: activePreset?.ambientC ?? 23, notes: "Start partii")
+            ],
+            boxes: TrayMath.boxes(for: working)
         )
         batches.insert(batch, at: 0)
         persist()
@@ -171,6 +214,122 @@ final class AppStore: ObservableObject {
         LiveActivityService.shared.end(batchID: batch.id)
     }
 
+    func saveBakeReview(batchID: UUID, review: BakeReview) {
+        guard let index = batches.firstIndex(where: { $0.id == batchID }) else { return }
+        batches[index].bakeReview = review
+        persist()
+    }
+
+    func reloadFromDisk() {
+        if let backup = persistence.load() {
+            recipes = backup.recipes
+            batches = backup.batches
+            plans = backup.plans ?? []
+            kitchenPresets = backup.kitchenPresets?.isEmpty == false ? backup.kitchenPresets! : KitchenPreset.builtIn
+            activePresetID = backup.activePresetID
+            ovenProfiles = backup.ovenProfiles?.isEmpty == false ? backup.ovenProfiles! : OvenProfile.builtIn
+            activeOvenID = backup.activeOvenID ?? ovenProfiles.first?.id
+            mixerCapacityKg = backup.mixerCapacityKg ?? 15
+        }
+    }
+
+    func savePlan(_ plan: ProductionPlan) {
+        if let index = plans.firstIndex(where: { $0.id == plan.id }) {
+            plans[index] = plan
+        } else {
+            plans.append(plan)
+        }
+        persist()
+    }
+
+    func deletePlan(_ plan: ProductionPlan) {
+        plans.removeAll { $0.id == plan.id }
+        persist()
+    }
+
+    func applyRescue(batchID: UUID, shiftHours: Double) {
+        guard let index = batches.firstIndex(where: { $0.id == batchID }) else { return }
+        batches[index].steps = BatchRescue.apply(steps: batches[index].steps, shiftHours: shiftHours)
+        persist()
+        Task { await notifications.reschedule(for: batches[index]) }
+        LiveActivityService.shared.startOrUpdate(batch: batches[index])
+    }
+
+    func setFoodCostVisible(_ visible: Bool) {
+        showFoodCost = visible
+        UserDefaults.standard.set(visible, forKey: "pizzapp.showFoodCost")
+    }
+
+    func setFlourPrice(_ price: Double) {
+        flourPricePLN = price
+        UserDefaults.standard.set(price, forKey: "pizzapp.flourPrice")
+    }
+
+    func selectPreset(_ preset: KitchenPreset) {
+        activePresetID = preset.id
+        persist()
+    }
+
+    func savePreset(_ preset: KitchenPreset) {
+        if let index = kitchenPresets.firstIndex(where: { $0.id == preset.id }) {
+            kitchenPresets[index] = preset
+        } else {
+            kitchenPresets.append(preset)
+        }
+        persist()
+    }
+
+    func useBall(batchID: UUID, boxID: UUID) {
+        guard let b = batches.firstIndex(where: { $0.id == batchID }) else { return }
+        guard let x = batches[b].boxes.firstIndex(where: { $0.id == boxID }) else { return }
+        if batches[b].boxes[x].usedBalls < batches[b].boxes[x].ballCount {
+            batches[b].boxes[x].usedBalls += 1
+            persist()
+        }
+    }
+
+    func setShiftOutcome(batchID: UUID, outcome: ShiftOutcome) {
+        guard let index = batches.firstIndex(where: { $0.id == batchID }) else { return }
+        batches[index].shiftOutcome = outcome
+        persist()
+    }
+
+    func saveGolden(from batch: DoughBatch) {
+        var recipe = batch.recipe
+        recipe.id = UUID()
+        recipe.isGolden = true
+        recipe.isFavorite = true
+        recipe.name = batch.name + " · złoty"
+        recipe.createdAt = Date()
+        recipe.updatedAt = Date()
+        saveRecipe(recipe)
+    }
+
+    func startGolden(_ recipe: DoughRecipe, ballCount: Int) {
+        var copy = recipe
+        copy.ballCount = max(ballCount, 1)
+        startBatch(from: copy, name: recipe.name)
+    }
+
+    func saveOven(_ profile: OvenProfile) {
+        if let index = ovenProfiles.firstIndex(where: { $0.id == profile.id }) {
+            ovenProfiles[index] = profile
+        } else {
+            ovenProfiles.append(profile)
+        }
+        persist()
+    }
+
+    func selectOven(_ profile: OvenProfile) {
+        activeOvenID = profile.id
+        persist()
+    }
+
+    func setMixerCapacity(_ kg: Double) {
+        mixerCapacityKg = max(kg, 1)
+        persist()
+    }
+
     func deleteBatch(_ batch: DoughBatch) {
         batches.removeAll { $0.id == batch.id }
         persist()
@@ -179,13 +338,19 @@ final class AppStore: ObservableObject {
     }
 
     func exportBackup() throws -> Data {
-        try persistence.exportData(recipes: recipes, batches: batches)
+        try persistence.exportData(recipes: recipes, batches: batches, plans: plans, kitchenPresets: kitchenPresets, activePresetID: activePresetID, ovenProfiles: ovenProfiles, activeOvenID: activeOvenID, mixerCapacityKg: mixerCapacityKg)
     }
 
     func restoreBackup(_ data: Data) throws {
         let backup = try persistence.decodeBackup(data)
         recipes = backup.recipes
         batches = backup.batches
+        plans = backup.plans ?? []
+        kitchenPresets = backup.kitchenPresets?.isEmpty == false ? backup.kitchenPresets! : KitchenPreset.builtIn
+        activePresetID = backup.activePresetID
+        ovenProfiles = backup.ovenProfiles?.isEmpty == false ? backup.ovenProfiles! : OvenProfile.builtIn
+        activeOvenID = backup.activeOvenID ?? ovenProfiles.first?.id
+        mixerCapacityKg = backup.mixerCapacityKg ?? 15
         persist()
         Task { await notifications.rescheduleAll(batches: activeBatches) }
         for batch in activeBatches {
@@ -201,7 +366,7 @@ final class AppStore: ObservableObject {
     }
 
     private func persist() {
-        persistence.save(recipes: recipes, batches: batches)
+        persistence.save(recipes: recipes, batches: batches, plans: plans, kitchenPresets: kitchenPresets, activePresetID: activePresetID, ovenProfiles: ovenProfiles, activeOvenID: activeOvenID, mixerCapacityKg: mixerCapacityKg)
         persistWidgetSnapshot()
     }
 
@@ -235,6 +400,7 @@ final class AppStore: ObservableObject {
         switch kind {
         case .fridgeIn: return 8
         case .temper, .bake: return 18
+        case .mixPreferment, .prefermentRest: return 21
         default: return 23
         }
     }
