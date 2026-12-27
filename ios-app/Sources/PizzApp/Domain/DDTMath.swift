@@ -84,7 +84,7 @@ enum DDTMath {
     }
 
     static func format(_ value: Double) -> String {
-        String(format: "%.1f°C", value)
+        PolishFormat.celsius(value)
     }
 }
 

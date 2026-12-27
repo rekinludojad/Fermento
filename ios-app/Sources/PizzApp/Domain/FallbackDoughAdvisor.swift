@@ -87,7 +87,7 @@ enum FallbackDoughAdvisor {
         let lastTemp = doughTemps.last
         var text = "Jeśli \(context.doughName) rośnie za szybko, najpierw sprawdź temperaturę. "
         if let lastTemp, lastTemp >= 25 {
-            text += String(format: "Ostatni pomiar ciasta to %.1f°C — to już ciepło. ", lastTemp)
+            text += "Ostatni pomiar ciasta to \(PolishFormat.celsius(lastTemp)) — to już ciepło. "
         }
         if context.progress >= 0.75 {
             text += "Model pokazuje już \(Int((context.progress * 100).rounded()))% — możesz przyspieszyć lodówkę albo skrócić ciepło. "
@@ -104,7 +104,7 @@ enum FallbackDoughAdvisor {
         let ambient = context.logs.compactMap(\.ambientTemperatureC).last
         var text = "W zimnej kuchni \(context.doughName) będzie szło wolniej. "
         if let ambient {
-            text += String(format: "Ostatnie otoczenie: %.1f°C. ", ambient)
+            text += "Ostatnie otoczenie: \(PolishFormat.celsius(ambient)). "
         }
         text += "Nie dokładaj drożdży w panice. Wydłuż ciepło po wyrobieniu, a lodówkę wstaw dopiero gdy masa będzie gładka i lekko napuszona. "
         if let next = context.nextScheduledAt {

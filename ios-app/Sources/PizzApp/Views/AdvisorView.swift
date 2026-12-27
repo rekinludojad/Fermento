@@ -209,6 +209,7 @@ struct AdvisorView: View {
                     .foregroundStyle(theme.accent)
             }
             .disabled(isResponding || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .accessibilityLabel("Wyślij pytanie")
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)

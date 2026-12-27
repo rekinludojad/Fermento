@@ -45,7 +45,7 @@ targets:
           UIColorName: LaunchBackground
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-        UIUserInterfaceStyle: Automatic
+        UIUserInterfaceStyle: Dark
         NSPhotoLibraryAddUsageDescription: PizzApp zapisuje kartę receptury w Zdjęciach, tylko gdy o to poprosisz.
     entitlements:
       path: Sources/PizzApp/PizzApp.entitlements

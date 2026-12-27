@@ -233,13 +233,13 @@ enum FermentationModel {
         switch status {
         case .under:
             let delay = max(-peakVsBake, 0.5)
-            recommendation = "W planowanym wypieku ciasto będzie jeszcze niedofermentowane (\(Int((progressAtBake * 100).rounded()))%). Przesuń wypiek o około \(String(format: "%.1f", delay)) h albo podnieś lodówkę o 1°C."
+            recommendation = "W planowanym wypieku ciasto będzie jeszcze niedofermentowane (\(Int((progressAtBake * 100).rounded()))%). Przesuń wypiek o około \(PolishFormat.decimal(delay, digits: 1)) h albo podnieś lodówkę o 1°C."
         case .ideal:
             recommendation = "Szczyt krzywej pokrywa się z planowanym wypiekiem. Zostaw lodówkę i wyjęcie bez zmian, potem oceń kule w rękach."
         case .over:
             recommendation = "W planowanym wypieku ciasto będzie już za oknem (\(Int((progressAtBake * 100).rounded()))%). Przyspiesz wypiek albo zejdź z lodówką o 1°C."
         }
-        var summary = "Szczyt \(TimeFormat.dayClock.string(from: forecast.peakDate)), wypiek \(TimeFormat.dayClock.string(from: bakeDate)), różnica \(String(format: "%+.1f", peakVsBake)) h. Status: \(status.polishName)."
+        var summary = "Szczyt \(TimeFormat.dayClock.string(from: forecast.peakDate)), wypiek \(TimeFormat.dayClock.string(from: bakeDate)), różnica \(PolishFormat.signed(peakVsBake, digits: 1)) h. Status: \(status.polishName)."
         if let flourWarning {
             summary += " \(flourWarning)"
         }

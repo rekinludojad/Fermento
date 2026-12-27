@@ -2,6 +2,13 @@ import Foundation
 import Combine
 import WidgetKit
 
+enum KitchenTab: Int, Hashable {
+    case kitchen = 0
+    case kreator = 1
+    case fermentation = 2
+    case knowledge = 3
+}
+
 @MainActor
 final class AppStore: ObservableObject {
     @Published var recipes: [DoughRecipe] = []
@@ -17,6 +24,9 @@ final class AppStore: ObservableObject {
     @Published var ovenProfiles: [OvenProfile] = OvenProfile.builtIn
     @Published var activeOvenID: UUID?
     @Published var mixerCapacityKg: Double = 15
+    @Published var selectedTab: KitchenTab = .kitchen
+    @Published var openedBatchID: UUID?
+    @Published var kitchenBanner: String?
 
     private let persistence: Persistence
     private let notifications: NotificationScheduling
@@ -170,6 +180,9 @@ final class AppStore: ObservableObject {
         persist()
         Task { await notifications.reschedule(for: batch) }
         LiveActivityService.shared.startOrUpdate(batch: batch)
+        selectedTab = .kitchen
+        openedBatchID = batch.id
+        kitchenBanner = "Partia ruszyła."
         return batch
     }
 

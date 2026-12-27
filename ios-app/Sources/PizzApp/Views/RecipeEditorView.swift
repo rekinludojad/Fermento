@@ -198,6 +198,7 @@ struct RecipeEditorView: View {
                     PizzAppIcon(kind: .cornicione, size: 18, tint: theme.accent)
                     SectionLabel(text: "Jaki chcesz efekt?")
                 }
+                CornicioneCrossSectionView(preview: crustPreview)
                 ForEach(CrustGoal.allCases) { goal in
                     Button {
                         recipe.crustGoal = goal
@@ -293,11 +294,23 @@ struct RecipeEditorView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(theme.accent)
                 }
+                OvenHeatMapView(topC: recipe.ovenTopC, bottomC: recipe.ovenBottomC)
                 Text(recommendation.bakeAdvice)
                     .font(.caption)
                     .foregroundStyle(theme.secondary)
             }
         }
+    }
+
+    private var crustPreview: CrustPreview {
+        CrustPreviewMath.predict(
+            hydration: recipe.hydrationPercent,
+            hours: recipe.targetFermentationHours,
+            flourW: recommendation.effectiveW,
+            ovenTopC: recipe.ovenTopC,
+            ovenBottomC: recipe.ovenBottomC,
+            goal: recipe.crustGoal
+        )
     }
 
     private var recommendationCard: some View {
@@ -639,9 +652,9 @@ struct RecipeEditorView: View {
                 SectionLabel(text: "Harmonogram z godzinami")
                 Text(recommendation.scheduleNote)
                     .foregroundStyle(theme.text)
-                metric("Bulk / kuchnia", String(format: "%.1f h", recommendation.bulkHours))
-                metric("Lodówka", String(format: "%.1f h", recommendation.fridgeHours))
-                metric("Ogrzewanie", String(format: "%.1f h", recommendation.temperHours))
+                metric("Wyrastanie w kuchni", PolishFormat.decimal(recommendation.bulkHours, digits: 1) + " h")
+                metric("Lodówka", PolishFormat.decimal(recommendation.fridgeHours, digits: 1) + " h")
+                metric("Ogrzewanie", PolishFormat.decimal(recommendation.temperHours, digits: 1) + " h")
                 ForEach(steps) { step in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(TimeFormat.dayClock.string(from: step.scheduledAt))
@@ -653,7 +666,7 @@ struct RecipeEditorView: View {
                         Text(step.instruction)
                             .font(.caption)
                             .foregroundStyle(theme.secondary)
-                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(.vertical, 2)
                 }

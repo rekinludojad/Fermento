@@ -50,9 +50,11 @@ final class GuidedScheduleTests: XCTestCase {
 
     func testCountdownSaysNowWhenStepIsDue() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
-        XCTAssertEqual(TimeFormat.countdown(to: now.addingTimeInterval(20), now: now), "teraz")
-        XCTAssertEqual(TimeFormat.countdown(to: now.addingTimeInterval(-20), now: now), "teraz")
-        XCTAssertEqual(TimeFormat.countdown(to: now.addingTimeInterval(-180), now: now), "spóźnione o 3 min")
+        XCTAssertEqual(TimeFormat.countdown(to: now.addingTimeInterval(20), now: now), "Teraz")
+        XCTAssertEqual(TimeFormat.countdown(to: now.addingTimeInterval(-20), now: now), "Teraz")
+        XCTAssertEqual(TimeFormat.countdown(to: now.addingTimeInterval(30 * 60), now: now), "Za 30 min")
+        XCTAssertEqual(TimeFormat.countdown(to: now.addingTimeInterval(-180), now: now), "Spóźnione o 3 min")
+        XCTAssertFalse(TimeFormat.countdown(to: now, now: now).contains("0 min"))
     }
 
     func testOilStepAppearsOnlyWhenOilIsUsed() {

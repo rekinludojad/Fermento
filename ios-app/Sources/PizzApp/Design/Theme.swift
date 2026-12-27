@@ -51,7 +51,7 @@ struct AppTheme {
     )
 
     static func resolve(_ scheme: ColorScheme) -> AppTheme {
-        scheme == .dark ? .dark : .light
+        .dark
     }
 }
 
@@ -67,7 +67,6 @@ extension EnvironmentValues {
 }
 
 struct ThemeProvider<Content: View>: View {
-    @Environment(\.colorScheme) private var scheme
     let content: Content
 
     init(@ViewBuilder content: () -> Content) {
@@ -75,9 +74,9 @@ struct ThemeProvider<Content: View>: View {
     }
 
     var body: some View {
-        let theme = AppTheme.resolve(scheme)
         content
-            .environment(\.pizzTheme, theme)
-            .tint(theme.accent)
+            .environment(\.pizzTheme, AppTheme.dark)
+            .tint(AppTheme.dark.accent)
+            .preferredColorScheme(.dark)
     }
 }

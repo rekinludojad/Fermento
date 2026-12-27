@@ -121,7 +121,7 @@ struct LibraryView: View {
                     Text(recipe.notes)
                         .font(.subheadline)
                         .foregroundStyle(theme.secondary)
-                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if let outcome = store.lastOutcome(for: recipe) {
                     Text(ShiftAdjustment.suggestion(for: outcome).summary)
@@ -151,6 +151,7 @@ struct LibraryView: View {
                             .foregroundStyle(theme.secondary)
                             .frame(width: 44, height: 44)
                     }
+                    .accessibilityLabel("Więcej działań dla \(recipe.name)")
                 }
             }
         }

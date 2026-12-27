@@ -142,17 +142,20 @@ struct FermentationChartCard: View {
             AxisMarks(position: .leading)
         }
         .chartXAxis {
-            if batch.recipe.targetFermentationHours >= 36 {
-                AxisMarks(values: .stride(by: .day)) { value in
-                    AxisGridLine()
-                    AxisValueLabel {
-                        if let date = value.as(Date.self) {
+            let hours = batch.recipe.targetFermentationHours
+            let strideHours = hours >= 96 ? 24 : (hours >= 36 ? 12 : 4)
+            AxisMarks(values: .stride(by: .hour, count: strideHours)) { value in
+                AxisGridLine()
+                AxisTick()
+                AxisValueLabel {
+                    if let date = value.as(Date.self) {
+                        if hours >= 96 {
                             Text(FermentationDuration.dayLabel(for: date, start: batch.startedAt))
+                        } else {
+                            Text(TimeFormat.clock.string(from: date))
                         }
                     }
                 }
-            } else {
-                AxisMarks(values: .automatic(desiredCount: 4))
             }
         }
         .chartXSelection(value: $selectedDate)
@@ -244,8 +247,8 @@ struct FermentationChartCard: View {
                 hudMetric("Faza", inspection.phase)
             }
             HStack {
-                hudMetric("Ciasto", String(format: "%.1f°C", inspection.doughC))
-                hudMetric("Otoczenie", String(format: "%.1f°C", inspection.ambientC))
+                hudMetric("Ciasto", PolishFormat.celsius(inspection.doughC))
+                hudMetric("Otoczenie", PolishFormat.celsius(inspection.ambientC))
             }
             Text(inspection.status.polishName.capitalized)
                 .font(.subheadline.weight(.semibold))
@@ -283,6 +286,7 @@ struct FermentationChartCard: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(showWhatIf ? "Zwiń scenariusz Co jeśli" : "Rozwiń scenariusz Co jeśli")
 
                 if showWhatIf {
                     sliderRow("Lodówka", value: $whatIf.fridgeC, range: 2...8, suffix: "°C")
@@ -338,7 +342,7 @@ struct FermentationChartCard: View {
             HStack {
                 Text(title).foregroundStyle(theme.secondary)
                 Spacer()
-                Text(String(format: suffix.contains("h") ? "%+.1f%@" : "%.0f%@", value.wrappedValue, suffix))
+                Text(suffix.contains("h") ? PolishFormat.signed(value.wrappedValue, digits: 1) + suffix : PolishFormat.decimal(value.wrappedValue, digits: 0) + suffix)
                     .monospacedDigit()
                     .foregroundStyle(theme.text)
             }
@@ -357,13 +361,13 @@ struct FermentationChartCard: View {
             return "Szczyt zostaje w tym samym oknie."
         }
         if peak > 0 {
-            return "Szczyt przesuwa się później o \(String(format: "%.1f", peak)) h."
+            return "Szczyt przesuwa się później o \(PolishFormat.decimal(peak, digits: 1)) h."
         }
-        return "Szczyt przesuwa się wcześniej o \(String(format: "%.1f", abs(peak))) h."
+        return "Szczyt przesuwa się wcześniej o \(PolishFormat.decimal(abs(peak), digits: 1)) h."
     }
 
     private func askPrompt(_ inspection: FermentationInspection) -> String {
-        "Oceń ten moment krzywej: \(TimeFormat.full.string(from: inspection.date)), dojrzałość \(Int((inspection.progress * 100).rounded()))%, faza \(inspection.phase), ciasto \(String(format: "%.1f", inspection.doughC))°C, otoczenie \(String(format: "%.1f", inspection.ambientC))°C, status \(inspection.status.polishName). Co mam zrobić teraz?"
+        "Oceń ten moment krzywej: \(TimeFormat.full.string(from: inspection.date)), dojrzałość \(Int((inspection.progress * 100).rounded()))%, faza \(inspection.phase), ciasto \(PolishFormat.celsius(inspection.doughC)), otoczenie \(PolishFormat.celsius(inspection.ambientC)), status \(inspection.status.polishName). Co mam zrobić teraz?"
     }
 
     private func refreshAnalysis(_ analysis: FermentationCurveAnalysis) async {

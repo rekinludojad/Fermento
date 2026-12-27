@@ -22,7 +22,7 @@ struct ArtisanCard<Content: View>: View {
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
                     .stroke(theme.cardStroke, lineWidth: 1)
             )
-            .shadow(color: Color.black.opacity(0.05), radius: 16, y: 8)
+            .shadow(color: Color.black.opacity(0.35), radius: 18, y: 10)
     }
 }
 

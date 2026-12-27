@@ -22,7 +22,9 @@ Bundle ID: `com.rekinludojad.pizzapp`
 - **Harmonogram kuchni** — wspólna oś czasu wszystkich aktywnych partii na dziś, jutro i pojutrze.
 - **Karta wypieku** — zdjęcie, oceny rantu, rozciągliwości, chrupkości i fermentacji oraz notatki w archiwum.
 - **Skróty Siri** — „Jaki jest następny krok w PizzApp” i „Oznacz krok ciasta w PizzApp”.
-- **Ciepły motyw kuchenny** — ciemny OLED jako domyślny wygląd oraz czytelny tryb jasny z kremem, kamieniem i terakotą.
+- **Ciemny motyw OLED** — stały wygląd pieca: obsydian, terakota i bursztyn. Aplikacja nie przełącza się na tryb jasny.
+- **Podgląd rantu i mapa ciepła pieca** — przekrój Canotto/STG/tondy/blachy oraz radiacja góry i kamienia liczą się na żywo z hydracji, W, czasu i temperatur.
+- **Wprowadzenie** — trzy karty przy pierwszym uruchomieniu, z pominięciem i ponownym odtworzeniem w Ustawieniach.
 - **Atlas 118 mąk** — zweryfikowana baza IT/PL/USA, własne mąki, przypięte Caputo Saccorosso i Pizzeria oraz dobór mieszanki pod docelowe W.
 - **Planer, magazyn, ratunek partii, porównanie i food cost** — produkcja zmianowa, lista wydań, korekta harmonogramu i koszt kulki.
 - **Karta receptury PNG** — ciemna karta do WhatsApp, iMessage, AirDrop i Zapisu w Zdjęciach.

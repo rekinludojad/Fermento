@@ -13,7 +13,7 @@ struct BatchRescueSheet: View {
         NavigationStack {
             Form {
                 Stepper("Kuchnia \(Int(kitchenTemp))°C", value: $kitchenTemp, in: 12...36, step: 1)
-                Stepper("Serwis \(serviceShift >= 0 ? "+" : "")\(String(format: "%.1f", serviceShift)) h", value: $serviceShift, in: -4...6, step: 0.5)
+                Stepper("Serwis \(PolishFormat.signed(serviceShift, digits: 1)) h", value: $serviceShift, in: -4...6, step: 0.5)
                 if let batch = store.batch(id: batchID) {
                     let advice = BatchRescue.advise(batch: batch, kitchenTempC: kitchenTemp, serviceShiftHours: serviceShift)
                     Text(advice.summary)

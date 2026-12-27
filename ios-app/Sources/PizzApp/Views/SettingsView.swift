@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct SettingsView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.pizzTheme) private var theme
+    @AppStorage("pizzapp.didFinishOnboarding") private var didFinishOnboarding = false
     @State private var exportURL: URL?
     @State private var showImporter = false
     @State private var message: String?
@@ -93,7 +94,7 @@ struct SettingsView: View {
                                     get: { store.showFoodCost },
                                     set: { store.setFoodCostVisible($0) }
                                 ))
-                                Stepper("Mąka \(String(format: "%.2f", store.flourPricePLN)) zł/kg", value: Binding(
+                                Stepper("Mąka \(PolishFormat.decimal(store.flourPricePLN, digits: 2)) zł/kg", value: Binding(
                                     get: { store.flourPricePLN },
                                     set: { store.setFlourPrice($0) }
                                 ), in: 1...30, step: 0.5)
@@ -134,6 +135,21 @@ struct SettingsView: View {
                         }
 
                         ArtisanCard {
+                            VStack(alignment: .leading, spacing: 10) {
+                                SectionLabel(text: "Wprowadzenie")
+                                Text("Trzy karty startowe pokazują Kreator, prowadzenie partii i atlas mąk.")
+                                    .font(.subheadline)
+                                    .foregroundStyle(theme.secondary)
+                                Button("Pokaż wprowadzenie ponownie") {
+                                    didFinishOnboarding = false
+                                    Haptics.tap()
+                                }
+                                .font(.headline)
+                                .foregroundStyle(theme.accent)
+                            }
+                        }
+
+                        ArtisanCard {
                             VStack(alignment: .leading, spacing: 8) {
                                 SectionLabel(text: "Doradca na żywo")
                                 Text("Doradca działa lokalnie. Gdy Apple Intelligence jest dostępne, odpowiada modelem na urządzeniu. W przeciwnym razie korzysta z reguł fermentacji i bazy wiedzy — bez sieci.")
@@ -153,7 +169,7 @@ struct SettingsView: View {
                                     get: { store.alarmsEnabled },
                                     set: { store.setAlarmsEnabled($0) }
                                 ))
-                                Text("Powiadomienia przypominają o każdym kroku. AlarmKit na iOS 26 budzi nawet przy wyciszonym iPhonie, jeśli wyrazisz zgodę.")
+                                Text("Powiadomienia przypominają o każdym kroku. AlarmKit na iOS 27 budzi nawet przy wyciszonym iPhonie, jeśli wyrazisz zgodę.")
                                     .font(.subheadline)
                                     .foregroundStyle(theme.secondary)
                             }

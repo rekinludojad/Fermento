@@ -197,7 +197,7 @@ struct TraySizingView: View {
                                 metric("Układ", "\(plan.columns)×\(plan.rows)")
                                 metric("Kuwety", "\(plan.traysNeeded)")
                             }
-                            Text("Kuweta 60×40 cm. Kula po wyrośnięciu około \(String(format: "%.1f", plan.proofedDiameterCm)) cm.")
+                            Text("Kuweta 60×40 cm. Kula po wyrośnięciu około \(PolishFormat.decimal(plan.proofedDiameterCm, digits: 1)) cm.")
                                 .font(.subheadline)
                                 .foregroundStyle(theme.secondary)
                         }

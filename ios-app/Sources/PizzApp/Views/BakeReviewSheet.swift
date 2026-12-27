@@ -73,6 +73,7 @@ struct BakeReviewSheet: View {
                             .font(.title3)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("\(title): \(score) z 5")
                 }
             }
         }

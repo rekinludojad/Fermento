@@ -327,7 +327,7 @@ enum GuideStepKind: String, Codable, CaseIterable, Hashable {
         case .addOil:
             return "Wlewaj oliwę cienkim strumieniem i wmasuj, aż całkowicie się wchłonie."
         case .fold:
-            return "Wykonaj serię składań albo slap-and-fold. Ciasto ma nabrać siły, nie ciepła."
+            return "Wykonaj serię składań na blacie. Ciasto ma nabrać siły, nie ciepła."
         case .bulkRest:
             return "Zostaw ciasto w masie. Pilnuj temperatury — to ona ustawia tempo fermentacji."
         case .fridgeIn:
@@ -914,6 +914,22 @@ struct OvenProfile: Codable, Hashable, Identifiable {
     ]
 }
 
+enum PolishFormat {
+    static let locale = Locale(identifier: "pl_PL")
+
+    static func decimal(_ value: Double, digits: Int) -> String {
+        String(format: "%.\(digits)f", locale: locale, value)
+    }
+
+    static func signed(_ value: Double, digits: Int) -> String {
+        String(format: "%+.\(digits)f", locale: locale, value)
+    }
+
+    static func celsius(_ value: Double, digits: Int = 1) -> String {
+        decimal(value, digits: digits) + "°C"
+    }
+}
+
 enum TimeFormat {
     static let clock: DateFormatter = {
         let formatter = DateFormatter()
@@ -939,12 +955,12 @@ enum TimeFormat {
     static func countdown(to date: Date, now: Date = Date()) -> String {
         let interval = date.timeIntervalSince(now)
         if abs(interval) < 60 {
-            return "teraz"
+            return "Teraz"
         }
         if interval < 0 {
-            return "spóźnione o \(duration(abs(interval)))"
+            return "Spóźnione o \(duration(abs(interval)))"
         }
-        return duration(interval)
+        return "Za \(duration(interval))"
     }
 
     static func duration(_ interval: TimeInterval) -> String {
@@ -967,15 +983,15 @@ enum TimeFormat {
             return String(format: "%.0f g", value.rounded())
         }
         if value >= 10 {
-            return String(format: "%.1f g", value)
+            return PolishFormat.decimal(value, digits: 1) + " g"
         }
-        return String(format: "%.2f g", value)
+        return PolishFormat.decimal(value, digits: 2) + " g"
     }
 
     static func percent(_ value: Double) -> String {
         if value == value.rounded() {
             return String(format: "%.0f%%", value)
         }
-        return String(format: "%.1f%%", value)
+        return PolishFormat.decimal(value, digits: 1) + "%"
     }
 }

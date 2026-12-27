@@ -80,10 +80,10 @@ struct AdvisorBatchContext: Codable, Equatable, Hashable {
             for log in logs {
                 var row = "- \(log.stage) od \(TimeFormat.dayClock.string(from: log.startedAt))"
                 if let dough = log.doughTemperatureC {
-                    row += String(format: ", ciasto %.1f°C", dough)
+                    row += ", ciasto \(PolishFormat.celsius(dough))"
                 }
                 if let ambient = log.ambientTemperatureC {
-                    row += String(format: ", otoczenie %.1f°C", ambient)
+                    row += ", otoczenie \(PolishFormat.celsius(ambient))"
                 }
                 if !log.notes.isEmpty {
                     row += ", \(log.notes)"

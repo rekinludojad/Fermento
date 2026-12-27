@@ -481,14 +481,14 @@ enum DoughAdaptation {
     }
 
     private static func fmt(_ value: Double) -> String {
-        String(format: "%.1f", value)
+        PolishFormat.decimal(value, digits: 1)
     }
 }
 
 enum BakerPrecision {
     static func grams(_ value: Double, fine: Bool) -> String {
         if fine {
-            return String(format: "%.1f g", value)
+            return PolishFormat.decimal(value, digits: 1) + " g"
         }
         return String(format: "%.0f g", value.rounded())
     }

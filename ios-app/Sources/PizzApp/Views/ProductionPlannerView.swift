@@ -92,7 +92,7 @@ struct PullListView: View {
                                 .foregroundStyle(theme.accent)
                             Text(item.name).foregroundStyle(theme.text)
                             Spacer()
-                            Text(item.grams >= 1000 ? String(format: "%.2f kg", item.grams / 1000) : TimeFormat.grams(item.grams))
+                            Text(item.grams >= 1000 ? PolishFormat.decimal(item.grams / 1000, digits: 2) + " kg" : TimeFormat.grams(item.grams))
                                 .monospacedDigit()
                                 .foregroundStyle(theme.secondary)
                         }

@@ -8,11 +8,12 @@ struct DashboardView: View {
     @State private var showStart = false
     @State private var showHandsFree = false
     @State private var pane = 0
+    @State private var path: [UUID] = []
 
     private let ticker = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ZStack {
                 ScreenBackground()
                 VStack(spacing: 0) {
@@ -182,7 +183,18 @@ struct DashboardView: View {
                 }
             }
             .onReceive(ticker) { now = $0 }
+            .onAppear { openStartedBatchIfNeeded() }
+            .onChange(of: store.openedBatchID) { _, _ in
+                openStartedBatchIfNeeded()
+            }
         }
+    }
+
+    private func openStartedBatchIfNeeded() {
+        guard let id = store.openedBatchID else { return }
+        pane = 0
+        path = [id]
+        store.openedBatchID = nil
     }
 
     private var header: some View {

@@ -67,7 +67,7 @@ struct BatchDetailView: View {
                         DoughRiseView(progress: FermentationModel.forecast(batch: batch, now: now).currentProgress)
                             .frame(maxWidth: .infinity)
                         if store.showFoodCost {
-                            Text("Koszt partii \(String(format: "%.2f zł", FoodCostMath.batchCost(recipe: batch.recipe, flourPrice: store.flourPricePLN))) · kulka \(String(format: "%.2f zł", FoodCostMath.ballCost(recipe: batch.recipe, flourPrice: store.flourPricePLN)))")
+                            Text("Koszt partii \(PolishFormat.decimal(FoodCostMath.batchCost(recipe: batch.recipe, flourPrice: store.flourPricePLN), digits: 2)) zł · kulka \(PolishFormat.decimal(FoodCostMath.ballCost(recipe: batch.recipe, flourPrice: store.flourPricePLN), digits: 2)) zł")
                                 .font(.caption)
                                 .foregroundStyle(theme.secondary)
                         }
@@ -266,10 +266,10 @@ struct BatchDetailView: View {
                 }
                 HStack(spacing: 12) {
                     if let dough = entry.doughTemperatureC {
-                        MetricChip(label: "Ciasto", value: String(format: "%.1f°C", dough))
+                        MetricChip(label: "Ciasto", value: PolishFormat.celsius(dough))
                     }
                     if let ambient = entry.ambientTemperatureC {
-                        MetricChip(label: "Otoczenie", value: String(format: "%.1f°C", ambient))
+                        MetricChip(label: "Otoczenie", value: PolishFormat.celsius(ambient))
                     }
                 }
                 if !entry.notes.isEmpty {
