@@ -67,6 +67,15 @@ struct SettingsView: View {
 
                         ArtisanCard {
                             VStack(alignment: .leading, spacing: 8) {
+                                SectionLabel(text: "Doradca na żywo")
+                                Text("Doradca działa lokalnie. Gdy Apple Intelligence jest dostępne, odpowiada modelem na urządzeniu. W przeciwnym razie korzysta z reguł fermentacji i bazy wiedzy — bez sieci.")
+                                    .font(.subheadline)
+                                    .foregroundStyle(theme.secondary)
+                            }
+                        }
+
+                        ArtisanCard {
+                            VStack(alignment: .leading, spacing: 8) {
                                 SectionLabel(text: "Alarmy")
                                 Text("PizzApp planuje powiadomienia lokalne dla każdego kroku. Na iOS 26 dodatkowo korzysta z AlarmKit, jeśli wyrazisz zgodę.")
                                     .font(.subheadline)

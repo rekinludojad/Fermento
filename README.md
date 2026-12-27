@@ -15,6 +15,7 @@ Bundle ID: `com.rekinludojad.pizzapp`
 - **Model fermentacji** — dziennik etapów, krzywa z pomiarów i prognozy oraz szacowane okno gotowości.
 - **Alarmy, Live Activity, widżet** — przypomnienia etapów, Dynamic Island / Lock Screen i widżet pulpitu.
 - **Kopia JSON** — eksport i przywracanie bez konta i bez serwera.
+- **Doradca na żywo** — pytania o aktywną partię. Na iPhonie z Apple Intelligence korzysta z lokalnego FoundationModels i zawsze odpowiada po polsku. Gdy model jest niedostępny, działa regułowy doradca offline na podstawie harmonogramu, dziennika i modelu fermentacji.
 
 ## Pobranie IPA z GitHub Actions
 

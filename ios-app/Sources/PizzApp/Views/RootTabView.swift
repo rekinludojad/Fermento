@@ -11,6 +11,8 @@ struct RootTabView: View {
                 .tabItem { Label("Moje ciasta", systemImage: "books.vertical.fill") }
             AtlasHubView()
                 .tabItem { Label("Atlas", systemImage: "leaf.fill") }
+            AdvisorView()
+                .tabItem { Label("Doradca", systemImage: "bubble.left.and.text.bubble.right.fill") }
             SettingsView()
                 .tabItem { Label("Więcej", systemImage: "slider.horizontal.3") }
         }

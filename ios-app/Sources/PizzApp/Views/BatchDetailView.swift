@@ -25,6 +25,27 @@ struct BatchDetailView: View {
                             }
                         }
 
+                        NavigationLink {
+                            AdvisorView(initialBatchID: batch.id, embedsNavigation: false)
+                        } label: {
+                            ArtisanCard {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text("Zapytaj doradcę")
+                                            .font(.headline)
+                                            .foregroundStyle(theme.text)
+                                        Text("Kontekst tej partii zostanie dołączony automatycznie.")
+                                            .font(.subheadline)
+                                            .foregroundStyle(theme.secondary)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .foregroundStyle(theme.secondary)
+                                }
+                            }
+                        }
+                        .buttonStyle(.plain)
+
                         keyTimes(batch)
                         ingredients(batch)
                         FermentationChartCard(batch: batch)

@@ -30,6 +30,30 @@ struct DashboardView: View {
                             }
                         }
 
+                        NavigationLink {
+                            AdvisorView(initialBatchID: store.urgentBatch?.id, embedsNavigation: false)
+                        } label: {
+                            ArtisanCard {
+                                HStack(spacing: 14) {
+                                    Image(systemName: "bubble.left.and.text.bubble.right.fill")
+                                        .font(.title2)
+                                        .foregroundStyle(theme.accent)
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text("Doradca na żywo")
+                                            .font(.headline)
+                                            .foregroundStyle(theme.text)
+                                        Text("Pytaj o aktywną partię: lodówka, kulkowanie, temperatury.")
+                                            .font(.subheadline)
+                                            .foregroundStyle(theme.secondary)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .foregroundStyle(theme.secondary)
+                                }
+                            }
+                        }
+                        .buttonStyle(.plain)
+
                         HStack {
                             SectionLabel(text: "Aktywne partie")
                             Spacer()
