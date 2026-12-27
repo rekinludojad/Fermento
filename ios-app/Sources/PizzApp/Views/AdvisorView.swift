@@ -16,6 +16,8 @@ struct AdvisorView: View {
     @State private var isResponding = false
     var initialBatchID: UUID? = nil
     var embedsNavigation: Bool = true
+    var initialQuestion: String? = nil
+    @State private var didSendInitialQuestion = false
 
     private let chips = [
         "Ciasto za szybko rośnie",
@@ -68,6 +70,10 @@ struct AdvisorView: View {
             advisor.refreshAvailability()
             if selectedBatchID == nil {
                 selectedBatchID = initialBatchID ?? store.urgentBatch?.id
+            }
+            if let initialQuestion, !didSendInitialQuestion {
+                didSendInitialQuestion = true
+                Task { await send(initialQuestion) }
             }
         }
         .onChange(of: store.activeBatches.map(\.id)) { _, ids in

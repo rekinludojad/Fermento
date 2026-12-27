@@ -17,6 +17,9 @@ enum FallbackDoughAdvisor {
             return generalAnswer(for: q)
         }
 
+        if matches(q, ["krzyw", "wykres", "moment", "dojrzal", "przeferment", "niedoferment", "okno ideal"]) {
+            return curveAnswer(context, question: question)
+        }
         if matches(q, ["lodowk", "fridge", "chlod"]) {
             return fridgeAnswer(context)
         }
@@ -115,6 +118,18 @@ enum FallbackDoughAdvisor {
             return "Kule \(context.doughName) wyjmij i ogrzej: \(TimeFormat.dayClock.string(from: temperAt)). Prosto z lodówki są twarde i słabo się rozciągają. Okno gotowości modelu: \(TimeFormat.dayClock.string(from: context.readyWindowStart)) – \(TimeFormat.clock.string(from: context.readyWindowEnd)). To szacunek — sprawdź objętość i sprężystość."
         }
         return "Ogrzej kule w temperaturze pokojowej, aż będą miękkie i podatne. Nie formuj ich prosto z zimna."
+    }
+
+    private static func curveAnswer(_ context: AdvisorBatchContext, question: String) -> String {
+        let progress = Int((context.progress * 100).rounded())
+        let window = "\(TimeFormat.dayClock.string(from: context.readyWindowStart)) – \(TimeFormat.clock.string(from: context.readyWindowEnd))"
+        if context.progress < 0.90 {
+            return "Krzywa \(context.doughName) jest jeszcze przed oknem: postęp \(progress)%. Szczyt modelu: \(TimeFormat.dayClock.string(from: context.peakDate)). Nie przyspieszaj wypieku. Jeśli kuchnia jest chłodna, daj kulom więcej czasu w cieple. Pytanie: \(question)"
+        }
+        if context.progress > 1.12 {
+            return "Krzywa \(context.doughName) weszła w ryzyko przefermentowania: postęp \(progress)%. Jeśli kule są już bardzo luźne, piecz wcześniej i nie dokładaj ciepła. Okno było \(window)."
+        }
+        return "Krzywa \(context.doughName) jest w oknie idealnym: postęp \(progress)%, okno \(window). Oceń kule w rękach i piecz, gdy rant jest napowietrzony, a spód kuli sprężysty. \(question)"
     }
 
     private static func statusAnswer(_ context: AdvisorBatchContext, question: String) -> String {

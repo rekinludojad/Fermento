@@ -59,6 +59,18 @@ final class LiveDoughAdvisor: ObservableObject {
         return .fallback
     }
 
+    func analyzeCurve(analysis: FermentationCurveAnalysis, context: AdvisorBatchContext?) async -> AdvisorReply {
+        let question = """
+        Przeanalizuj krzywą fermentacji na podstawie dokładnych liczb modelu. Nie wymyślaj innych godzin ani procentów.
+        \(analysis.summary)
+        Postęp w planowanym wypieku: \(Int((analysis.progressAtBake * 100).rounded()))%.
+        Wytrzymałość mąki: około \(Int(analysis.flourEnduranceHours.rounded())) h.
+        Rekomendacja modelu: \(analysis.recommendation)
+        Daj 2–3 konkretne zdania po polsku: czy ciasto jest na torze, niedofermentowane czy zagrożone przefermentowaniem, i co zmienić w czasie albo temperaturze.
+        """
+        return await answer(question: question, context: context)
+    }
+
     func answer(question: String, context: AdvisorBatchContext?) async -> AdvisorReply {
         var last = ""
         do {

@@ -30,10 +30,76 @@ struct FermentationForecast: Hashable {
     var note: String
 }
 
+struct FermentationWhatIf: Equatable, Hashable {
+    var fridgeC: Double
+    var kitchenC: Double
+    var bakeShiftHours: Double
+
+    static let baseline = FermentationWhatIf(fridgeC: 4, kitchenC: 22, bakeShiftHours: 0)
+
+    var isActive: Bool {
+        abs(fridgeC - 4) > 0.05 || abs(kitchenC - 22) > 0.05 || abs(bakeShiftHours) > 0.05
+    }
+}
+
+enum FermentationStatus: String, Equatable, Hashable {
+    case under
+    case ideal
+    case over
+
+    var polishName: String {
+        switch self {
+        case .under: return "niedofermentowane"
+        case .ideal: return "okno idealne"
+        case .over: return "ryzyko przefermentowania"
+        }
+    }
+}
+
+struct FermentationInspection: Equatable, Hashable {
+    var date: Date
+    var progress: Double
+    var phase: String
+    var doughC: Double
+    var ambientC: Double
+    var status: FermentationStatus
+}
+
+struct FermentationMilestone: Identifiable, Hashable {
+    var id: String
+    var title: String
+    var date: Date
+    var progress: Double
+}
+
+struct FermentationCurveAnalysis: Equatable, Hashable {
+    var status: FermentationStatus
+    var peakDate: Date
+    var bakeDate: Date
+    var peakVsBakeHours: Double
+    var progressAtBake: Double
+    var flourEnduranceHours: Double
+    var flourWarning: String?
+    var recommendation: String
+    var summary: String
+}
+
+struct WhatIfComparison: Equatable, Hashable {
+    var baseline: FermentationForecast
+    var scenario: FermentationForecast
+    var peakDeltaHours: Double
+    var windowStartDeltaHours: Double
+    var windowEndDeltaHours: Double
+}
+
 enum FermentationModel {
     static let estimateNote = "Prognoza jest szacunkiem na podstawie temperatury, dawki zaczynu, hydracji, soli i siły mąki. Nie zastępuje oceny ciasta w rękach."
 
     static func forecast(batch: DoughBatch, now: Date = Date()) -> FermentationForecast {
+        forecast(batch: batch, scenario: nil, now: now)
+    }
+
+    static func forecast(batch: DoughBatch, scenario: FermentationWhatIf?, now: Date = Date()) -> FermentationForecast {
         let recipe = batch.recipe
         let target = readinessTarget(for: recipe)
         var points: [FermentationPoint] = []
@@ -52,25 +118,27 @@ enum FermentationModel {
         }
 
         if recorded.isEmpty {
-            points.append(FermentationPoint(date: batch.startedAt, progress: 0, temperatureC: 22, kind: .forecast))
+            points.append(FermentationPoint(date: batch.startedAt, progress: 0, temperatureC: scenario?.kitchenC ?? 22, kind: .forecast))
             cursor = batch.startedAt
         }
 
         let currentProgress = min(max(progress, 0), 1.4)
         var forecastProgress = progress
         var forecastCursor = max(cursor, now)
-        let horizon = batch.readyDate.addingTimeInterval(8 * 3600)
+        let bakeShift = (scenario?.bakeShiftHours ?? 0) * 3600
+        let horizon = batch.readyDate.addingTimeInterval(8 * 3600 + bakeShift)
         let step: TimeInterval = 30 * 60
 
         while forecastCursor < horizon && forecastProgress < 1.25 {
-            let temp = plannedTemperature(batch: batch, at: forecastCursor)
+            let temp = plannedTemperature(batch: batch, at: forecastCursor, scenario: scenario)
             let rate = hourlyRate(recipe: recipe, temperatureC: temp)
             forecastProgress += (step / 3600) * rate / target
             forecastCursor = forecastCursor.addingTimeInterval(step)
             points.append(FermentationPoint(date: forecastCursor, progress: forecastProgress, temperatureC: temp, kind: .forecast))
         }
 
-        let peak = date(when: 1.0, points: points) ?? batch.readyDate
+        let bakeDate = batch.readyDate.addingTimeInterval(bakeShift)
+        let peak = date(when: 1.0, points: points) ?? bakeDate
         let windowStart = date(when: 0.90, points: points) ?? peak.addingTimeInterval(-2 * 3600)
         let windowEnd = date(when: 1.12, points: points) ?? peak.addingTimeInterval(3 * 3600)
 
@@ -82,6 +150,118 @@ enum FermentationModel {
             readyWindowEnd: windowEnd,
             note: estimateNote
         )
+    }
+
+    static func compare(batch: DoughBatch, scenario: FermentationWhatIf, now: Date = Date()) -> WhatIfComparison {
+        let baseline = forecast(batch: batch, now: now)
+        let changed = forecast(batch: batch, scenario: scenario, now: now)
+        return WhatIfComparison(
+            baseline: baseline,
+            scenario: changed,
+            peakDeltaHours: changed.peakDate.timeIntervalSince(baseline.peakDate) / 3600,
+            windowStartDeltaHours: changed.readyWindowStart.timeIntervalSince(baseline.readyWindowStart) / 3600,
+            windowEndDeltaHours: changed.readyWindowEnd.timeIntervalSince(baseline.readyWindowEnd) / 3600
+        )
+    }
+
+    static func inspect(batch: DoughBatch, forecast: FermentationForecast, at date: Date) -> FermentationInspection {
+        let sample = sample(forecast: forecast, at: date)
+        let dough = sample?.temperatureC ?? plannedTemperature(batch: batch, at: date, scenario: nil)
+        let ambient = ambientTemperature(batch: batch, at: date, doughC: dough)
+        return FermentationInspection(
+            date: date,
+            progress: sample?.progress ?? forecast.currentProgress,
+            phase: phaseName(batch: batch, at: date),
+            doughC: dough,
+            ambientC: ambient,
+            status: status(for: sample?.progress ?? forecast.currentProgress)
+        )
+    }
+
+    static func milestones(batch: DoughBatch, forecast: FermentationForecast) -> [FermentationMilestone] {
+        let items: [(String, String, Date?)] = [
+            ("mix", "Wyrabianie", batch.startedAt),
+            ("fridge", "Lodówka", GuidedSchedule.fridgeStep(in: batch.steps)?.scheduledAt),
+            ("ball", "Kulkowanie", GuidedSchedule.ballingStep(in: batch.steps)?.scheduledAt),
+            ("temper", "Wyjęcie", GuidedSchedule.temperStep(in: batch.steps)?.scheduledAt),
+            ("bake", "Wypiek", batch.steps.last?.scheduledAt)
+        ]
+        return items.compactMap { id, title, date in
+            guard let date else { return nil }
+            let progress = sample(forecast: forecast, at: date)?.progress ?? 0
+            return FermentationMilestone(id: id, title: title, date: date, progress: progress)
+        }
+    }
+
+    static func analyze(batch: DoughBatch, forecast: FermentationForecast, scenario: FermentationWhatIf? = nil) -> FermentationCurveAnalysis {
+        let bakeShift = (scenario?.bakeShiftHours ?? 0) * 3600
+        let bakeDate = batch.readyDate.addingTimeInterval(bakeShift)
+        let progressAtBake = sample(forecast: forecast, at: bakeDate)?.progress ?? forecast.currentProgress
+        let peakVsBake = forecast.peakDate.timeIntervalSince(bakeDate) / 3600
+        let status = status(for: progressAtBake)
+        let endurance = flourEnduranceHours(w: batch.recipe.flourW)
+        let hours = batch.recipe.targetFermentationHours
+        var flourWarning: String?
+        if hours > endurance + 4 {
+            flourWarning = "Mąka W \(Int(batch.recipe.flourW.rounded())) utrzyma gluten około \(Int(endurance.rounded())) h. Przy \(Int(hours.rounded())) h jest ryzyko osłabienia siatki."
+        }
+        let recommendation: String
+        switch status {
+        case .under:
+            let delay = max(-peakVsBake, 0.5)
+            recommendation = "W planowanym wypieku ciasto będzie jeszcze niedofermentowane (\(Int((progressAtBake * 100).rounded()))%). Przesuń wypiek o około \(String(format: "%.1f", delay)) h albo podnieś lodówkę o 1°C."
+        case .ideal:
+            recommendation = "Szczyt krzywej pokrywa się z planowanym wypiekiem. Zostaw lodówkę i wyjęcie bez zmian, potem oceń kule w rękach."
+        case .over:
+            recommendation = "W planowanym wypieku ciasto będzie już za oknem (\(Int((progressAtBake * 100).rounded()))%). Przyspiesz wypiek albo zejdź z lodówką o 1°C."
+        }
+        var summary = "Szczyt \(TimeFormat.dayClock.string(from: forecast.peakDate)), wypiek \(TimeFormat.dayClock.string(from: bakeDate)), różnica \(String(format: "%+.1f", peakVsBake)) h. Status: \(status.polishName)."
+        if let flourWarning {
+            summary += " \(flourWarning)"
+        }
+        return FermentationCurveAnalysis(
+            status: status,
+            peakDate: forecast.peakDate,
+            bakeDate: bakeDate,
+            peakVsBakeHours: peakVsBake,
+            progressAtBake: progressAtBake,
+            flourEnduranceHours: endurance,
+            flourWarning: flourWarning,
+            recommendation: recommendation,
+            summary: summary
+        )
+    }
+
+    static func status(for progress: Double) -> FermentationStatus {
+        if progress < 0.90 { return .under }
+        if progress <= 1.12 { return .ideal }
+        return .over
+    }
+
+    static func flourEnduranceHours(w: Double) -> Double {
+        max(24, (w - 140) * 0.40)
+    }
+
+    static func sample(forecast: FermentationForecast, at date: Date) -> FermentationPoint? {
+        let sorted = forecast.points.sorted { $0.date < $1.date }
+        guard let first = sorted.first else { return nil }
+        if date <= first.date { return first }
+        if let last = sorted.last, date >= last.date { return last }
+        for index in 1..<sorted.count {
+            let a = sorted[index - 1]
+            let b = sorted[index]
+            if date >= a.date && date <= b.date {
+                let span = b.date.timeIntervalSince(a.date)
+                let t = span == 0 ? 0 : date.timeIntervalSince(a.date) / span
+                return FermentationPoint(
+                    date: date,
+                    progress: a.progress + (b.progress - a.progress) * t,
+                    temperatureC: a.temperatureC + (b.temperatureC - a.temperatureC) * t,
+                    kind: b.kind
+                )
+            }
+        }
+        return sorted.last
     }
 
     static func hourlyRate(recipe: DoughRecipe, temperatureC: Double) -> Double {
@@ -147,23 +327,41 @@ enum FermentationModel {
         }
     }
 
-    private static func plannedTemperature(batch: DoughBatch, at date: Date) -> Double {
-        if let current = batch.currentStep {
+    private static func plannedTemperature(batch: DoughBatch, at date: Date, scenario: FermentationWhatIf?) -> Double {
+        let fridgeC = scenario?.fridgeC ?? 4
+        let kitchenC = scenario?.kitchenC ?? 22
+        let temperC = scenario == nil ? 20 : min(max((scenario?.kitchenC ?? 22) - 2, 16), 24)
+        let shift = (scenario?.bakeShiftHours ?? 0) * 3600
+        if let current = batch.currentStep, scenario == nil {
             switch current.kind {
             case .fridgeIn:
-                if date >= current.scheduledAt { return 4 }
+                if date >= current.scheduledAt { return fridgeC }
             case .temper, .bake:
-                if date >= current.scheduledAt { return 20 }
+                if date >= current.scheduledAt { return temperC }
             default:
                 break
             }
         }
         if let fridge = GuidedSchedule.fridgeStep(in: batch.steps),
            let temper = GuidedSchedule.temperStep(in: batch.steps) {
-            if date >= temper.scheduledAt { return 20 }
-            if date >= fridge.scheduledAt { return 4 }
+            if date >= temper.scheduledAt.addingTimeInterval(shift) { return temperC }
+            if date >= fridge.scheduledAt { return fridgeC }
         }
-        return 22
+        return kitchenC
+    }
+
+    private static func ambientTemperature(batch: DoughBatch, at date: Date, doughC: Double) -> Double {
+        if let entry = batch.log.last(where: { $0.startedAt <= date && ($0.endedAt ?? date) >= date }) {
+            return entry.ambientTemperatureC ?? doughC
+        }
+        return doughC
+    }
+
+    private static func phaseName(batch: DoughBatch, at date: Date) -> String {
+        if let step = batch.steps.last(where: { $0.scheduledAt <= date }) {
+            return step.title
+        }
+        return "Wyrabianie"
     }
 
     private static func date(when threshold: Double, points: [FermentationPoint]) -> Date? {
