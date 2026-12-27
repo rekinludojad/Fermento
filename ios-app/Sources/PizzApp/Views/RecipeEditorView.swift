@@ -16,6 +16,8 @@ struct RecipeEditorView: View {
     @State private var ddtColdWater: Double = 8
     @State private var applyingAuto = false
 
+    private let quickFlourIDs = ["caputo-saccorosso", "caputo-pizzeria", "caputo-nuvola", "caputo-manitoba"]
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -23,10 +25,13 @@ struct RecipeEditorView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         identityCard
+                        crustGoalCard
+                        ovenCard
+                        recommendationCard
                         scaleCard
+                        flourCard
                         adaptationCard
                         prefermentCard
-                        flourCard
                         ddtCard
                         liveMathCard
                         scheduleCard
@@ -74,7 +79,11 @@ struct RecipeEditorView: View {
             leavening: recipe.leaveningKind,
             method: recipe.prefermentStyle,
             mixer: ddtMixer,
-            coldWaterC: ddtColdWater
+            coldWaterC: ddtColdWater,
+            ovenKind: recipe.ovenKind,
+            ovenTopC: recipe.ovenTopC,
+            ovenBottomC: recipe.ovenBottomC,
+            crustGoal: recipe.crustGoal
         )
     }
 
@@ -82,20 +91,11 @@ struct RecipeEditorView: View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 10) {
-                    PizzAppIcon(kind: recipe.style.pizzIcon, size: 26, tint: theme.accent)
+                    PizzAppIcon(kind: recipe.crustGoal.pizzIcon, size: 26, tint: theme.accent)
                     SectionLabel(text: "Kalkulator ciasta")
                 }
                 TextField("Nazwa", text: $recipe.name)
                     .foregroundStyle(theme.text)
-                Picker("Styl", selection: $recipe.style) {
-                    ForEach(PizzaStyle.allCases) { style in
-                        Text(style.polishName).tag(style)
-                    }
-                }
-                .onChange(of: recipe.style) { _, _ in
-                    Haptics.tap()
-                    refreshAuto()
-                }
                 TextField("Notatki", text: $recipe.notes, axis: .vertical)
                 Toggle("Ulubione", isOn: $recipe.isFavorite)
                 Button("Resetuj wszystko do Auto") {
@@ -109,12 +109,132 @@ struct RecipeEditorView: View {
         }
     }
 
+    private var crustGoalCard: some View {
+        ArtisanCard {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) {
+                    PizzAppIcon(kind: .cornicione, size: 18, tint: theme.accent)
+                    SectionLabel(text: "Cel wypieku / rant")
+                }
+                ForEach(CrustGoal.allCases) { goal in
+                    Button {
+                        recipe.crustGoal = goal
+                        recipe.style = goal.pizzaStyle
+                        refreshAuto()
+                        Haptics.tap()
+                    } label: {
+                        HStack(spacing: 12) {
+                            PizzAppIcon(kind: goal.pizzIcon, size: 22, tint: recipe.crustGoal == goal ? theme.accent : theme.secondary)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(goal.polishName)
+                                    .font(.headline)
+                                    .foregroundStyle(theme.text)
+                                Text(goal.polishDetail)
+                                    .font(.caption)
+                                    .foregroundStyle(theme.secondary)
+                            }
+                            Spacer()
+                            if recipe.crustGoal == goal {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundStyle(theme.accent)
+                            }
+                        }
+                        .padding(12)
+                        .background(
+                            (recipe.crustGoal == goal ? theme.accent.opacity(0.12) : theme.background),
+                            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private var ovenCard: some View {
+        ArtisanCard {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) {
+                    PizzAppIcon(kind: .oven, size: 18, tint: theme.accent)
+                    SectionLabel(text: "Profil pieca")
+                }
+                Picker("Piec", selection: $recipe.ovenKind) {
+                    ForEach(OvenKind.allCases) { kind in
+                        Text(kind.polishName).tag(kind)
+                    }
+                }
+                .onChange(of: recipe.ovenKind) { _, kind in
+                    recipe.ovenTopC = kind.defaultTopC
+                    recipe.ovenBottomC = kind.defaultBottomC
+                    refreshAuto()
+                    Haptics.tap()
+                }
+                Text("\(Int(recipe.ovenTopC.rounded()))°C góra / \(Int(recipe.ovenBottomC.rounded()))°C dół")
+                    .font(.title3.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(theme.text)
+                Stepper("Temperatura góry: \(Int(recipe.ovenTopC.rounded()))°C", value: $recipe.ovenTopC, in: 180...500, step: 5)
+                    .onChange(of: recipe.ovenTopC) { _, _ in refreshAuto() }
+                Stepper("Temperatura dołu: \(Int(recipe.ovenBottomC.rounded()))°C", value: $recipe.ovenBottomC, in: 160...500, step: 5)
+                    .onChange(of: recipe.ovenBottomC) { _, _ in refreshAuto() }
+                if recipe.ovenKind == .electric {
+                    Button("Preset 450°C góra / 350°C dół") {
+                        recipe.ovenTopC = 450
+                        recipe.ovenBottomC = 350
+                        refreshAuto()
+                        Haptics.tap()
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(theme.accent)
+                }
+                Text(recommendation.bakeAdvice)
+                    .font(.caption)
+                    .foregroundStyle(theme.secondary)
+            }
+        }
+    }
+
+    private var recommendationCard: some View {
+        ArtisanCard {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionLabel(text: "Rekomendowane ciasto")
+                Text(liveSummary)
+                    .font(.body)
+                    .foregroundStyle(theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(recommendation.handlingCue)
+                    .font(.subheadline)
+                    .foregroundStyle(theme.secondary)
+                if locks.manual.isEmpty == false {
+                    Text("Pola oznaczone Ręcznie zostają bez zmian.")
+                        .font(.caption)
+                        .foregroundStyle(theme.ember)
+                }
+            }
+        }
+    }
+
+    private var liveSummary: String {
+        var text = recommendation.summary
+        if locks.isManual(.hydration) {
+            text += " Hydracja zostaje ręczna na \(TimeFormat.percent(recipe.hydrationPercent))."
+        }
+        if locks.isManual(.oil) || locks.isManual(.sugar) {
+            text += " Oliwa albo cukier są ustawione ręcznie."
+        }
+        return text
+    }
+
     private var scaleCard: some View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 10) {
                 SectionLabel(text: "Skala")
                 Stepper("Kule: \(recipe.ballCount)", value: $recipe.ballCount, in: 1...40)
-                Stepper("Waga kuli: \(Int(recipe.ballWeightGrams)) g", value: $recipe.ballWeightGrams, in: 80...1200, step: 10)
+                fieldHeader("Waga kuli", field: .ballWeight)
+                Stepper("Waga kuli: \(Int(recipe.ballWeightGrams)) g", value: $recipe.ballWeightGrams, in: 80...1200, step: 5)
+                    .onChange(of: recipe.ballWeightGrams) { _, _ in
+                        guard !applyingAuto else { return }
+                        locks.lock(.ballWeight)
+                    }
             }
         }
     }
@@ -198,7 +318,7 @@ struct RecipeEditorView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
                     PizzAppIcon(kind: .levainJar, size: 18, tint: theme.accent)
-                    SectionLabel(text: "Metoda")
+                    fieldHeader("Metoda", field: .method)
                 }
                 Picker("Metoda", selection: $recipe.prefermentStyle) {
                     ForEach(PrefermentStyle.allCases) { style in
@@ -207,6 +327,8 @@ struct RecipeEditorView: View {
                 }
                 .disabled(recipe.leaveningKind.isPreferment)
                 .onChange(of: recipe.prefermentStyle) { _, style in
+                    guard !applyingAuto else { return }
+                    locks.lock(.method)
                     recipe.prefermentFlourPercent = style.defaultFlourPercent
                     recipe.prefermentHours = style.defaultMaturationHours
                     refreshAuto()
@@ -224,20 +346,48 @@ struct RecipeEditorView: View {
 
     private var flourCard: some View {
         ArtisanCard {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) {
                     PizzAppIcon(kind: .flour, size: 18, tint: theme.accent)
                     SectionLabel(text: "Mieszanka mąk")
                 }
-                Text("Efektywne W \(Int(recommendation.effectiveW.rounded()))")
-                    .font(.headline)
-                    .foregroundStyle(theme.text)
+                HStack {
+                    MetricChip(label: "W mieszanki", value: "\(Int(recommendation.effectiveW.rounded()))")
+                    MetricChip(label: "Białko", value: proteinLabel)
+                    MetricChip(label: "Mąki", value: "\(recipe.flourBlend.count)/4")
+                }
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(quickFlourIDs, id: \.self) { id in
+                            if let flour = FlourAtlas.flour(id: id, extras: customFlours.flours) {
+                                Button(flour.name) {
+                                    addFlour(flour)
+                                }
+                                .buttonStyle(.bordered)
+                                .disabled(recipe.flourBlend.contains(where: { $0.flourID == flour.id }) || recipe.flourBlend.count >= 4)
+                            }
+                        }
+                    }
+                }
                 ForEach(recipe.flourBlend) { item in
-                    VStack(alignment: .leading) {
+                    VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             Text(item.name).foregroundStyle(theme.text)
                             Spacer()
                             Text(TimeFormat.percent(item.percent)).monospacedDigit().foregroundStyle(theme.secondary)
+                            if recipe.flourBlend.count > 1 {
+                                Button {
+                                    recipe.flourBlend.removeAll { $0.id == item.id }
+                                    recipe.flourBlend = FlourBlend.normalized(recipe.flourBlend)
+                                    refreshAuto()
+                                    Haptics.tap()
+                                } label: {
+                                    Image(systemName: "minus.circle.fill")
+                                        .foregroundStyle(theme.secondary)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Usuń \(item.name)")
+                            }
                         }
                         Slider(
                             value: Binding(
@@ -267,13 +417,18 @@ struct RecipeEditorView: View {
                 }
                 Button("Dodaj do mieszanki") {
                     guard let flour = FlourAtlas.flour(id: selectedFlourID, extras: customFlours.flours) else { return }
-                    if recipe.flourBlend.contains(where: { $0.flourID == flour.id }) { return }
-                    recipe.flourBlend.append(FlourBlendItem(flourID: flour.id, name: flour.name, percent: 10))
-                    recipe.flourBlend = FlourBlend.normalized(recipe.flourBlend)
-                    refreshAuto()
+                    addFlour(flour)
                 }
+                .disabled(recipe.flourBlend.count >= 4)
             }
         }
+    }
+
+    private var proteinLabel: String {
+        if let protein = recommendation.proteinPercent {
+            return TimeFormat.percent(protein)
+        }
+        return "—"
     }
 
     private var ddtCard: some View {
@@ -367,6 +522,15 @@ struct RecipeEditorView: View {
         }
     }
 
+    private func addFlour(_ flour: FlourRecord) {
+        if recipe.flourBlend.contains(where: { $0.flourID == flour.id }) { return }
+        guard recipe.flourBlend.count < 4 else { return }
+        recipe.flourBlend.append(FlourBlendItem(flourID: flour.id, name: flour.name, percent: 10))
+        recipe.flourBlend = FlourBlend.normalized(recipe.flourBlend)
+        refreshAuto()
+        Haptics.tap()
+    }
+
     private func adaptedSlider(_ title: String, field: AdaptedField, value: Binding<Double>, range: ClosedRange<Double>) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             fieldHeader(title, field: field)
@@ -424,11 +588,14 @@ struct RecipeEditorView: View {
 
     private func refreshAuto() {
         applyingAuto = true
+        recipe.style = recipe.crustGoal.pizzaStyle
         let rec = recommendation
         recipe = DoughAdaptation.apply(recommendation: rec, to: recipe, locks: locks)
         if !locks.isManual(.ddtTarget) {
             ddtTarget = rec.ddtTarget
         }
-        applyingAuto = false
+        DispatchQueue.main.async {
+            applyingAuto = false
+        }
     }
 }

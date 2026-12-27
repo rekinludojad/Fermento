@@ -19,7 +19,8 @@ enum StylePresets {
                 targetFermentationHours: 48,
                 workflow: .ballThenCold,
                 flourBlend: [FlourBlendItem(flourID: "caputo-pizzeria", name: "Caputo Pizzeria", percent: 100)],
-                flourW: 270
+                flourW: 270,
+                crustGoal: .stg
             )
         case .roman:
             return DoughRecipe(
@@ -40,7 +41,8 @@ enum StylePresets {
                     FlourBlendItem(flourID: "caputo-cuoco", name: "Caputo Cuoco", percent: 70),
                     FlourBlendItem(flourID: "manitoba", name: "Manitoba", percent: 30)
                 ],
-                flourW: 320
+                flourW: 320,
+                crustGoal: .tonda
             )
         case .teglia:
             return DoughRecipe(
@@ -58,7 +60,8 @@ enum StylePresets {
                 targetFermentationHours: 48,
                 workflow: .bulkThenCold,
                 flourBlend: [FlourBlendItem(flourID: "caputo-nuvola", name: "Caputo Nuvola", percent: 100)],
-                flourW: 340
+                flourW: 340,
+                crustGoal: .tegliaPala
             )
         case .allaPala:
             return DoughRecipe(
@@ -76,7 +79,8 @@ enum StylePresets {
                 targetFermentationHours: 48,
                 workflow: .bulkThenCold,
                 flourBlend: [FlourBlendItem(flourID: "caputo-cuoco", name: "Caputo Cuoco", percent: 100)],
-                flourW: 300
+                flourW: 300,
+                crustGoal: .tegliaPala
             )
         case .sfincione:
             return DoughRecipe(
@@ -97,7 +101,8 @@ enum StylePresets {
                     FlourBlendItem(flourID: "rimacinata", name: "Semola rimacinata", percent: 40),
                     FlourBlendItem(flourID: "caputo-pizzeria", name: "Caputo Pizzeria", percent: 60)
                 ],
-                flourW: 260
+                flourW: 260,
+                crustGoal: .tegliaPala
             )
         case .sicilian:
             return DoughRecipe(
@@ -115,7 +120,8 @@ enum StylePresets {
                 targetFermentationHours: 24,
                 workflow: .bulkThenCold,
                 flourBlend: [FlourBlendItem(flourID: "rimacinata", name: "Semola rimacinata", percent: 100)],
-                flourW: 240
+                flourW: 240,
+                crustGoal: .tegliaPala
             )
         }
     }

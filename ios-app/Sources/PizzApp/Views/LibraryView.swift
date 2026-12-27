@@ -38,7 +38,7 @@ struct LibraryView: View {
                                         Text("Kalkulator ciasta")
                                             .font(.headline)
                                             .foregroundStyle(theme.text)
-                                        Text("Styl, biga albo poolish, mieszanka mąk, 4–168 h i temperatura wody z lodem.")
+                                        Text("Piec góra/dół, rant, mieszanka mąk, 4–168 h i temperatura wody z lodem.")
                                             .font(.subheadline)
                                             .foregroundStyle(theme.secondary)
                                     }
@@ -72,7 +72,7 @@ struct LibraryView: View {
                 RecipeEditorView(recipe: recipe)
             }
             .sheet(isPresented: $showNew) {
-                RecipeEditorView(recipe: StylePresets.recipe(for: .neapolitan))
+                RecipeEditorView(recipe: seededCalculatorRecipe())
             }
         }
     }
@@ -112,7 +112,7 @@ struct LibraryView: View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    PizzAppIcon(kind: recipe.style.pizzIcon, size: 26, tint: theme.accent)
+                    PizzAppIcon(kind: recipe.crustGoal.pizzIcon, size: 26, tint: theme.accent)
                     Text(recipe.name)
                         .font(.title3.weight(.semibold))
                         .fontDesign(.serif)
@@ -128,7 +128,7 @@ struct LibraryView: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(recipe.isFavorite ? "Usuń z ulubionych" : "Dodaj do ulubionych")
                 }
-                Text("\(recipe.style.polishName) · hydracja \(TimeFormat.percent(recipe.hydrationPercent)) · \(Int(recipe.targetFermentationHours)) h")
+                Text("\(recipe.crustGoal.polishDetail) · \(Int(recipe.ovenTopC))/\(Int(recipe.ovenBottomC))°C · hydracja \(TimeFormat.percent(recipe.hydrationPercent)) · \(Int(recipe.targetFermentationHours)) h")
                     .font(.subheadline)
                     .foregroundStyle(theme.secondary)
                 if !recipe.notes.isEmpty {
@@ -168,5 +168,21 @@ struct LibraryView: View {
                 }
             }
         }
+    }
+
+    private func seededCalculatorRecipe() -> DoughRecipe {
+        var recipe = StylePresets.recipe(for: .neapolitan)
+        recipe.crustGoal = .canotto
+        recipe.style = .neapolitan
+        if let oven = store.activeOven {
+            recipe.ovenKind = oven.kind
+            recipe.ovenTopC = oven.topC
+            recipe.ovenBottomC = oven.bottomC
+        } else {
+            recipe.ovenKind = .electric
+            recipe.ovenTopC = 450
+            recipe.ovenBottomC = 350
+        }
+        return recipe
     }
 }

@@ -33,6 +33,53 @@ final class DoughAdaptationTests: XCTestCase {
         XCTAssertGreaterThan(strongRec.hydrationMax, weakRec.hydrationMin)
     }
 
+    func testElectricHighHeatCanottoZerosSugarAndBoostsHydrationWithinFlourCap() {
+        var hot = input(style: .neapolitan, hours: 48)
+        hot.crustGoal = .canotto
+        hot.ovenKind = .electric
+        hot.ovenTopC = 450
+        hot.ovenBottomC = 350
+        hot.flourBlend = [FlourBlendItem(flourID: "caputo-saccorosso", name: "Saccorosso", percent: 100)]
+
+        var home = hot
+        home.ovenKind = .home
+        home.ovenTopC = 250
+        home.ovenBottomC = 240
+
+        var stg = hot
+        stg.crustGoal = .stg
+
+        let hotRec = DoughAdaptation.recommend(hot)
+        let homeRec = DoughAdaptation.recommend(home)
+        let stgRec = DoughAdaptation.recommend(stg)
+        let flour = FlourAtlas.flour(id: "caputo-saccorosso")
+        let wCap = DoughAdaptation.wHydrationCap(effectiveW: hotRec.effectiveW, flourMax: flour?.hydrationMax ?? 70)
+
+        XCTAssertEqual(hotRec.sugar, 0, accuracy: 0.01)
+        XCTAssertEqual(hotRec.oil, 0, accuracy: 0.01)
+        XCTAssertGreaterThan(hotRec.hydration, stgRec.hydration)
+        XCTAssertLessThanOrEqual(hotRec.hydration, wCap + 0.01)
+        XCTAssertLessThanOrEqual(hotRec.hydration, flour?.hydrationMax ?? 70)
+        XCTAssertEqual(hotRec.method, .biga)
+        XCTAssertEqual(hotRec.ballWeightGrams, 275, accuracy: 0.1)
+
+        XCTAssertGreaterThan(homeRec.sugar, 0)
+        XCTAssertGreaterThan(homeRec.oil, 0)
+        XCTAssertLessThan(homeRec.hydration, hotRec.hydration)
+        XCTAssertTrue(hotRec.summary.contains("450"))
+        XCTAssertTrue(hotRec.summary.contains("350"))
+    }
+
+    func testWeakFlourCapsCanottoHydration() {
+        var canotto = input(style: .neapolitan, hours: 48)
+        canotto.crustGoal = .canotto
+        canotto.flourBlend = [FlourBlendItem(flourID: "caputo-pizzeria", name: "Pizzeria", percent: 100)]
+        let rec = DoughAdaptation.recommend(canotto)
+        let flour = FlourAtlas.flour(id: "caputo-pizzeria")
+        XCTAssertLessThanOrEqual(rec.hydration, flour?.hydrationMax ?? 65)
+        XCTAssertLessThanOrEqual(rec.hydration, DoughAdaptation.wHydrationCap(effectiveW: rec.effectiveW, flourMax: flour?.hydrationMax ?? 65) + 0.01)
+    }
+
     func testManualOverrideSurvivesOtherInputChanges() {
         var recipe = StylePresets.recipe(for: .neapolitan)
         var locks = FieldLocks()
@@ -67,7 +114,11 @@ final class DoughAdaptationTests: XCTestCase {
             leavening: recipe.leaveningKind,
             method: .direct,
             mixer: .spiral,
-            coldWaterC: 8
+            coldWaterC: 8,
+            ovenKind: .electric,
+            ovenTopC: 450,
+            ovenBottomC: 350,
+            crustGoal: CrustGoal.from(style: style)
         )
     }
 }

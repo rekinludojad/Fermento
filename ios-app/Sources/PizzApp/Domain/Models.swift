@@ -41,6 +41,102 @@ enum PizzaStyle: String, Codable, CaseIterable, Identifiable, Hashable {
     }
 }
 
+enum OvenKind: String, Codable, CaseIterable, Identifiable, Hashable {
+    case electric
+    case wood
+    case gas
+    case home
+
+    var id: String { rawValue }
+
+    var polishName: String {
+        switch self {
+        case .electric: return "Piec elektryczny"
+        case .wood: return "Piec opalany drewnem"
+        case .gas: return "Piec gazowy"
+        case .home: return "Piekarnik domowy"
+        }
+    }
+
+    var defaultTopC: Double {
+        switch self {
+        case .electric: return 450
+        case .wood: return 450
+        case .gas: return 400
+        case .home: return 250
+        }
+    }
+
+    var defaultBottomC: Double {
+        switch self {
+        case .electric: return 350
+        case .wood: return 430
+        case .gas: return 380
+        case .home: return 240
+        }
+    }
+
+    var defaultBakeSeconds: Int {
+        switch self {
+        case .electric: return 75
+        case .wood: return 70
+        case .gas: return 90
+        case .home: return 420
+        }
+    }
+}
+
+enum CrustGoal: String, Codable, CaseIterable, Identifiable, Hashable {
+    case canotto
+    case stg
+    case tonda
+    case tegliaPala
+
+    var id: String { rawValue }
+
+    var polishName: String {
+        switch self {
+        case .canotto: return "Duże, napowietrzone ranty"
+        case .stg: return "Klasyczny rant neapolitański"
+        case .tonda: return "Cienki i chrupiący"
+        case .tegliaPala: return "Puszysta i chrupiąca blacha"
+        }
+    }
+
+    var polishDetail: String {
+        switch self {
+        case .canotto: return "Canotto / Contemporanea"
+        case .stg: return "STG"
+        case .tonda: return "Rzymska / Tonda"
+        case .tegliaPala: return "Teglia / Pala"
+        }
+    }
+
+    var pizzaStyle: PizzaStyle {
+        switch self {
+        case .canotto, .stg: return .neapolitan
+        case .tonda: return .roman
+        case .tegliaPala: return .teglia
+        }
+    }
+
+    var pizzIcon: PizzAppIconKind {
+        switch self {
+        case .canotto, .stg: return .cornicione
+        case .tonda: return .peel
+        case .tegliaPala: return .oven
+        }
+    }
+
+    static func from(style: PizzaStyle) -> CrustGoal {
+        switch style {
+        case .neapolitan: return .stg
+        case .roman: return .tonda
+        case .allaPala, .teglia, .sfincione, .sicilian: return .tegliaPala
+        }
+    }
+}
+
 enum LeaveningKind: String, Codable, CaseIterable, Identifiable, Hashable {
     case freshYeast
     case instantYeast
@@ -323,6 +419,10 @@ struct DoughRecipe: Codable, Hashable, Identifiable {
     var bigaHydrationPercent: Double
     var prefermentHours: Double
     var isGolden: Bool
+    var ovenKind: OvenKind
+    var ovenTopC: Double
+    var ovenBottomC: Double
+    var crustGoal: CrustGoal
     var createdAt: Date
     var updatedAt: Date
 
@@ -349,6 +449,10 @@ struct DoughRecipe: Codable, Hashable, Identifiable {
         bigaHydrationPercent: Double = 50,
         prefermentHours: Double? = nil,
         isGolden: Bool = false,
+        ovenKind: OvenKind = .electric,
+        ovenTopC: Double = 450,
+        ovenBottomC: Double = 350,
+        crustGoal: CrustGoal? = nil,
         createdAt: Date = Date(),
         updatedAt: Date = Date()
     ) {
@@ -374,6 +478,10 @@ struct DoughRecipe: Codable, Hashable, Identifiable {
         self.bigaHydrationPercent = min(max(bigaHydrationPercent, 44), 50)
         self.prefermentHours = prefermentHours ?? prefermentStyle.defaultMaturationHours
         self.isGolden = isGolden
+        self.ovenKind = ovenKind
+        self.ovenTopC = ovenTopC
+        self.ovenBottomC = ovenBottomC
+        self.crustGoal = crustGoal ?? CrustGoal.from(style: style)
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }
@@ -402,6 +510,7 @@ extension DoughRecipe {
         case leaveningKind, leaveningPercent, targetFermentationHours, workflow
         case flourBlend, flourW, prefermentStyle, prefermentFlourPercent
         case bigaHydrationPercent, prefermentHours, isGolden, createdAt, updatedAt
+        case ovenKind, ovenTopC, ovenBottomC, crustGoal
     }
 
     init(from decoder: Decoder) throws {
@@ -428,6 +537,10 @@ extension DoughRecipe {
         bigaHydrationPercent = try c.decodeIfPresent(Double.self, forKey: .bigaHydrationPercent) ?? 50
         prefermentHours = try c.decodeIfPresent(Double.self, forKey: .prefermentHours) ?? prefermentStyle.defaultMaturationHours
         isGolden = try c.decodeIfPresent(Bool.self, forKey: .isGolden) ?? false
+        ovenKind = try c.decodeIfPresent(OvenKind.self, forKey: .ovenKind) ?? .electric
+        ovenTopC = try c.decodeIfPresent(Double.self, forKey: .ovenTopC) ?? 450
+        ovenBottomC = try c.decodeIfPresent(Double.self, forKey: .ovenBottomC) ?? 350
+        crustGoal = try c.decodeIfPresent(CrustGoal.self, forKey: .crustGoal) ?? CrustGoal.from(style: style)
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
         updatedAt = try c.decodeIfPresent(Date.self, forKey: .updatedAt) ?? Date()
     }
@@ -764,21 +877,40 @@ struct AppBackup: Codable {
 struct OvenProfile: Codable, Hashable, Identifiable {
     var id: UUID
     var name: String
+    var kind: OvenKind
     var topC: Double
     var bottomC: Double
     var bakeSeconds: Int
 
-    init(id: UUID = UUID(), name: String, topC: Double, bottomC: Double, bakeSeconds: Int) {
+    init(id: UUID = UUID(), name: String, kind: OvenKind = .electric, topC: Double, bottomC: Double, bakeSeconds: Int) {
         self.id = id
         self.name = name
+        self.kind = kind
         self.topC = topC
         self.bottomC = bottomC
         self.bakeSeconds = bakeSeconds
     }
 
+    enum CodingKeys: String, CodingKey {
+        case id, name, kind, topC, bottomC, bakeSeconds
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        kind = try c.decodeIfPresent(OvenKind.self, forKey: .kind) ?? .electric
+        topC = try c.decode(Double.self, forKey: .topC)
+        bottomC = try c.decode(Double.self, forKey: .bottomC)
+        bakeSeconds = try c.decode(Int.self, forKey: .bakeSeconds)
+    }
+
     static let builtIn: [OvenProfile] = [
-        OvenProfile(name: "Neapolitański 450/350", topC: 450, bottomC: 350, bakeSeconds: 75),
-        OvenProfile(name: "Elektryczny 320/300", topC: 320, bottomC: 300, bakeSeconds: 240)
+        OvenProfile(name: "Piec elektryczny 450/350", kind: .electric, topC: 450, bottomC: 350, bakeSeconds: 75),
+        OvenProfile(name: "Elektryczny 320/300", kind: .electric, topC: 320, bottomC: 300, bakeSeconds: 240),
+        OvenProfile(name: "Piec opalany drewnem", kind: .wood, topC: 450, bottomC: 430, bakeSeconds: 70),
+        OvenProfile(name: "Piec gazowy", kind: .gas, topC: 400, bottomC: 380, bakeSeconds: 90),
+        OvenProfile(name: "Piekarnik domowy", kind: .home, topC: 250, bottomC: 240, bakeSeconds: 420)
     ]
 }
 

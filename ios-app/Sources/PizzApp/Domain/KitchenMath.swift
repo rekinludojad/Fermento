@@ -204,9 +204,9 @@ enum OvenHints {
     static func hints(profile: OvenProfile, recipe: DoughRecipe) -> [String] {
         var notes: [String] = []
         if profile.topC >= 420 {
-            notes.append("Wysoka góra \(Int(profile.topC))°C: trzymaj hydrację około \(TimeFormat.percent(recipe.hydrationPercent)) i nie przedłużaj wypieku ponad \(profile.bakeSeconds) s.")
+            notes.append("Wysoka góra \(Int(profile.topC))°C: trzymaj hydrację około \(TimeFormat.percent(recipe.hydrationPercent)), cukier na 0% i nie przedłużaj wypieku ponad \(profile.bakeSeconds) s.")
         } else {
-            notes.append("Piec elektryczny \(Int(profile.topC))/\(Int(profile.bottomC))°C: wydłuż wypiek i rozważ +0,5% cukru lub słodu dla koloru.")
+            notes.append("\(profile.kind.polishName) \(Int(profile.topC))°C góra / \(Int(profile.bottomC))°C dół: wydłuż wypiek i rozważ +0,5% cukru lub słodu dla koloru.")
         }
         if profile.bottomC >= 340 && recipe.hydrationPercent < 62 {
             notes.append("Gorący spód i niższa hydracja mogą przypalić dno — podnieś hydrację o 1–2% albo zejdź ze spodem o 10–20°C.")

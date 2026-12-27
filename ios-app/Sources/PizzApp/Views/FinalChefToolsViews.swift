@@ -395,7 +395,7 @@ struct OvenHintCard: View {
                         PizzAppIcon(kind: .oven, size: 22, tint: theme.accent)
                         SectionLabel(text: "Piec")
                     }
-                    Text("\(oven.name) · \(Int(oven.topC))/\(Int(oven.bottomC))°C · \(oven.bakeSeconds) s")
+                    Text("\(oven.name) · \(Int(oven.topC))°C góra / \(Int(oven.bottomC))°C dół · \(oven.bakeSeconds) s")
                         .font(.headline)
                         .foregroundStyle(theme.text)
                     ForEach(OvenHints.hints(profile: oven, recipe: recipe), id: \.self) { hint in

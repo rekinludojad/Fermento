@@ -9,6 +9,14 @@ enum AdaptedField: String, CaseIterable, Hashable {
     case workflow
     case flourW
     case ddtTarget
+    case method
+    case ballWeight
+}
+
+enum OvenHeatBand: Equatable {
+    case high
+    case mid
+    case low
 }
 
 struct AdaptationInput: Equatable {
@@ -22,10 +30,15 @@ struct AdaptationInput: Equatable {
     var method: PrefermentStyle
     var mixer: MixerKind
     var coldWaterC: Double
+    var ovenKind: OvenKind = .electric
+    var ovenTopC: Double = 450
+    var ovenBottomC: Double = 350
+    var crustGoal: CrustGoal = .stg
 }
 
 struct AdaptationResult: Equatable {
     var effectiveW: Double
+    var proteinPercent: Double?
     var hydration: Double
     var hydrationMin: Double
     var hydrationMax: Double
@@ -34,11 +47,16 @@ struct AdaptationResult: Equatable {
     var sugar: Double
     var leaveningPercent: Double
     var workflow: FermentWorkflow
+    var method: PrefermentStyle
+    var ballWeightGrams: Double
     var ddtTarget: Double
     var bulkHours: Double
     var fridgeHours: Double
     var temperHours: Double
     var scheduleNote: String
+    var bakeAdvice: String
+    var handlingCue: String
+    var summary: String
 }
 
 struct FieldLocks: Equatable {
@@ -75,6 +93,28 @@ enum DoughAdaptation {
         return total > 0 ? weighted / total : fallback
     }
 
+    static func effectiveProtein(blend: [FlourBlendItem], extras: [FlourRecord] = []) -> Double? {
+        let items = FlourBlend.normalized(blend)
+        var weighted = 0.0
+        var total = 0.0
+        for item in items {
+            guard let protein = FlourAtlas.flour(id: item.flourID, extras: extras)?.proteinPercent else { continue }
+            weighted += protein * item.percent
+            total += item.percent
+        }
+        return total > 0 ? weighted / total : nil
+    }
+
+    static func heatBand(topC: Double, kind: OvenKind) -> OvenHeatBand {
+        if topC >= 420 { return .high }
+        if topC <= 320 || kind == .home { return .low }
+        return .mid
+    }
+
+    static func wHydrationCap(effectiveW: Double, flourMax: Double) -> Double {
+        min(flourMax, 60 + max(0, effectiveW - 240) * 0.12)
+    }
+
     static func absorptionRange(blend: [FlourBlendItem], extras: [FlourRecord] = [], style: PizzaStyle) -> (min: Double, max: Double) {
         let items = FlourBlend.normalized(blend)
         var minH = 0.0
@@ -96,18 +136,59 @@ enum DoughAdaptation {
 
     static func recommend(_ input: AdaptationInput, extras: [FlourRecord] = []) -> AdaptationResult {
         let hours = FermentationDuration.clamp(input.hours)
+        let goal = input.crustGoal
+        let style = goal.pizzaStyle
         let w = effectiveW(blend: input.flourBlend, extras: extras)
-        let range = absorptionRange(blend: input.flourBlend, extras: extras, style: input.style)
-        let styleBase = styleHydration(input.style)
-        let wBoost = (w - 270) / 35
-        var hydration = styleBase + wBoost
+        let protein = effectiveProtein(blend: input.flourBlend, extras: extras)
+        let range = absorptionRange(blend: input.flourBlend, extras: extras, style: style)
+        let heat = heatBand(topC: input.ovenTopC, kind: input.ovenKind)
+        let wCap = wHydrationCap(effectiveW: w, flourMax: range.max)
+        var hydration = goalHydration(goal) + (w - 270) / 35
+        if goal == .canotto {
+            hydration += 4
+            hydration = min(hydration, wCap)
+        }
+        switch heat {
+        case .high:
+            hydration += goal == .canotto ? 1.0 : 0.5
+        case .mid:
+            break
+        case .low:
+            hydration -= goal == .tonda || goal == .tegliaPala ? 1.0 : 1.5
+        }
         hydration = min(max(hydration, range.min), range.max)
+        if goal == .canotto {
+            hydration = min(hydration, wCap)
+        }
         hydration = (hydration * 2).rounded() / 2
+        hydration = min(hydration, range.max)
+        if goal == .canotto {
+            hydration = min(hydration, wCap)
+        }
 
-        let salt = styleSalt(input.style)
-        let oil = styleOil(input.style)
-        let sugar = styleSugar(input.style)
-        let workflow = recommendedWorkflow(style: input.style, hours: hours)
+        let salt = styleSalt(style)
+        var oil = goalOil(goal)
+        var sugar = goalSugar(goal)
+        switch heat {
+        case .high:
+            sugar = 0
+            if goal == .canotto || goal == .stg {
+                oil = 0
+            } else {
+                oil = min(oil, 1.0)
+            }
+        case .mid:
+            if input.ovenTopC < 380 {
+                sugar = max(sugar, 0.3)
+            }
+        case .low:
+            sugar = max(sugar, input.ovenKind == .home ? 0.6 : 0.4)
+            oil = max(oil, goal == .canotto || goal == .stg ? 1.2 : oil + 0.5)
+        }
+
+        let workflow = recommendedWorkflow(goal: goal, hours: hours)
+        let method = recommendedMethod(goal: goal, hours: hours, leavening: input.leavening, current: input.method)
+        let ballWeight = recommendedBallWeight(goal)
         let dose = yeastDose(
             kind: input.leavening,
             hours: hours,
@@ -115,26 +196,44 @@ enum DoughAdaptation {
             fridgeC: input.fridgeC,
             hydration: hydration,
             salt: salt,
-            style: input.style,
+            style: style,
             workflow: workflow
         )
         let ddt = ddtTarget(hours: hours, roomC: input.roomC)
         let split = scheduleSplit(hours: hours, workflow: workflow)
+        let bakeAdvice = bakeAdvice(input: input, heat: heat, hydration: hydration)
+        let handling = handlingCue(goal: goal)
+        let summary = chefSummary(
+            input: input,
+            hydration: hydration,
+            oil: oil,
+            sugar: sugar,
+            method: method,
+            ballWeight: ballWeight,
+            w: w,
+            heat: heat
+        )
         return AdaptationResult(
             effectiveW: w,
+            proteinPercent: protein,
             hydration: hydration,
             hydrationMin: range.min,
-            hydrationMax: range.max,
+            hydrationMax: min(range.max, goal == .canotto ? wCap : range.max),
             salt: salt,
             oil: oil,
             sugar: sugar,
             leaveningPercent: dose,
             workflow: workflow,
+            method: method,
+            ballWeightGrams: ballWeight,
             ddtTarget: ddt,
             bulkHours: split.bulk,
             fridgeHours: split.fridge,
             temperHours: split.temper,
-            scheduleNote: split.note
+            scheduleNote: split.note,
+            bakeAdvice: bakeAdvice,
+            handlingCue: handling,
+            summary: summary
         )
     }
 
@@ -144,6 +243,7 @@ enum DoughAdaptation {
         locks: FieldLocks
     ) -> DoughRecipe {
         var next = recipe
+        next.style = recipe.crustGoal.pizzaStyle
         if !locks.isManual(.flourW) { next.flourW = recommendation.effectiveW }
         if !locks.isManual(.hydration) { next.hydrationPercent = recommendation.hydration }
         if !locks.isManual(.salt) { next.saltPercent = recommendation.salt }
@@ -151,6 +251,12 @@ enum DoughAdaptation {
         if !locks.isManual(.sugar) { next.sugarPercent = recommendation.sugar }
         if !locks.isManual(.leavening) { next.leaveningPercent = recommendation.leaveningPercent }
         if !locks.isManual(.workflow) { next.workflow = recommendation.workflow }
+        if !locks.isManual(.ballWeight) { next.ballWeightGrams = recommendation.ballWeightGrams }
+        if !locks.isManual(.method), !recipe.leaveningKind.isPreferment {
+            next.prefermentStyle = recommendation.method
+            next.prefermentFlourPercent = recommendation.method.defaultFlourPercent
+            next.prefermentHours = recommendation.method.defaultMaturationHours
+        }
         return next
     }
 
@@ -207,6 +313,111 @@ enum DoughAdaptation {
         }
     }
 
+    private static func goalHydration(_ goal: CrustGoal) -> Double {
+        switch goal {
+        case .canotto: return 64
+        case .stg: return 62
+        case .tonda: return 70
+        case .tegliaPala: return 78
+        }
+    }
+
+    private static func goalOil(_ goal: CrustGoal) -> Double {
+        switch goal {
+        case .canotto, .stg: return 0
+        case .tonda: return 2
+        case .tegliaPala: return 3
+        }
+    }
+
+    private static func goalSugar(_ goal: CrustGoal) -> Double {
+        switch goal {
+        case .canotto, .stg, .tonda: return 0
+        case .tegliaPala: return 0
+        }
+    }
+
+    private static func recommendedBallWeight(_ goal: CrustGoal) -> Double {
+        switch goal {
+        case .canotto: return 275
+        case .stg: return 270
+        case .tonda: return 180
+        case .tegliaPala: return 800
+        }
+    }
+
+    private static func recommendedMethod(
+        goal: CrustGoal,
+        hours: Double,
+        leavening: LeaveningKind,
+        current: PrefermentStyle
+    ) -> PrefermentStyle {
+        if leavening.isPreferment { return .direct }
+        switch goal {
+        case .canotto:
+            if hours >= 24 { return .biga }
+            if hours >= 12 { return .poolish }
+            return .direct
+        case .stg:
+            return hours >= 48 ? .poolish : .direct
+        case .tonda:
+            return hours >= 24 ? .poolish : .direct
+        case .tegliaPala:
+            return hours >= 24 ? .biga : .direct
+        }
+    }
+
+    private static func handlingCue(goal: CrustGoal) -> String {
+        switch goal {
+        case .canotto:
+            return "Kulkuj delikatnie, zostaw gaz w rancie i nie odgazowuj krawędzi przy formowaniu."
+        case .stg:
+            return "Napnij kulę równo, rant zostaw pełny, środek rozciągnij cienko."
+        case .tonda:
+            return "Rozwałkuj albo rozciągnij cienko, rant trzymaj niski i chrupiący."
+        case .tegliaPala:
+            return "Rozłóż ciasto w blasze na oliwie, bez wałka, z kilkoma spokojnymi składaniami."
+        }
+    }
+
+    private static func bakeAdvice(input: AdaptationInput, heat: OvenHeatBand, hydration: Double) -> String {
+        let top = Int(input.ovenTopC.rounded())
+        let bottom = Int(input.ovenBottomC.rounded())
+        switch heat {
+        case .high:
+            return "Góra \(top)°C i dół \(bottom)°C: szybki wypiek radiacyjny. Cukier zostaje na 0%, żeby rant nie spalił się, a hydracja \(TimeFormat.percent(hydration)) daje parę i skok w piecu."
+        case .mid:
+            return "Piec \(top)/\(bottom)°C: pilnuj koloru rantu i nie skracaj wypieku, aż spód złapie równomierny rumieniec."
+        case .low:
+            return "Niższa temperatura \(top)/\(bottom)°C: odrobina oliwy i słodu pomaga w kolorze, a nieco niższa hydracja daje chrupkość w dłuższym wypieku."
+        }
+    }
+
+    private static func chefSummary(
+        input: AdaptationInput,
+        hydration: Double,
+        oil: Double,
+        sugar: Double,
+        method: PrefermentStyle,
+        ballWeight: Double,
+        w: Double,
+        heat: OvenHeatBand
+    ) -> String {
+        let oven = "\(input.ovenKind.polishName) \(Int(input.ovenTopC.rounded()))°C góra / \(Int(input.ovenBottomC.rounded()))°C dół"
+        let blend = FlourBlend.normalized(input.flourBlend).map(\.name).joined(separator: " + ")
+        let first = "\(oven) i \(input.crustGoal.polishName.lowercased()) na mieszance \(blend) (W \(Int(w.rounded()))): hydracja \(TimeFormat.percent(hydration)), bo tyle uniesie ta mąka przy tym wypieku."
+        let extras: String
+        switch heat {
+        case .high:
+            extras = "Cukier \(TimeFormat.percent(sugar)) i oliwa \(TimeFormat.percent(oil)), metoda \(method.polishName.lowercased()), kule \(Int(ballWeight.rounded())) g — szybka radiacja nie potrzebuje słodu."
+        case .low:
+            extras = "Przy chłodniejszym piecu cukier \(TimeFormat.percent(sugar)) i oliwa \(TimeFormat.percent(oil)) budują kolor i chrupkość, metoda \(method.polishName.lowercased()), kule \(Int(ballWeight.rounded())) g."
+        case .mid:
+            extras = "Oliwa \(TimeFormat.percent(oil)), cukier \(TimeFormat.percent(sugar)), metoda \(method.polishName.lowercased()), kule \(Int(ballWeight.rounded())) g."
+        }
+        return first + " " + extras
+    }
+
     private static func styleSalt(_ style: PizzaStyle) -> Double {
         switch style {
         case .neapolitan: return 2.8
@@ -237,10 +448,14 @@ enum DoughAdaptation {
     }
 
     private static func recommendedWorkflow(style: PizzaStyle, hours: Double) -> FermentWorkflow {
+        recommendedWorkflow(goal: CrustGoal.from(style: style), hours: hours)
+    }
+
+    private static func recommendedWorkflow(goal: CrustGoal, hours: Double) -> FermentWorkflow {
         if hours <= 8 { return .roomTemperature }
-        switch style {
-        case .teglia, .allaPala, .sfincione, .sicilian: return .bulkThenCold
-        case .neapolitan, .roman: return .ballThenCold
+        switch goal {
+        case .tegliaPala: return .bulkThenCold
+        case .canotto, .stg, .tonda: return hours >= 48 ? .ballThenCold : .ballThenCold
         }
     }
 

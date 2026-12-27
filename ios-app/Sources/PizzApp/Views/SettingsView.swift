@@ -117,7 +117,7 @@ struct SettingsView: View {
                                             VStack(alignment: .leading, spacing: 2) {
                                                 Text(oven.name)
                                                     .foregroundStyle(theme.text)
-                                                Text("\(Int(oven.topC))/\(Int(oven.bottomC))°C · \(oven.bakeSeconds) s")
+                                                Text("\(oven.kind.polishName) · \(Int(oven.topC))°C góra / \(Int(oven.bottomC))°C dół · \(oven.bakeSeconds) s")
                                                     .font(.caption)
                                                     .foregroundStyle(theme.secondary)
                                             }
