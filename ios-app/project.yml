@@ -36,6 +36,8 @@ targets:
       properties:
         CFBundleDevelopmentRegion: pl
         CFBundleDisplayName: PizzApp
+        CFBundleShortVersionString: "1.0.1"
+        CFBundleVersion: "2"
         ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
         NSAlarmKitUsageDescription: PizzApp ustawia alarmy etapów ciasta — dosypywanie składników, lodówka, kulkowanie i ogrzewanie przed wypiekiem.
@@ -78,6 +80,8 @@ targets:
       properties:
         CFBundleDevelopmentRegion: pl
         CFBundleDisplayName: PizzAppWidgets
+        CFBundleShortVersionString: "1.0.1"
+        CFBundleVersion: "2"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
         NSSupportsLiveActivities: true
