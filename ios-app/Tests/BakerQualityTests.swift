@@ -94,7 +94,10 @@ final class BakerQualityTests: XCTestCase {
             DDTInput(targetDoughC: 24, roomC: 22, flourC: 20, mixer: .spiral, prefermentC: 18, waterGrams: 600, coldWaterC: 8)
         )
         XCTAssertEqual(spiral.frictionC, 8, accuracy: 0.01)
-        XCTAssertEqual(spiral.requiredWaterC, 24 * 4 - 22 - 20 - 18 - 8, accuracy: 0.01)
+        let spiralTargetContribution = 24.0 * 4.0
+        let spiralIngredientContribution = 22.0 + 20.0 + 18.0 + 8.0
+        let expectedSpiralWaterC = spiralTargetContribution - spiralIngredientContribution
+        XCTAssertEqual(spiral.requiredWaterC, expectedSpiralWaterC, accuracy: 0.01)
     }
 
     func testDDTWarnsWhenWaterMustBeBelowFourDegrees() {
