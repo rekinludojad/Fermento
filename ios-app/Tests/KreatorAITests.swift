@@ -24,6 +24,15 @@ final class KreatorAITests: XCTestCase {
         XCTAssertEqual(recipe.flourBlend.reduce(0) { $0 + $1.percent }, 100, accuracy: 0.1)
     }
 
+
+    func testPolishBriefParserAcceptsNaturalDurationUnits() {
+        let hours = KreatorBriefParser.parse("12 kulek po 275 g, 72 godziny, duże ranty")
+        XCTAssertEqual(hours.hours ?? 0, 72, accuracy: 0.01)
+
+        let days = KreatorBriefParser.parse("12 kulek, 2,5 doby, piec 450/350")
+        XCTAssertEqual(days.hours ?? 0, 60, accuracy: 0.01)
+    }
+
     func testAISuggestionRespectsManualOverrides() {
         var recipe = KreatorMath.seededRecipe(oven: nil)
         recipe.hydrationPercent = 58
