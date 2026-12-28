@@ -32,7 +32,7 @@ enum KreatorChefFallback {
 
         if goal == .canotto {
             notes.append("Przy dużych rantach daj autolizę 20–30 minut i kulkuj delikatnie, żeby nie wypuścić gazu z obręczy.")
-            if state.recipe.prefermentStyle == .direct && hours >= 24 {
+            if state.recipe.prefermentStyle == .direct && hours >= 24 && !state.recipe.usesMolinoGrassi {
                 notes.append("Biga albo poolish lepiej zbuduje rant niż ciasto bezpośrednie.")
             }
         } else if goal == .tonda {
@@ -60,7 +60,7 @@ enum KreatorChefFallback {
         }
 
         var method = recommendation.method
-        if goal == .canotto && hours >= 24 && !state.recipe.leaveningKind.isPreferment {
+        if goal == .canotto && hours >= 24 && !state.recipe.leaveningKind.isPreferment && !state.recipe.usesMolinoGrassi {
             method = .biga
         }
 
@@ -87,7 +87,7 @@ enum KreatorChefFallback {
         if let sugar = review.suggestedSugar, !locks.isManual(.sugar) {
             next.sugarPercent = sugar
         }
-        if let method = review.suggestedMethod, !locks.isManual(.method), !recipe.leaveningKind.isPreferment {
+        if let method = review.suggestedMethod, !locks.isManual(.method), !recipe.leaveningKind.isPreferment, !recipe.usesMolinoGrassi {
             next.prefermentStyle = method
             next.prefermentFlourPercent = method.defaultFlourPercent
             next.prefermentHours = method.defaultMaturationHours

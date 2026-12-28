@@ -261,7 +261,7 @@ enum DoughAdaptation {
         if !locks.isManual(.leavening) { next.leaveningPercent = recommendation.leaveningPercent }
         if !locks.isManual(.workflow) { next.workflow = recommendation.workflow }
         if !locks.isManual(.ballWeight) { next.ballWeightGrams = recommendation.ballWeightGrams }
-        if !locks.isManual(.method), !recipe.leaveningKind.isPreferment {
+        if !locks.isManual(.method), !recipe.leaveningKind.isPreferment, !recipe.usesMolinoGrassi {
             next.prefermentStyle = recommendation.method
             next.prefermentFlourPercent = recommendation.method.defaultFlourPercent
             next.prefermentHours = recommendation.method.defaultMaturationHours
@@ -367,7 +367,7 @@ enum DoughAdaptation {
         leavening: LeaveningKind,
         current: PrefermentStyle
     ) -> PrefermentStyle {
-        if leavening.isPreferment { return .direct }
+        if leavening.isPreferment || leavening == .molinoGrassi { return .direct }
         switch goal {
         case .canotto:
             if hours >= 24 { return .biga }

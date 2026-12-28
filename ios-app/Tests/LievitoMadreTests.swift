@@ -94,6 +94,7 @@ final class LievitoMadreTests: XCTestCase {
         let guide = StepGuideBuilder.guide(for: steps[0], recipe: recipe)
         XCTAssertTrue(guide.microSteps.contains { $0.contains("kąpiel") || $0.contains("1 : 1") })
         XCTAssertTrue(guide.ingredients.contains { $0.id == "lm-reserve" })
+    }
 
     func testMolinoGrassiIsDryPowderAtFourPercentAndDoesNotUseRinfresco() {
         let recipe = DoughRecipe(
@@ -125,7 +126,8 @@ final class LievitoMadreTests: XCTestCase {
             + scaled.yeastGrams
         XCTAssertEqual(weighed, recipe.totalDoughGrams, accuracy: 0.05)
 
-        let steps = GuidedSchedule.makeSteps(for: recipe, start: Date(timeIntervalSince1970: 1_800_000_000))
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let steps = GuidedSchedule.makeSteps(for: recipe, start: start)
         XCTAssertFalse(steps.contains { $0.kind == .mixPreferment || $0.kind == .prefermentRest })
         XCTAssertEqual(steps.first { $0.kind == .addLeaven }?.title, "Dodaj Molino Grassi Lievito Madre")
 
@@ -134,7 +136,31 @@ final class LievitoMadreTests: XCTestCase {
             4,
             accuracy: 0.001
         )
-        XCTAssertEqual(FermentationModel.recommendedLeaveningPercent(kind: .molinoGrassi, hours: 120), 4, accuracy: 0.001)
-    }
+        XCTAssertEqual(FermentationModel.suggestedLeaveningPercent(kind: .molinoGrassi, hours: 120), 4, accuracy: 0.001)
+
+        var longFerment = recipe
+        longFerment.crustGoal = .canotto
+        longFerment.prefermentStyle = .direct
+        let input = AdaptationInput(
+            style: longFerment.style,
+            flourBlend: longFerment.flourBlend,
+            hours: 72,
+            roomC: 22,
+            fridgeC: 4,
+            flourC: 20,
+            leavening: .molinoGrassi,
+            method: .direct,
+            mixer: .spiral,
+            coldWaterC: 8,
+            ovenKind: .electric,
+            ovenTopC: 450,
+            ovenBottomC: 350,
+            crustGoal: .canotto,
+            doughGrams: longFerment.totalDoughGrams
+        )
+        let recommendation = DoughAdaptation.recommend(input)
+        XCTAssertEqual(recommendation.method, .direct)
+        let applied = DoughAdaptation.apply(recommendation: recommendation, to: longFerment, locks: FieldLocks())
+        XCTAssertEqual(applied.prefermentStyle, .direct)
     }
 }

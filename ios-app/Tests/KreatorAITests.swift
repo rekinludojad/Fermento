@@ -81,6 +81,59 @@ final class KreatorAITests: XCTestCase {
         XCTAssertEqual(applied.sugarPercent, 0, accuracy: 0.01)
     }
 
+    func testBriefParserRecognizesMolinoGrassiPowderAndDefaultDose() {
+        let brief = KreatorBriefParser.parse("12 kulek po 275 g, 48h, Molino Grassi Lievito Madre")
+        XCTAssertEqual(brief.leavening, .molinoGrassi)
+
+        let original = DoughRecipe(
+            name: "Parser",
+            style: .neapolitan,
+            leaveningKind: .freshYeast,
+            leaveningPercent: 0.12,
+            prefermentStyle: .biga
+        )
+        let applied = KreatorBriefParser.apply(brief, to: original)
+        XCTAssertEqual(applied.leaveningKind, .molinoGrassi)
+        XCTAssertEqual(applied.leaveningPercent, 4, accuracy: 0.001)
+        XCTAssertEqual(applied.prefermentStyle, .direct)
+    }
+
+    func testKreatorDoesNotSuggestBigaForMolinoGrassiPowder() {
+        var recipe = StylePresets.recipe(for: .neapolitan)
+        recipe.crustGoal = .canotto
+        recipe.leaveningKind = .molinoGrassi
+        recipe.leaveningPercent = 4
+        recipe.prefermentStyle = .direct
+        recipe.targetFermentationHours = 72
+
+        let recommendation = DoughAdaptation.recommend(
+            AdaptationInput(
+                style: recipe.style,
+                flourBlend: recipe.flourBlend,
+                hours: 72,
+                roomC: 22,
+                fridgeC: 4,
+                flourC: 20,
+                leavening: .molinoGrassi,
+                method: .direct,
+                mixer: .spiral,
+                coldWaterC: 8,
+                ovenKind: .electric,
+                ovenTopC: 450,
+                ovenBottomC: 350,
+                crustGoal: .canotto
+            )
+        )
+        let review = KreatorChefFallback.review(
+            KreatorReviewState(recipe: recipe, roomC: 22, fridgeC: 4, flourC: 20, effectiveW: recommendation.effectiveW, locks: FieldLocks()),
+            recommendation: recommendation
+        )
+        XCTAssertEqual(review.suggestedMethod, .direct)
+        XCTAssertFalse(review.insight.contains("Biga albo poolish"))
+        let applied = KreatorChefFallback.apply(review, to: recipe, locks: FieldLocks())
+        XCTAssertEqual(applied.prefermentStyle, .direct)
+    }
+
     @MainActor
     func testKreatorAIUsesFallbackOnSimulator() async {
         let ai = KreatorChefAI()
