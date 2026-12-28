@@ -8,7 +8,7 @@ enum GuidedSchedule {
         let doughStart: Date
         if recipe.usesLievitoMadre {
             steps.append(step(.mixPreferment, start: start, minutes: 0, title: "Odśwież Lievito Madre (rinfresco)"))
-            steps.append(step(.prefermentRest, start: start, hours: 0.6, title: "Dojrzewanie Lievito Madre"))
+            steps.append(step(.prefermentRest, start: start, hours: 4, title: "Dojrzewanie Lievito Madre"))
             doughStart = start.addingTimeInterval(4 * 3600)
         } else if recipe.usesBuiltPreferment {
             let mature = max(recipe.prefermentHours, 4)

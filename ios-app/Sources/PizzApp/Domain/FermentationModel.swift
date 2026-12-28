@@ -129,19 +129,20 @@ enum FermentationModel {
         var progress = 0.0
         var cursor = batch.startedAt
 
-        let recorded = recordedSegments(batch: batch, now: now)
-        for segment in recorded {
+        let observedSegments = recordedSegments(batch: batch, now: now)
+        for segment in observedSegments {
             let hours = max(segment.end.timeIntervalSince(segment.start) / 3600, 0)
             let rate = hourlyRate(recipe: recipe, temperatureC: segment.temperatureC)
             let startProgress = progress
             progress += hours * rate / target
-            points.append(FermentationPoint(date: segment.start, progress: startProgress, temperatureC: segment.temperatureC, kind: .recorded))
-            points.append(FermentationPoint(date: segment.end, progress: progress, temperatureC: segment.temperatureC, kind: .recorded))
+            points.append(FermentationPoint(date: segment.start, progress: startProgress, temperatureC: segment.temperatureC, kind: segment.kind))
+            points.append(FermentationPoint(date: segment.end, progress: progress, temperatureC: segment.temperatureC, kind: segment.kind))
             cursor = segment.end
         }
 
-        if recorded.isEmpty {
-            points.append(FermentationPoint(date: batch.startedAt, progress: 0, temperatureC: scenario?.kitchenC ?? 22, kind: .forecast))
+        if observedSegments.isEmpty {
+            let startTemperature = plannedTemperature(batch: batch, at: batch.startedAt, scenario: nil)
+            points.append(FermentationPoint(date: batch.startedAt, progress: 0, temperatureC: startTemperature, kind: .forecast))
             cursor = batch.startedAt
         }
 
@@ -373,16 +374,45 @@ enum FermentationModel {
         var start: Date
         var end: Date
         var temperatureC: Double
+        var kind: CurveKind
     }
 
+    /// Creates a continuous, non-overlapping history. Logged intervals use measured
+    /// temperatures; unlogged gaps use the planned temperature instead of losing time.
     private static func recordedSegments(batch: DoughBatch, now: Date) -> [Segment] {
+        var segments: [Segment] = []
+        var cursor = batch.startedAt
+        let observationEnd = max(now, batch.startedAt)
         let logs = batch.log.sorted { $0.startedAt < $1.startedAt }
-        guard !logs.isEmpty else { return [] }
-        return logs.map { entry in
-            let end = entry.endedAt ?? min(now, Date())
-            let temp = entry.doughTemperatureC ?? entry.ambientTemperatureC ?? defaultTemp(for: entry.stage)
-            return Segment(start: entry.startedAt, end: max(end, entry.startedAt), temperatureC: temp)
+
+        func appendForecastGap(to end: Date) {
+            guard end > cursor else { return }
+            let midpoint = cursor.addingTimeInterval(end.timeIntervalSince(cursor) / 2)
+            let temperature = plannedTemperature(batch: batch, at: midpoint, scenario: nil)
+            segments.append(Segment(start: cursor, end: end, temperatureC: temperature, kind: .forecast))
+            cursor = end
         }
+
+        for entry in logs {
+            let entryStart = max(entry.startedAt, batch.startedAt)
+            guard entryStart < observationEnd else { continue }
+            let rawEnd = entry.endedAt ?? now
+            let entryEnd = min(max(rawEnd, entryStart), observationEnd)
+            if entryStart > cursor {
+                appendForecastGap(to: entryStart)
+            }
+
+            // Clip an overlapping entry to the previous interval's end, avoiding
+            // counting the same fermentation hours twice.
+            let start = max(entryStart, cursor)
+            guard entryEnd > start else { continue }
+            let temperature = entry.doughTemperatureC ?? entry.ambientTemperatureC ?? defaultTemp(for: entry.stage)
+            segments.append(Segment(start: start, end: entryEnd, temperatureC: temperature, kind: .recorded))
+            cursor = entryEnd
+        }
+
+        appendForecastGap(to: observationEnd)
+        return segments
     }
 
     private static func defaultTemp(for stage: FermentationStage) -> Double {

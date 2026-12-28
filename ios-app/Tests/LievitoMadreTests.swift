@@ -88,6 +88,8 @@ final class LievitoMadreTests: XCTestCase {
         let steps = GuidedSchedule.makeSteps(for: recipe, start: start)
         XCTAssertEqual(steps.first?.kind, .mixPreferment)
         XCTAssertEqual(steps.first?.title, "Odśwież Lievito Madre (rinfresco)")
+        let refreshMaturity = steps.first { $0.kind == .prefermentRest }!
+        XCTAssertEqual(refreshMaturity.scheduledAt.timeIntervalSince(start) / 3600, 4, accuracy: 0.05)
         let autolyse = steps.first { $0.kind == .autolyse }!
         XCTAssertEqual(autolyse.scheduledAt.timeIntervalSince(start) / 3600, 4, accuracy: 0.05)
 
