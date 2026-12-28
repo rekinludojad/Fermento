@@ -67,6 +67,32 @@ final class DoughMathTests: XCTestCase {
         XCTAssertEqual(scaled.waterToAddGrams + preferment.waterGrams, scaled.totalWaterGrams, accuracy: 0.05)
     }
 
+
+    func testBuiltPrefermentIncludesItsYeastInTargetDoughMass() {
+        var recipe = DoughRecipe(
+            name: "Biga",
+            style: .neapolitan,
+            ballCount: 12,
+            ballWeightGrams: 275,
+            hydrationPercent: 63,
+            saltPercent: 3,
+            oilPercent: 1.5,
+            sugarPercent: 0,
+            leaveningKind: .freshYeast,
+            leaveningPercent: 0.12,
+            prefermentStyle: .biga
+        )
+        recipe.prefermentFlourPercent = 40
+        let scaled = DoughMath.scale(recipe)
+        let mass = scaled.flourToAddGrams
+            + scaled.waterToAddGrams
+            + (scaled.preferment?.totalGrams ?? 0)
+            + scaled.saltGrams
+            + scaled.oilGrams
+            + scaled.sugarGrams
+        XCTAssertEqual(mass, recipe.totalDoughGrams, accuracy: 0.05)
+    }
+
     func testFreshToInstantYeastConversion() {
         XCTAssertEqual(DoughMath.convertYeast(grams: 3, from: .freshYeast, to: .instantYeast), 1, accuracy: 0.0001)
         XCTAssertEqual(DoughMath.convertYeast(grams: 1, from: .instantYeast, to: .freshYeast), 3, accuracy: 0.0001)
