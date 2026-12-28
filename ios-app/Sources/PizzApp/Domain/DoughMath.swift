@@ -63,6 +63,7 @@ enum DoughMath {
         if recipe.leaveningKind.isPreferment {
             yeastInTotal = hybridLeaven
         } else {
+            // Yeast added to a built biga/poolish is part of the target dough mass too.
             yeastInTotal = leaven
         }
 
