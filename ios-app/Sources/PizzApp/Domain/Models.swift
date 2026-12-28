@@ -142,6 +142,8 @@ enum LeaveningKind: String, Codable, CaseIterable, Identifiable, Hashable {
     case instantYeast
     case levain100
     case lievitoMadre
+    /// Molino Grassi active dry sourdough powder with dry baker's yeast.
+    case molinoGrassi
 
     var id: String { rawValue }
 
@@ -150,7 +152,8 @@ enum LeaveningKind: String, Codable, CaseIterable, Identifiable, Hashable {
         case .freshYeast: return "Drożdże świeże"
         case .instantYeast: return "Drożdże instant"
         case .levain100: return "Zakwas 100% hydracji"
-        case .lievitoMadre: return "Lievito Madre"
+        case .lievitoMadre: return "Lievito Madre (żywa pasta)"
+        case .molinoGrassi: return "Molino Grassi Lievito Madre (suchy)"
         }
     }
 
@@ -160,6 +163,7 @@ enum LeaveningKind: String, Codable, CaseIterable, Identifiable, Hashable {
         case .instantYeast: return "instant"
         case .levain100: return "zakwas"
         case .lievitoMadre: return "LM"
+        case .molinoGrassi: return "MG 4%"
         }
     }
 
@@ -170,6 +174,7 @@ enum LeaveningKind: String, Codable, CaseIterable, Identifiable, Hashable {
         case .instantYeast: return 0.04
         case .levain100: return 18
         case .lievitoMadre: return 12
+        case .molinoGrassi: return 4
         }
     }
 
@@ -546,6 +551,9 @@ struct DoughRecipe: Codable, Hashable, Identifiable {
     }
 
     var usesLievitoMadre: Bool { leaveningKind == .lievitoMadre }
+
+    /// Molino Grassi is an active dry powder, not a live starter that needs rinfresco.
+    var usesMolinoGrassi: Bool { leaveningKind == .molinoGrassi }
 
     var effectiveLeavenHydration: Double? {
         if leaveningKind == .lievitoMadre {

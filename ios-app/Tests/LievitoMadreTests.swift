@@ -94,5 +94,47 @@ final class LievitoMadreTests: XCTestCase {
         let guide = StepGuideBuilder.guide(for: steps[0], recipe: recipe)
         XCTAssertTrue(guide.microSteps.contains { $0.contains("kąpiel") || $0.contains("1 : 1") })
         XCTAssertTrue(guide.ingredients.contains { $0.id == "lm-reserve" })
+
+    func testMolinoGrassiIsDryPowderAtFourPercentAndDoesNotUseRinfresco() {
+        let recipe = DoughRecipe(
+            name: "Molino Grassi",
+            style: .neapolitan,
+            ballCount: 12,
+            ballWeightGrams: 275,
+            hydrationPercent: 63,
+            saltPercent: 3,
+            oilPercent: 1.5,
+            leaveningKind: .molinoGrassi
+        )
+        let scaled = DoughMath.scale(recipe)
+
+        XCTAssertTrue(recipe.usesMolinoGrassi)
+        XCTAssertFalse(recipe.usesLievitoMadre)
+        XCTAssertNil(recipe.effectiveLeavenHydration)
+        XCTAssertNil(scaled.preferment)
+        XCTAssertNil(RinfrescoMath.plan(for: recipe))
+        XCTAssertEqual(recipe.leaveningPercent, 4, accuracy: 0.001)
+        XCTAssertEqual(scaled.yeastGrams, scaled.totalFlourGrams * 0.04, accuracy: 0.05)
+        XCTAssertEqual(scaled.waterToAddGrams, scaled.totalWaterGrams, accuracy: 0.05)
+
+        let weighed = scaled.flourToAddGrams
+            + scaled.waterToAddGrams
+            + scaled.saltGrams
+            + scaled.oilGrams
+            + scaled.sugarGrams
+            + scaled.yeastGrams
+        XCTAssertEqual(weighed, recipe.totalDoughGrams, accuracy: 0.05)
+
+        let steps = GuidedSchedule.makeSteps(for: recipe, start: Date(timeIntervalSince1970: 1_800_000_000))
+        XCTAssertFalse(steps.contains { $0.kind == .mixPreferment || $0.kind == .prefermentRest })
+        XCTAssertEqual(steps.first { $0.kind == .addLeaven }?.title, "Dodaj Molino Grassi Lievito Madre")
+
+        XCTAssertEqual(
+            DoughAdaptation.yeastDose(kind: .molinoGrassi, hours: 120, roomC: 22, fridgeC: 4, hydration: 63, salt: 3, style: .neapolitan, workflow: .ballThenCold),
+            4,
+            accuracy: 0.001
+        )
+        XCTAssertEqual(FermentationModel.recommendedLeaveningPercent(kind: .molinoGrassi, hours: 120), 4, accuracy: 0.001)
+    }
     }
 }

@@ -77,7 +77,9 @@ enum KreatorBriefParser {
             brief.crustGoal = .tegliaPala
         }
 
-        if folded.contains("zakwas") || folded.contains("levain") {
+        if folded.contains("molino grassi") {
+            brief.leavening = .molinoGrassi
+        } else if folded.contains("zakwas") || folded.contains("levain") {
             brief.leavening = .levain100
         } else if folded.contains("lievito") || folded.contains("madre") {
             brief.leavening = .lievitoMadre
@@ -122,7 +124,16 @@ enum KreatorBriefParser {
             next.targetFermentationHours = FermentationDuration.clamp(hours)
         }
         if let leavening = brief.leavening {
+            let changedLeavening = next.leaveningKind != leavening
             next.leaveningKind = leavening
+            if changedLeavening {
+                next.leaveningPercent = leavening.defaultPercent
+            }
+            // Live LM and the Molino Grassi dry powder are not built biga/poolish preferments.
+            // A method can still be selected explicitly in the same brief below.
+            if leavening == .lievitoMadre || leavening == .molinoGrassi {
+                next.prefermentStyle = .direct
+            }
         }
         if let method = brief.method, brief.leavening?.isPreferment != true {
             next.prefermentStyle = method

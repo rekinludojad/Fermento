@@ -271,6 +271,9 @@ enum FermentationModel {
     }
 
     static func suggestedLeaveningPercent(kind: LeaveningKind, hours: Double, fridgeC: Double = 4) -> Double {
+        // The supplier's recommended 4% dosage is a product-specific standard.
+        if kind == .molinoGrassi { return kind.defaultPercent }
+
         let duration = FermentationDuration.clamp(hours)
         let base48: Double
         switch kind {
@@ -278,6 +281,7 @@ enum FermentationModel {
         case .instantYeast: base48 = 0.04
         case .levain100: base48 = 18
         case .lievitoMadre: base48 = 12
+        case .molinoGrassi: base48 = 4
         }
         let durationFactor = 48 / max(duration, 8)
         let coldFactor = pow(1.12, (4 - min(max(fridgeC, 2), 8)) / 2)
@@ -323,7 +327,7 @@ enum FermentationModel {
     static func q10(for kind: LeaveningKind) -> Double {
         switch kind {
         case .levain100, .lievitoMadre: return 2.1
-        case .freshYeast, .instantYeast: return 2.0
+        case .freshYeast, .instantYeast, .molinoGrassi: return 2.0
         }
     }
 
@@ -348,6 +352,8 @@ enum FermentationModel {
             return max(recipe.leaveningPercent, 4) / 18
         case .lievitoMadre:
             return max(recipe.leaveningPercent, 3) / 14
+        case .molinoGrassi:
+            return max(recipe.leaveningPercent, 0.1) / 4
         }
     }
 

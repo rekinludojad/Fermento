@@ -63,6 +63,8 @@ enum EmergencyDoughMath {
             yeast = 28 - t * 8
         case .lievitoMadre:
             yeast = 20 - t * 6
+        case .molinoGrassi:
+            yeast = LeaveningKind.molinoGrassi.defaultPercent
         }
 
         var recipe = StylePresets.recipe(for: .neapolitan)

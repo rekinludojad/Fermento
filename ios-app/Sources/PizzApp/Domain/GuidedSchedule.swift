@@ -23,6 +23,8 @@ enum GuidedSchedule {
         let leavenTitle: String?
         if recipe.usesLievitoMadre {
             leavenTitle = "Dodaj Lievito Madre"
+        } else if recipe.usesMolinoGrassi {
+            leavenTitle = "Dodaj Molino Grassi Lievito Madre"
         } else if recipe.usesBuiltPreferment {
             leavenTitle = "Dodaj \(recipe.prefermentStyle.polishName)"
         } else {

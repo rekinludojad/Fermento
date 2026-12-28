@@ -201,7 +201,7 @@ enum DoughAdaptation {
             workflow: workflow
         )
         let adjustedDose: Double = {
-            let raw = dose * FermentationModel.thermalMassDoseFactor(doughGrams: input.doughGrams)
+            let raw = dose * (input.leavening == .molinoGrassi ? 1 : FermentationModel.thermalMassDoseFactor(doughGrams: input.doughGrams))
             if input.leavening.isPreferment {
                 return (min(max(raw, 6), 32) * 10).rounded() / 10
             }
@@ -279,6 +279,10 @@ enum DoughAdaptation {
         style: PizzaStyle,
         workflow: FermentWorkflow
     ) -> Double {
+        // Molino Grassi's own product sheet specifies 4% of flour weight.
+        // Keep that manufacturer dosage independent of the yeast-only model below.
+        if kind == .molinoGrassi { return kind.defaultPercent }
+
         let duration = FermentationDuration.clamp(hours)
         let split = scheduleSplit(hours: duration, workflow: workflow)
         let q10 = FermentationModel.q10(for: kind)
@@ -294,6 +298,7 @@ enum DoughAdaptation {
         case .instantYeast: base48 = 0.04
         case .levain100: base48 = 18
         case .lievitoMadre: base48 = 12
+        case .molinoGrassi: base48 = 4
         }
         let hydrationFactor = 62 / max(hydration, 50)
         let saltFactor = salt / 2.8

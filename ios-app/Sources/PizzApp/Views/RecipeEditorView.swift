@@ -451,10 +451,10 @@ struct RecipeEditorView: View {
                 adaptedSlider("Oliwa", field: .oil, value: $recipe.oilPercent, range: 0...8)
                 adaptedSlider("Cukier / słód", field: .sugar, value: $recipe.sugarPercent, range: 0...4)
                 adaptedSlider(
-                    "Dawka zaczynu",
+                    recipe.usesMolinoGrassi ? "Dawka Molino Grassi (% mąki)" : "Dawka zaczynu",
                     field: .leavening,
                     value: $recipe.leaveningPercent,
-                    range: recipe.leaveningKind.isPreferment ? 5...40 : 0.02...1.2
+                    range: recipe.leaveningKind.isPreferment ? 5...40 : (recipe.usesMolinoGrassi ? 0.1...8 : 0.02...1.2)
                 )
                 adaptedWorkflow
                 adaptedW
@@ -487,7 +487,7 @@ struct RecipeEditorView: View {
             VStack(alignment: .leading, spacing: 10) {
                 CardHeader(
                     title: "Czas i zaczyn",
-                    subtitle: "Im dłużej ciasto leży, tym mniej zaczynu potrzebuje.",
+                    subtitle: recipe.usesMolinoGrassi ? "Molino Grassi: trzymaj dawkę bazową 4% mąki według karty producenta." : "Im dłużej ciasto leży, tym mniej zaczynu potrzebuje.",
                     systemImage: "clock.fill",
                     termID: "puntata"
                 )
@@ -512,11 +512,17 @@ struct RecipeEditorView: View {
                 }
                 .onChange(of: recipe.leaveningKind) { _, kind in
                     locks.unlock(.leavening)
-                    if kind == .lievitoMadre {
+                    if kind == .lievitoMadre || kind == .molinoGrassi {
                         recipe.prefermentStyle = .direct
                     }
                     refreshAuto()
                     Haptics.tap()
+                }
+                if recipe.usesMolinoGrassi {
+                    Text("Aktywny suchy zakwas w proszku z drożdżami piekarskimi. Zalecana dawka producenta: 4% masy mąki. Nie wymaga rinfresco i nie wnosi wody jak żywa pasta madre.")
+                        .font(.caption)
+                        .foregroundStyle(theme.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if recipe.usesLievitoMadre {
                     lievitoMadreControls
