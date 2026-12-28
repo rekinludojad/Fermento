@@ -50,11 +50,7 @@ enum KreatorBriefParser {
         if let match = firstMatch(#"(\d+(?:[.,]\d+)?)\s*g\b"#, in: folded) {
             brief.ballWeightGrams = Double(match.replacingOccurrences(of: ",", with: "."))
         }
-        if let days = firstMatch(#"(\d+)\s*dni"#, in: folded), let value = Double(days) {
-            brief.hours = value * 24
-        } else if let hours = firstMatch(#"(\d+(?:[.,]\d+)?)\s*h\b"#, in: folded) {
-            brief.hours = Double(hours.replacingOccurrences(of: ",", with: "."))
-        }
+        brief.hours = fermentationHours(in: folded)
 
         if let pair = ovenPair(in: folded) {
             brief.ovenTopC = pair.top
@@ -142,6 +138,20 @@ enum KreatorBriefParser {
         }
         next.name = KreatorMath.generatedName(for: next)
         return next
+    }
+
+
+    private static func fermentationHours(in folded: String) -> Double? {
+        let pattern = #"(\d+(?:[.,]\d+)?)\s*(dni|doby|dobe|godzin|godziny|godzina|godz|h)\b"#
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: folded, range: NSRange(folded.startIndex..., in: folded)),
+              let valueRange = Range(match.range(at: 1), in: folded),
+              let unitRange = Range(match.range(at: 2), in: folded),
+              let value = Double(folded[valueRange].replacingOccurrences(of: ",", with: ".")) else {
+            return nil
+        }
+        let unit = String(folded[unitRange])
+        return FermentationDuration.clamp(value * (["dni", "doby", "dobe"].contains(unit) ? 24 : 1))
     }
 
     private static func matchedFlours(in folded: String, extras: [FlourRecord]) -> [FlourRecord] {
