@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     defaults:
       run:
         working-directory: ios-app
@@ -54,6 +54,7 @@ jobs:
             -project PizzApp.xcodeproj \
             -scheme PizzApp \
             -destination "$DEST" \
+            -parallel-testing-enabled NO \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Build unsigned IPA
