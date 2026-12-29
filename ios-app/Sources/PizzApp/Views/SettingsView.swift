@@ -183,7 +183,7 @@ struct SettingsView: View {
                                     get: { store.alarmsEnabled },
                                     set: { store.setAlarmsEnabled($0) }
                                 ))
-                                Text("Powiadomienia przypominają o każdym kroku. AlarmKit na iOS 27 budzi nawet przy wyciszonym iPhonie, jeśli wyrazisz zgodę.")
+                                Text("Przypomnienia obejmują tylko kluczowe etapy: lodówkę, kulkowanie, ogrzewanie i wypiek. Drobne kroki mieszania nie wysyłają już osobnych powiadomień. AlarmKit używa tych samych kluczowych etapów.")
                                     .font(.subheadline)
                                     .foregroundStyle(theme.secondary)
                             }

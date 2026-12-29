@@ -4,6 +4,7 @@ import Combine
 struct BatchDetailView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.pizzTheme) private var theme
+    @Environment(\.dismiss) private var dismiss
     let batchID: UUID
     @State private var now = Date()
     @State private var editingEntry: FermentationLogEntry?
@@ -12,6 +13,7 @@ struct BatchDetailView: View {
     @State private var archiveAfterReview = false
     @State private var showRescue = false
     @State private var shareURL: URL?
+    @State private var showDeleteConfirmation = false
 
     private let ticker = Timer.publish(every: 20, on: .main, in: .common).autoconnect()
 
@@ -151,6 +153,17 @@ struct BatchDetailView: View {
                                 showBakeReview = true
                             }
                         }
+
+                        Button(role: .destructive) {
+                            showDeleteConfirmation = true
+                        } label: {
+                            Label("Usuń partię i jej przypomnienia", systemImage: "trash")
+                                .font(.headline)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 14)
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.red)
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 20)
@@ -179,6 +192,21 @@ struct BatchDetailView: View {
         .sheet(isPresented: $showRescue) {
             BatchRescueSheet(batchID: batchID)
                 .environmentObject(store)
+        }
+        .confirmationDialog(
+            "Usunąć tę partię ciasta?",
+            isPresented: $showDeleteConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Usuń partię i przypomnienia", role: .destructive) {
+                if let batch = store.batch(id: batchID) {
+                    store.deleteBatch(batch)
+                }
+                dismiss()
+            }
+            Button("Anuluj", role: .cancel) {}
+        } message: {
+            Text("Partia zostanie trwale usunięta z historii, a jej powiadomienia i alarmy zostaną anulowane.")
         }
     }
 

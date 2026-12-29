@@ -54,7 +54,10 @@ final class AlarmService {
     #if canImport(AlarmKit)
     @available(iOS 26.0, *)
     private func scheduleAlarmKit(for batch: DoughBatch) async {
-        let upcoming = batch.steps.filter { !$0.isComplete && $0.scheduledAt > Date() }.prefix(3)
+        let importantKinds: Set<GuideStepKind> = [.fridgeIn, .balling, .temper, .bake]
+        let upcoming = batch.steps.filter {
+            importantKinds.contains($0.kind) && !$0.isComplete && $0.scheduledAt > Date()
+        }.prefix(3)
         var ids: [UUID] = []
         for step in upcoming {
             let id = UUID()
