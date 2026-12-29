@@ -163,12 +163,12 @@ final class AppStore: ObservableObject {
     }
 
     @discardableResult
-    func startBatch(from recipe: DoughRecipe, start: Date = Date(), name: String? = nil, applyLastAdjustment: Bool = true) -> DoughBatch {
+    func startBatch(from recipe: DoughRecipe, start: Date = Date(), name: String? = nil, applyLastAdjustment: Bool = true, customSteps: [GuideStep]? = nil) -> DoughBatch {
         var working = recipe
         if applyLastAdjustment, let outcome = lastOutcome(for: recipe) {
             working = ShiftAdjustment.suggestion(for: outcome).apply(to: recipe)
         }
-        let steps = GuidedSchedule.makeSteps(for: working, start: start)
+        let steps = (customSteps ?? GuidedSchedule.makeSteps(for: working, start: start)).sorted { $0.scheduledAt < $1.scheduledAt }
         let batch = DoughBatch(
             recipeID: recipe.id,
             name: name ?? recipe.name,

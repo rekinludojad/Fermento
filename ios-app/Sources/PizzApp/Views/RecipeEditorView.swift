@@ -29,12 +29,17 @@ struct RecipeEditorView: View {
     @State private var aiBusy = false
     @State private var aiApplyMessage: String?
     @State private var expertMode = false
+    @State private var scheduleStart: Date
+    @State private var scheduleSteps: [GuideStep]
     @StateObject private var chefAI = KreatorChefAI()
 
     private let quickFlourIDs = ["caputo-saccorosso", "caputo-pizzeria", "caputo-nuvola", "caputo-manitoba"]
 
     init(recipe: DoughRecipe, presentation: RecipeEditorPresentation = .sheet) {
+        let start = Date()
         _recipe = State(initialValue: recipe)
+        _scheduleStart = State(initialValue: start)
+        _scheduleSteps = State(initialValue: GuidedSchedule.makeSteps(for: recipe, start: start))
         self.presentation = presentation
     }
 
@@ -318,8 +323,8 @@ struct RecipeEditorView: View {
                 adaptationCard
                 prefermentCard
                 ddtCard
-                scheduleCard
             }
+            scheduleCard
             actionCard
         }
     }
@@ -806,33 +811,77 @@ struct RecipeEditorView: View {
     }
 
     private var scheduleCard: some View {
-        let steps = GuidedSchedule.makeSteps(for: recipe, start: Date())
-        return ArtisanCard {
-            VStack(alignment: .leading, spacing: 8) {
+        ArtisanCard {
+            VStack(alignment: .leading, spacing: 12) {
                 CardHeader(
-                    title: "Harmonogram z godzinami",
-                    subtitle: "Kiedy mieszać, kiedy do lodówki i kiedy wyjąć kule przed pieczeniem.",
+                    title: "Edytuj kroki procesu",
+                    subtitle: "Zmień nazwę i dokładną datę każdego etapu. Twoje ustawienia trafią do nowej partii i przypomnień.",
                     systemImage: "calendar"
                 )
-                Text(recommendation.scheduleNote)
-                    .foregroundStyle(theme.text)
-                metric("Wyrastanie w kuchni", PolishFormat.decimal(recommendation.bulkHours, digits: 1) + " h")
-                metric("Lodówka", PolishFormat.decimal(recommendation.fridgeHours, digits: 1) + " h")
-                metric("Ogrzewanie", PolishFormat.decimal(recommendation.temperHours, digits: 1) + " h")
-                ForEach(steps) { step in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(TimeFormat.dayClock.string(from: step.scheduledAt))
-                            .font(.caption.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(theme.accent)
-                        Text(step.title)
+                HStack {
+                    Text("Start harmonogramu")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(theme.text)
+                    Spacer()
+                    DatePicker("Start", selection: $scheduleStart, displayedComponents: [.date, .hourAndMinute])
+                        .labelsHidden()
+                        .onChange(of: scheduleStart) { _, _ in
+                            resetSchedule()
+                        }
+                }
+                ForEach(scheduleSteps) { step in
+                    VStack(alignment: .leading, spacing: 8) {
+                        TextField("Nazwa kroku", text: titleBinding(for: step.id))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(theme.text)
-                        StepGuideCard(batch: nil, recipe: recipe, step: step, compact: true)
+                        HStack {
+                            Text(step.kind.polishTitle)
+                                .font(.caption)
+                                .foregroundStyle(theme.secondary)
+                            Spacer()
+                            DatePicker("Termin", selection: dateBinding(for: step.id), displayedComponents: [.date, .hourAndMinute])
+                                .labelsHidden()
+                        }
                     }
-                    .padding(.vertical, 2)
+                    .padding(12)
+                    .background(theme.background, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
+                Button("Przywróć automatyczny harmonogram") {
+                    resetSchedule()
+                    Haptics.tap()
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(theme.accent)
+                Text("Możesz ustawić własne godziny autolizy, dodania zakwasu, składania, lodówki, kulkowania, ogrzewania i wypieku. Kolejność jest automatycznie sortowana według czasu.")
+                    .font(.caption)
+                    .foregroundStyle(theme.secondary)
             }
         }
+    }
+
+    private func dateBinding(for id: UUID) -> Binding<Date> {
+        Binding(
+            get: { scheduleSteps.first(where: { $0.id == id })?.scheduledAt ?? scheduleStart },
+            set: { newDate in
+                guard let index = scheduleSteps.firstIndex(where: { $0.id == id }) else { return }
+                scheduleSteps[index].scheduledAt = newDate
+                scheduleSteps.sort { $0.scheduledAt < $1.scheduledAt }
+            }
+        )
+    }
+
+    private func titleBinding(for id: UUID) -> Binding<String> {
+        Binding(
+            get: { scheduleSteps.first(where: { $0.id == id })?.title ?? "" },
+            set: { newTitle in
+                guard let index = scheduleSteps.firstIndex(where: { $0.id == id }) else { return }
+                scheduleSteps[index].title = newTitle
+            }
+        )
+    }
+
+    private func resetSchedule() {
+        scheduleSteps = GuidedSchedule.makeSteps(for: recipe, start: scheduleStart)
     }
 
     private var actionCard: some View {
@@ -1024,7 +1073,7 @@ struct RecipeEditorView: View {
     private func startGeneratedBatch() {
         let copy = preparedRecipe()
         recipe = copy
-        store.startBatch(from: copy, name: copy.name, applyLastAdjustment: false)
+        store.startBatch(from: copy, start: scheduleStart, name: copy.name, applyLastAdjustment: false, customSteps: scheduleSteps)
         saveMessage = "Partia ruszyła. Harmonogram jest na Kuchni."
         if presentation == .sheet {
             dismiss()
