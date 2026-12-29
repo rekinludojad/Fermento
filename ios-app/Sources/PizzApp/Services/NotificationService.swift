@@ -24,7 +24,7 @@ final class NotificationService: NotificationScheduling {
         guard enabled else { return }
         let center = UNUserNotificationCenter.current()
         // Only meaningful production milestones should interrupt the user.
-        let importantKinds: Set<GuideStepKind> = [.fridgeIn, .balling, .temper, .bake]
+        let importantKinds: Set<GuideStepKind> = [.autolyse, .addLeaven, .fridgeIn, .balling, .temper, .bake]
         for step in batch.steps where importantKinds.contains(step.kind) && !step.isComplete && step.scheduledAt > Date().addingTimeInterval(-60) {
             let content = UNMutableNotificationContent()
             content.title = batch.name

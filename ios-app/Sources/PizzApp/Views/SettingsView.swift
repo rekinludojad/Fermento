@@ -183,7 +183,7 @@ struct SettingsView: View {
                                     get: { store.alarmsEnabled },
                                     set: { store.setAlarmsEnabled($0) }
                                 ))
-                                Text("Przypomnienia obejmują tylko kluczowe etapy: lodówkę, kulkowanie, ogrzewanie i wypiek. Drobne kroki mieszania nie wysyłają już osobnych powiadomień. AlarmKit używa tych samych kluczowych etapów.")
+                                Text("Przypomnienia obejmują kluczowe etapy: autolizę, dodanie zakwasu lub drożdży, lodówkę, kulkowanie, ogrzewanie i wypiek. Pozostałe drobne kroki mieszania nie wysyłają osobnych powiadomień. AlarmKit używa tych samych etapów.")
                                     .font(.subheadline)
                                     .foregroundStyle(theme.secondary)
                             }
