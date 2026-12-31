@@ -114,26 +114,6 @@ struct DashboardView: View {
                                     }
                                 }
 
-                                NavigationLink {
-                                    ProductionPlannerView()
-                                } label: {
-                                    compactLink(
-                                        title: "Planer i magazyn",
-                                        subtitle: "Zmiany, wsteczny harmonogram i wydanie mąki."
-                                    )
-                                }
-                                .buttonStyle(.plain)
-
-                                NavigationLink {
-                                    KitchenToolsScreen()
-                                } label: {
-                                    compactLink(
-                                        title: "Narzędzia zmiany",
-                                        subtitle: "Dokrętka, kuwety, ściągawka i resztki ciasta."
-                                    )
-                                }
-                                .buttonStyle(.plain)
-
                                 HStack {
                                     SectionLabel(text: "Aktywne partie")
                                     Spacer()

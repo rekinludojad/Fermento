@@ -112,17 +112,17 @@ struct SettingsView: View {
                         ArtisanCard {
                             VStack(alignment: .leading, spacing: 10) {
                                 SectionLabel(text: "Mikser i piec")
-                                EditableSliderRow(
-                                    title: "Dzieża",
-                                    value: Binding(
-                                        get: { store.mixerCapacityKg },
-                                        set: { store.setMixerCapacity($0) }
-                                    ),
-                                    range: 5...40,
-                                    step: 1,
-                                    unit: "kg",
-                                    digits: 0
-                                )
+                                Text("Maxima MSM 50 · misa 50 l")
+                                    .font(.headline)
+                                    .foregroundStyle(theme.text)
+                                Text("Wsad minimalny: 15 kg ciasta. Maksymalnie: 32 kg ciasta lub 20 kg mąki. Szczegóły i kalkulator wsadów znajdziesz w Menu → Mikser.")
+                                    .font(.subheadline)
+                                    .foregroundStyle(theme.secondary)
+                                NavigationLink("Otwórz kartę miksera") {
+                                    MixerHubView()
+                                }
+                                .font(.headline)
+                                .foregroundStyle(theme.accent)
                                 ForEach(store.ovenProfiles) { oven in
                                     Button {
                                         store.selectOven(oven)
@@ -166,7 +166,7 @@ struct SettingsView: View {
                         ArtisanCard {
                             VStack(alignment: .leading, spacing: 8) {
                                 SectionLabel(text: "Doradca na żywo")
-                                Text("Doradca działa lokalnie. Gdy Apple Intelligence jest dostępne, odpowiada modelem na urządzeniu. W przeciwnym razie korzysta z reguł fermentacji i bazy wiedzy — bez sieci.")
+                                Text("PizzApp nie wysyła pytań do zewnętrznego API. Na zgodnym urządzeniu i przy dostępności Apple Intelligence chat i opis AI w Kreatorze korzystają z Foundation Models uruchamianego na iPhonie. Do odpowiedzi dołączamy wybraną recepturę, mąkę, harmonogram, aktualny etap, dziennik i pomiary temperatury. Gdy model jest wyłączony, niedostępny albo niegotowy, działa lokalny Doradca regułowy. Obliczenia receptury, DDT i krzywej fermentacji wykonują osobne algorytmy matematyczne, a nie model językowy.")
                                     .font(.subheadline)
                                     .foregroundStyle(theme.secondary)
                             }

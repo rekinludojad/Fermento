@@ -21,14 +21,10 @@ struct AdvisorView: View {
     @State private var didSendInitialQuestion = false
 
     private let chips = [
-        "Jak zrobić rinfresco Lievito Madre?",
-        "85 kulek — jak podzielić na wsady?",
+        "Czy cała partia wejdzie do Maxima MSM 50?",
         "Ciasto klei się w dzieży — co robić?",
-        "Większe ranty w piecu 450/350°C",
-        "Kulki przefermentowały — jak uratować?",
-        "Ciasto za szybko rośnie",
-        "Kiedy dać do lodówki?",
-        "Czy już kulkować?"
+        "Czy już kulkować?",
+        "Czy fermentacja jest w dobrym oknie?"
     ]
 
     var body: some View {
@@ -49,7 +45,10 @@ struct AdvisorView: View {
                             header
                             batchPicker
                             contextCard
-                            chipsRow
+                            if messages.isEmpty {
+                                emptyState
+                                chipsRow
+                            }
                             ForEach(messages) { message in
                                 bubble(message)
                                     .id(message.id)
@@ -99,63 +98,97 @@ struct AdvisorView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Doradca na żywo")
-                .font(embedsNavigation ? .largeTitle.weight(.semibold) : .title2.weight(.semibold))
-                .fontDesign(.serif)
-                .foregroundStyle(theme.text)
-            Text(advisor.availability.polishLabel)
-                .font(.subheadline)
-                .foregroundStyle(theme.secondary)
+        HStack(spacing: 12) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(theme.accent)
+                .frame(width: 44, height: 44)
+                .background(theme.card, in: Circle())
+            VStack(alignment: .leading, spacing: 3) {
+                Text("PizzApp AI")
+                    .font(.title2.weight(.semibold))
+                    .fontDesign(.serif)
+                    .foregroundStyle(theme.text)
+                Text(advisor.availability.polishLabel)
+                    .font(.caption)
+                    .foregroundStyle(theme.secondary)
+            }
+            Spacer(minLength: 0)
         }
+        .padding(.top, 4)
     }
 
     private var batchPicker: some View {
-        ArtisanCard {
-            VStack(alignment: .leading, spacing: 10) {
-                SectionLabel(text: "Partia w kontekście")
-                if store.activeBatches.isEmpty {
-                    Text("Brak aktywnych partii. Możesz pytać ogólnie albo uruchomić ciasto w Kreatorze.")
-                        .font(.subheadline)
-                        .foregroundStyle(theme.secondary)
-                } else {
-                    Picker("Partia", selection: Binding(
-                        get: { selectedBatchID ?? store.urgentBatch?.id },
-                        set: { selectedBatchID = $0 }
-                    )) {
-                        ForEach(store.activeBatches) { batch in
-                            Text(batch.name).tag(Optional(batch.id))
-                        }
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("KONTEKST")
+                    .font(.caption.weight(.bold))
+                    .tracking(1)
+                    .foregroundStyle(theme.secondary)
+                Text(selectedBatch?.name ?? "Pytania ogólne")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(theme.text)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            if !store.activeBatches.isEmpty {
+                Picker("Partia", selection: Binding(
+                    get: { selectedBatchID ?? store.urgentBatch?.id },
+                    set: { selectedBatchID = $0 }
+                )) {
+                    ForEach(store.activeBatches) { batch in
+                        Text(batch.name).tag(Optional(batch.id))
                     }
-                    .pickerStyle(.menu)
                 }
+                .pickerStyle(.menu)
+                .labelsHidden()
+            } else {
+                Image(systemName: "bubble.left.and.bubble.right")
+                    .foregroundStyle(theme.secondary)
             }
         }
+        .padding(12)
+        .background(theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(theme.cardStroke, lineWidth: 1))
     }
 
     @ViewBuilder
     private var contextCard: some View {
         if let context = selectedContext {
-            ArtisanCard {
-                VStack(alignment: .leading, spacing: 8) {
-                    SectionLabel(text: "Dołączony kontekst")
-                    Text(context.doughName)
-                        .font(.headline)
-                        .foregroundStyle(theme.text)
-                    Text("\(context.styleName) · hydracja \(TimeFormat.percent(context.hydrationPercent)) · W \(Int(context.flourW.rounded()))")
-                        .font(.subheadline)
-                        .foregroundStyle(theme.secondary)
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(context.currentStepTitle)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(theme.accent)
+                    Text("\(context.styleName) · \(TimeFormat.percent(context.hydrationPercent)) hydracji · W \(Int(context.flourW.rounded()))")
+                        .font(.caption)
+                        .foregroundStyle(theme.secondary)
                     if let next = context.nextScheduledAt {
-                        Text(TimeFormat.dayClock.string(from: next) + " · postęp \(Int((context.progress * 100).rounded()))%")
+                        Text(TimeFormat.dayClock.string(from: next))
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(theme.secondary)
                     }
                 }
+                Spacer()
+                Text("\(Int((context.progress * 100).rounded()))%")
+                    .font(.title3.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(theme.text)
             }
+            .padding(12)
+            .background(theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
+    }
+
+    private var emptyState: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Co dziś robimy z ciastem?")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(theme.text)
+            Text("Zapytaj o recepturę, temperaturę wody, wyrabianie, fermentację albo ratowanie ciasta. Aktywna partia jest dołączana automatycznie.")
+                .font(.subheadline)
+                .foregroundStyle(theme.secondary)
+        }
+        .padding(.vertical, 12)
     }
 
     private var chipsRow: some View {
@@ -252,7 +285,7 @@ private struct AdvisorTitleModifier: ViewModifier {
     func body(content: Content) -> some View {
         if enabled {
             content
-                .navigationTitle("Doradca")
+                .navigationTitle("AI PizzApp")
                 .navigationBarTitleDisplayMode(.inline)
         } else {
             content

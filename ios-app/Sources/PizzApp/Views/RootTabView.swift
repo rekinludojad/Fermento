@@ -9,20 +9,20 @@ struct RootTabView: View {
         ZStack(alignment: .top) {
             TabView(selection: $store.selectedTab) {
                 DashboardView()
-                    .tabItem { Label("Kuchnia", systemImage: "flame.fill") }
+                    .tabItem { Label("Start", systemImage: "flame.fill") }
                     .tag(KitchenTab.kitchen)
+                LibraryView()
+                    .tabItem { Label("Ciasta", systemImage: "square.grid.2x2.fill") }
+                    .tag(KitchenTab.recipes)
                 KreatorView()
                     .tabItem { Label("Kreator", systemImage: "slider.horizontal.3") }
                     .tag(KitchenTab.kreator)
-                FermentationHubView()
-                    .tabItem { Label("Fermentacja", systemImage: "chart.xyaxis.line") }
-                    .tag(KitchenTab.fermentation)
                 AdvisorTabView()
-                    .tabItem { Label("Doradca", systemImage: "sparkles") }
+                    .tabItem { Label("AI", systemImage: "sparkles") }
                     .tag(KitchenTab.advisor)
-                KnowledgeHubView()
-                    .tabItem { Label("Wiedza", systemImage: "leaf.fill") }
-                    .tag(KitchenTab.knowledge)
+                MenuHubView()
+                    .tabItem { Label("Menu", systemImage: "line.3.horizontal") }
+                    .tag(KitchenTab.menu)
             }
             .toolbarBackground(theme.card, for: .tabBar)
             .toolbarBackground(.visible, for: .tabBar)

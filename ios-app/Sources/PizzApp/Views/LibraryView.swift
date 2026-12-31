@@ -7,6 +7,26 @@ struct LibraryView: View {
     @State private var editorRecipe: DoughRecipe?
     @State private var showNew = false
     @State private var goldenBalls: [UUID: Int] = [:]
+    @State private var selectedFilter: RecipeLibraryFilter = .all
+
+    private var visibleGoldenRecipes: [DoughRecipe] {
+        filterRecipes(store.goldenRecipes)
+    }
+
+    private var visibleRecipes: [DoughRecipe] {
+        filterRecipes(store.filteredRecipes.filter { !$0.isGolden })
+    }
+
+    private func filterRecipes(_ recipes: [DoughRecipe]) -> [DoughRecipe] {
+        switch selectedFilter {
+        case .all:
+            return recipes
+        case .favorites:
+            return recipes.filter { $0.isFavorite }
+        case .style(let style):
+            return recipes.filter { $0.style == style }
+        }
+    }
 
     var body: some View {
         if embedsNavigation {
@@ -21,18 +41,21 @@ struct LibraryView: View {
             ScreenBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    SectionLabel(text: "Zapisane nastawy z Kreatora")
-                    if !store.goldenRecipes.isEmpty {
-                        ForEach(store.goldenRecipes) { recipe in
+                    SectionLabel(text: "Znajdź swoje ciasto")
+                    filterBar
+                    if !visibleGoldenRecipes.isEmpty {
+                        SectionLabel(text: "Złote receptury")
+                        ForEach(visibleGoldenRecipes) { recipe in
                             goldenCard(recipe)
                         }
                     }
-                    if store.filteredRecipes.isEmpty {
+                    SectionLabel(text: "Zapisane receptury · \\(visibleRecipes.count)")
+                    if visibleRecipes.isEmpty && visibleGoldenRecipes.isEmpty {
                         ArtisanCard {
-                            EmptyKitchen(title: "Brak zapisanych ciast", subtitle: "Ułóż ciasto w Kreatorze i zapisz je tutaj, żeby wracać do ulubionych nastaw.")
+                            EmptyKitchen(title: "Brak ciast w tej kategorii", subtitle: "Zmień filtr albo ułóż nową recepturę w Kreatorze.")
                         }
                     }
-                    ForEach(store.filteredRecipes) { recipe in
+                    ForEach(visibleRecipes) { recipe in
                         recipeCard(recipe)
                     }
                 }
@@ -64,6 +87,35 @@ struct LibraryView: View {
         .sheet(isPresented: $showNew) {
             RecipeEditorView(recipe: KreatorMath.seededRecipe(oven: store.activeOven))
         }
+    }
+
+    private var filterBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                filterChip("Wszystkie", filter: .all)
+                filterChip("Ulubione", filter: .favorites)
+                ForEach(PizzaStyle.allCases) { style in
+                    filterChip(style.polishName, filter: .style(style))
+                }
+            }
+        }
+    }
+
+    private func filterChip(_ title: String, filter: RecipeLibraryFilter) -> some View {
+        let selected = selectedFilter == filter
+        return Button {
+            selectedFilter = filter
+            Haptics.tap()
+        } label: {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(selected ? .white : theme.text)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .background(selected ? theme.accent : theme.card, in: Capsule())
+                .overlay(Capsule().stroke(selected ? theme.accent : theme.cardStroke, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
     }
 
     private func goldenCard(_ recipe: DoughRecipe) -> some View {
@@ -162,4 +214,11 @@ struct LibraryView: View {
             }
         }
     }
+}
+
+
+private enum RecipeLibraryFilter: Hashable {
+    case all
+    case favorites
+    case style(PizzaStyle)
 }

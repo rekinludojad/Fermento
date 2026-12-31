@@ -4,10 +4,10 @@ import WidgetKit
 
 enum KitchenTab: Int, Hashable {
     case kitchen = 0
-    case kreator = 1
-    case fermentation = 2
+    case recipes = 1
+    case kreator = 2
     case advisor = 3
-    case knowledge = 4
+    case menu = 4
 }
 
 @MainActor
