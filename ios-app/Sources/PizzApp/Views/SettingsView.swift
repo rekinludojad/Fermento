@@ -10,6 +10,7 @@ struct SettingsView: View {
     @State private var showImporter = false
     @State private var message: String?
     @State private var showHistory = false
+    @StateObject private var advisor = LiveDoughAdvisor()
     var embedsNavigation: Bool = true
 
     var body: some View {
@@ -33,6 +34,39 @@ struct SettingsView: View {
                                     .foregroundStyle(theme.text)
                                 Text("Narzędzie pizzaiolo: ciasta od 4 godzin do 7 dni fermentacji, kilka partii naraz. Wszystko zostaje na iPhonie.")
                                     .foregroundStyle(theme.secondary)
+                            }
+                        }
+
+                        ArtisanCard {
+                            VStack(alignment: .leading, spacing: 10) {
+                                HStack(spacing: 8) {
+                                    Image(systemName: "sparkles")
+                                        .foregroundStyle(theme.accent)
+                                    SectionLabel(text: "PIZZAPP AI")
+                                    Spacer()
+                                    Text(advisor.availability.polishLabel)
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(theme.accent)
+                                        .multilineTextAlignment(.trailing)
+                                }
+                                Text("Chat i podpowiedzi Kreatora korzystają z Apple Foundation Models na iPhonie, jeśli model jest dostępny. Wtedy odpowiedzi powstają lokalnie i mogą działać bez internetu. Gdy model jest niedostępny, aplikacja przełącza się na lokalnego Doradcę regułowego.")
+                                    .font(.subheadline)
+                                    .foregroundStyle(theme.secondary)
+                                Text("Ważne: Apple nie wymienia obecnie języka polskiego na liście języków obsługiwanych przez Apple Intelligence. Model może próbować odpowiadać po polsku, ale jakość nie jest gwarantowana. Sprawdzamy dostępność modelu na urządzeniu, nie zakładamy, że polski jest oficjalnie obsługiwany.")
+                                    .font(.caption)
+                                    .foregroundStyle(theme.secondary)
+                                Button {
+                                    advisor.refreshAvailability()
+                                    store.selectedTab = .advisor
+                                } label: {
+                                    Label("Otwórz pełny chat AI", systemImage: "bubble.left.and.bubble.right")
+                                        .font(.headline)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 12)
+                                        .background(theme.background, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                        .foregroundStyle(theme.text)
+                                }
+                                .buttonStyle(.plain)
                             }
                         }
 
