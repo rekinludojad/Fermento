@@ -165,6 +165,7 @@ final class KreatorChefAI: ObservableObject {
     private func foundationInsight(state: KreatorReviewState, recommendation: AdaptationResult) async throws -> String {
         let session = LanguageModelSession(instructions: """
         Jesteś pizzaiolo w PizzApp. Odpowiadasz wyłącznie po polsku, krótko, maksymalnie 80 słów.
+        Użytkownik ma spiralny mikser Maxima MSM 50: 15 kg minimalnego wsadu, maksymalnie 32 kg ciasta i 20 kg mąki. Nie dziel receptury, jeśli cała mieści się w tych limitach.
         Nie wymyślaj pomiarów spoza kontekstu. Nie proponuj nadpisywania pól oznaczonych Ręcznie.
         """)
         let locks = state.locks.manual.map(\.rawValue).sorted().joined(separator: ", ")

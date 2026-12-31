@@ -14,6 +14,8 @@ struct AdvisorBatchContext: Codable, Equatable, Hashable {
     var doughName: String
     var styleName: String
     var flourBlend: String
+    var totalDoughGrams: Double
+    var totalFlourGrams: Double
     var flourW: Double
     var hydrationPercent: Double
     var saltPercent: Double
@@ -49,7 +51,8 @@ struct AdvisorBatchContext: Codable, Equatable, Hashable {
     func kitchenSummary() -> String {
         var lines: [String] = [
             "Partia: \(doughName) (\(styleName))",
-            "Mąka: \(flourBlend), W \(Int(flourW.rounded()))",
+            "Mąka: \(flourBlend), razem \(TimeFormat.grams(totalFlourGrams)), W \(Int(flourW.rounded()))",
+            "Cała partia: \(TimeFormat.grams(totalDoughGrams)) ciasta",
             "Hydracja \(TimeFormat.percent(hydrationPercent)), sól \(TimeFormat.percent(saltPercent)), oliwa \(TimeFormat.percent(oilPercent))",
             "Zaczyn: \(leaveningName) \(TimeFormat.percent(leaveningPercent))",
             "Plan fermentacji: \(Int(targetFermentationHours.rounded())) h, \(workflowName)",
@@ -102,11 +105,14 @@ enum AdvisorContextBuilder {
             .map { "\($0.name) \(TimeFormat.percent($0.percent))" }
             .joined(separator: ", ")
         let step = batch.currentStep
+        let scaled = DoughMath.scale(batch.recipe)
         return AdvisorBatchContext(
             batchID: batch.id,
             doughName: batch.name,
             styleName: batch.recipe.style.polishName,
             flourBlend: blend,
+            totalDoughGrams: scaled.totalDoughGrams,
+            totalFlourGrams: scaled.totalFlourGrams,
             flourW: batch.recipe.flourW,
             hydrationPercent: batch.recipe.hydrationPercent,
             saltPercent: batch.recipe.saltPercent,

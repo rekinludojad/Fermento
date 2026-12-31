@@ -175,24 +175,35 @@ enum ShiftAdjustment {
 struct MixerLoad: Identifiable, Equatable {
     var id: Int
     var doughGrams: Double
+    var flourGrams: Double
     var ingredients: [ScaledIngredient]
 }
 
 enum MixerSplitMath {
-    static func split(recipe: DoughRecipe, capacityKg: Double) -> [MixerLoad] {
+    static let minimumDoughKg = 15.0
+    static let maximumDoughKg = 32.0
+    static let maximumFlourKg = 20.0
+    static let bowlCapacityLitres = 50.0
+    static let spiralRPM = [120, 240]
+    static let bowlRPM = [15, 30]
+
+    static func split(recipe: DoughRecipe, capacityKg: Double = maximumDoughKg) -> [MixerLoad] {
         let scaled = DoughMath.scale(recipe)
-        let capacity = max(capacityKg, 1) * 1000
-        let total = scaled.totalDoughGrams
-        let loads = max(Int(ceil(total / capacity)), 1)
-        let each = total / Double(loads)
-        let factor = each / max(total, 1)
-        return (1...loads).map { index in
+        let doughCapacity = min(max(capacityKg, minimumDoughKg), maximumDoughKg) * 1000
+        let flourCapacity = maximumFlourKg * 1000
+        let doughLoads = Int(ceil(scaled.totalDoughGrams / doughCapacity))
+        let flourLoads = Int(ceil(scaled.totalFlourGrams / flourCapacity))
+        let loadCount = max(max(doughLoads, flourLoads), 1)
+        let divisor = Double(loadCount)
+
+        return (1...loadCount).map { index in
             MixerLoad(
                 id: index,
-                doughGrams: each,
+                doughGrams: scaled.totalDoughGrams / divisor,
+                flourGrams: scaled.totalFlourGrams / divisor,
                 ingredients: scaled.ingredients.map { item in
                     var copy = item
-                    copy.grams = item.grams * factor
+                    copy.grams = item.grams / divisor
                     return copy
                 }
             )

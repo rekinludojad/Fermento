@@ -162,7 +162,23 @@ enum FallbackDoughAdvisor {
     }
 
     private static func mixerAnswer(_ context: AdvisorBatchContext) -> String {
-        "Przy większej partii, na przykład 85 kulkach, nie wrzucaj całego ciasta do jednej dzieży. Podziel masę na wsady mieszczące się w mikserze, zwykle do około 15 kg, i każdy wsad wyrób osobno do 23–25°C. Potem połącz kule w kuwetach. Aktualna partia: \(context.doughName), krok \(context.currentStepTitle)."
+        let doughKg = context.totalDoughGrams / 1000
+        let flourKg = context.totalFlourGrams / 1000
+        let fitsMaximum = doughKg <= MixerSplitMath.maximumDoughKg && flourKg <= MixerSplitMath.maximumFlourKg
+        let recommendation: String
+        if doughKg < MixerSplitMath.minimumDoughKg {
+            recommendation = "Ta partia jest poniżej minimalnego wsadu 15 kg."
+        } else if fitsMaximum {
+            recommendation = "Cała partia mieści się w jednym wsadzie. Nie dziel jej."
+        } else {
+            let count = max(
+                Int(ceil(doughKg / MixerSplitMath.maximumDoughKg)),
+                Int(ceil(flourKg / MixerSplitMath.maximumFlourKg)),
+                1
+            )
+            recommendation = "Przekracza limit, zaplanuj \(count) równych wsadów."
+        }
+        return "Maxima MSM 50: misa 50 l, minimum 15 kg ciasta, maksymalnie 32 kg ciasta i 20 kg mąki. Ta partia ma około \(PolishFormat.decimal(doughKg, digits: 2)) kg ciasta i \(PolishFormat.decimal(flourKg, digits: 2)) kg mąki. \(recommendation) Aktualny krok: \(context.currentStepTitle)."
     }
 
     private static func crustAnswer(_ context: AdvisorBatchContext) -> String {
@@ -178,7 +194,7 @@ enum FallbackDoughAdvisor {
             return "Rinfresco: jeśli matka spała w lodówce, zrób kąpiel wodną 10–15 min w wodzie około 38°C z łyżeczką cukru, odciśnij i osusz. Potem odśwież Pasta Madre 1:1:0,50 albo LiCoLi 1:1:1, plus około 100 g rezerwy. Trzymaj 26–28°C przez 3,5–4,5 h, aż zaczyn urośnie 2,5–3× i zapachnie słodkawo."
         }
         if matches(question, ["85", "wsad", "podziel", "dziez"]) {
-            return "85 kulek po 270 g to około 23 kg ciasta. Przy dzieży 15 kg zrób dwa wsady: najpierw około 12 kg, potem resztę. Każdy wsad wyrób osobno do 23–25°C, potem kulkuj i układaj w kuwetach 60×40 z odstępem."
+            return "Twój Maxima MSM 50 ma minimum 15 kg ciasta na wsad, ale maksymalnie 32 kg gotowego ciasta i 20 kg mąki. Przykład: 85 kulek po 270 g to 22,95 kg ciasta, więc mieści się w jednym wsadzie, o ile mąka nie przekracza 20 kg. Nie dziel tego automatycznie na dwie porcje."
         }
         if matches(question, ["klei", "klej", "dziez"]) {
             return "Gdy ciasto klei się w dzieży, nie dosypuj od razu mąki. Daj 10 minut odpoczynku, zwilż dłonie i sprawdź, czy woda nie była za ciepła. Jeśli hydracja jest wysoka, dolewaj resztę wody dopiero gdy gluten już trzyma."

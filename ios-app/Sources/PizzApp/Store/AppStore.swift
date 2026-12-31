@@ -24,7 +24,7 @@ final class AppStore: ObservableObject {
     @Published var activePresetID: UUID?
     @Published var ovenProfiles: [OvenProfile] = OvenProfile.builtIn
     @Published var activeOvenID: UUID?
-    @Published var mixerCapacityKg: Double = 15
+    @Published var mixerCapacityKg: Double = 32
     @Published var selectedTab: KitchenTab = .kitchen
     @Published var openedBatchID: UUID?
     @Published var kitchenBanner: String?
@@ -51,7 +51,7 @@ final class AppStore: ObservableObject {
             activePresetID = backup.activePresetID
             ovenProfiles = backup.ovenProfiles?.isEmpty == false ? backup.ovenProfiles! : OvenProfile.builtIn
             activeOvenID = backup.activeOvenID ?? ovenProfiles.first?.id
-            mixerCapacityKg = backup.mixerCapacityKg ?? 15
+            mixerCapacityKg = 32
         }
         if seedIfEmpty && recipes.isEmpty {
             recipes = StylePresets.librarySeed
@@ -248,7 +248,7 @@ final class AppStore: ObservableObject {
             activePresetID = backup.activePresetID
             ovenProfiles = backup.ovenProfiles?.isEmpty == false ? backup.ovenProfiles! : OvenProfile.builtIn
             activeOvenID = backup.activeOvenID ?? ovenProfiles.first?.id
-            mixerCapacityKg = backup.mixerCapacityKg ?? 15
+            mixerCapacityKg = 32
         }
     }
 
@@ -378,7 +378,7 @@ final class AppStore: ObservableObject {
     }
 
     func setMixerCapacity(_ kg: Double) {
-        mixerCapacityKg = max(kg, 1)
+        mixerCapacityKg = min(max(kg, 15), 32)
         persist()
     }
 
@@ -402,7 +402,7 @@ final class AppStore: ObservableObject {
         activePresetID = backup.activePresetID
         ovenProfiles = backup.ovenProfiles?.isEmpty == false ? backup.ovenProfiles! : OvenProfile.builtIn
         activeOvenID = backup.activeOvenID ?? ovenProfiles.first?.id
-        mixerCapacityKg = backup.mixerCapacityKg ?? 15
+        mixerCapacityKg = 32
         persist()
         Task { await notifications.rescheduleAll(batches: activeBatches) }
         for batch in activeBatches {
