@@ -171,11 +171,9 @@ enum FallbackDoughAdvisor {
         } else if fitsMaximum {
             recommendation = "Cała partia mieści się w jednym wsadzie. Nie dziel jej."
         } else {
-            let count = max(
-                Int(ceil(doughKg / MixerSplitMath.maximumDoughKg)),
-                Int(ceil(flourKg / MixerSplitMath.maximumFlourKg)),
-                1
-            )
+            let doughLoadCount = Int(ceil(doughKg / MixerSplitMath.maximumDoughKg))
+            let flourLoadCount = Int(ceil(flourKg / MixerSplitMath.maximumFlourKg))
+            let count = max(max(doughLoadCount, flourLoadCount), 1)
             recommendation = "Przekracza limit, zaplanuj \(count) równych wsadów."
         }
         return "Maxima MSM 50: misa 50 l, minimum 15 kg ciasta, maksymalnie 32 kg ciasta i 20 kg mąki. Ta partia ma około \(PolishFormat.decimal(doughKg, digits: 2)) kg ciasta i \(PolishFormat.decimal(flourKg, digits: 2)) kg mąki. \(recommendation) Aktualny krok: \(context.currentStepTitle)."
