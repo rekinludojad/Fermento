@@ -3,78 +3,60 @@ import SwiftUI
 struct MenuHubView: View {
     @Environment(\.pizzTheme) private var theme
     @EnvironmentObject private var store: AppStore
-    private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+    @State private var search = ""
 
     var body: some View {
         NavigationStack {
             ZStack {
                 ScreenBackground()
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
-                        ArtisanCard {
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text("Centrum PizzApp")
-                                    .font(.title2.weight(.semibold))
-                                    .fontDesign(.serif)
-                                    .foregroundStyle(theme.text)
-                                Text("Wszystkie narzędzia w jednym miejscu. Główne zakładki zostają lekkie, a ustawienia i dodatki są tutaj.")
-                                    .font(.subheadline)
-                                    .foregroundStyle(theme.secondary)
-                                HStack(spacing: 16) {
-                                    Label("\(store.activeBatches.count) aktywne", systemImage: "circle.grid.3x3.fill")
-                                    Label("\(store.recipes.count) ciast", systemImage: "book.closed")
-                                }
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(theme.accent)
-                            }
+                    VStack(alignment: .leading, spacing: 22) {
+                        header
+
+                        menuSection("PRODUKCJA I PLANOWANIE", subtitle: "Od receptury do gotowej zmiany") {
+                            item("Planer produkcji", "Rozpisz partie i godziny pracy", "calendar", ProductionPlannerView())
+                            item("Fermentacja", "Krzywa, temperatura i okno wypieku", "chart.xyaxis.line", FermentationHubView(embedsNavigation: false))
+                            item("Mikser Maxima MSM 50", "Wsady, limity mąki i ciasta", "arrow.triangle.2.circlepath", MixerHubView())
+                            item("Dokrętka awaryjna", "Policz ciasto, gdy brakuje kul", "bolt.fill", EmergencyDoughView())
                         }
 
-                        SectionLabel(text: "PRODUKCJA")
-                        LazyVGrid(columns: columns, spacing: 10) {
-                            menuLink("Fermentacja", subtitle: "Krzywa i okno wypieku", icon: "chart.xyaxis.line") {
-                                FermentationHubView(embedsNavigation: false)
-                            }
-                            menuLink("Planer produkcji", subtitle: "Zaplanowane zmiany", icon: "calendar") {
-                                ProductionPlannerView()
-                            }
-                            menuLink("Mikser", subtitle: "Maxima MSM 50 · wsady", icon: "arrow.triangle.2.circlepath") {
-                                MixerHubView()
-                            }
-                            menuLink("Narzędzia zmiany", subtitle: "Dokrętka, kuwety, resztki", icon: "wrench.and.screwdriver") {
-                                KitchenToolsScreen()
-                            }
+                        menuSection("CIASTO I RECEPTURY", subtitle: "Precyzyjne gramatury i praca z mąką") {
+                            item("Biblioteka mąk", "Parametry W, białko i fermentacja", "leaf", FlourAtlasView())
+                            item("Mieszanka mąk", "Oblicz proporcje pod docelowe W", "slider.horizontal.3", WBlenderView())
+                            item("Akademia ciasta", "Techniki od DDT po wypiek", "graduationcap", DoughAcademyView())
+                            item("Porady i słownik", "Techniki, pojęcia i szybkie odpowiedzi", "book.closed", KnowledgeListView())
                         }
 
-                        SectionLabel(text: "WIEDZA I HISTORIA")
-                        LazyVGrid(columns: columns, spacing: 10) {
-                            menuLink("Atlas i porady", subtitle: "Mąki, techniki, akademia", icon: "books.vertical") {
-                                KnowledgeHubView(embedsNavigation: false)
-                            }
-                            menuLink("Archiwum", subtitle: "Zamknięte partie i wypieki", icon: "archivebox") {
-                                HistoryView(showsNavigationTitle: false)
-                                    .navigationTitle("Archiwum")
-                            }
-                            menuLink("Porównaj partie", subtitle: "Dwa wypieki obok siebie", icon: "arrow.left.arrow.right") {
-                                BatchCompareView()
-                            }
-                            menuLink("Wydanie z magazynu", subtitle: "Zbiorcza lista składników", icon: "shippingbox") {
-                                PullListView()
-                            }
+                        menuSection("PRZYGOTOWANIE I KUCHNIA", subtitle: "Narzędzia na codzienną zmianę") {
+                            item("Kule i kuwety", "Gramatura, średnica i układ 60×40", "circle.grid.3x3", TraySizingView())
+                            item("Ściągawka zmiany", "Instrukcja dla pomocnika i pizzaiolo", "text.book.closed", KitchenTrainingView())
+                            item("Wykorzystanie resztek", "Focaccia, panuozzo i grissini", "arrow.triangle.2.circlepath.circle", LeftoverConverterView())
+                            item("Narzędzia kuchenne", "Zbiór kalkulatorów i pomocy", "wrench.and.screwdriver", KitchenToolsHub())
                         }
 
-                        SectionLabel(text: "USTAWIENIA")
-                        menuLink("Ustawienia aplikacji", subtitle: "Powiadomienia, kopia, piec i AI", icon: "gearshape") {
-                            SettingsView(embedsNavigation: false)
-                                .navigationTitle("Ustawienia")
+                        menuSection("PARTIE I MAGAZYN", subtitle: "Kontrola produkcji i historii") {
+                            item("Wydanie składników", "Zbiorcza lista do pobrania", "shippingbox", PullListView())
+                            item("Porównaj partie", "Zestaw parametry dwóch wypieków", "arrow.left.arrow.right", BatchCompareView())
+                            item("Archiwum", "Zamknięte partie i historia", "archivebox", HistoryView(showsNavigationTitle: false))
                         }
+
+                        menuSection("APLIKACJA", subtitle: "Personalizacja i konfiguracja") {
+                            item("Ustawienia", "Wygląd, dane, powiadomienia i AI", "gearshape", SettingsView(embedsNavigation: false))
+                        }
+
+                        Text("PizzApp · warsztat pizzaiolo")
+                            .font(.caption)
+                            .foregroundStyle(theme.secondary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 4)
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 14)
+                    .padding(.horizontal, 18)
+                    .padding(.top, 12)
                     .padding(.bottom, 120)
                 }
                 .dismissesKeyboardInteractively()
             }
-            .navigationTitle("Menu")
+            .navigationTitle("Centrum narzędzi")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(theme.background, for: .navigationBar)
             .navigationDestination(for: UUID.self) { id in
@@ -84,32 +66,73 @@ struct MenuHubView: View {
         }
     }
 
-    private func menuLink<Destination: View>(
-        _ title: String,
-        subtitle: String,
-        icon: String,
-        @ViewBuilder destination: @escaping () -> Destination
-    ) -> some View {
+    private var header: some View {
+        ArtisanCard {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Warsztat PizzApp")
+                        .font(.title2.weight(.semibold))
+                        .fontDesign(.serif)
+                        .foregroundStyle(theme.text)
+                    Spacer()
+                    Image(systemName: "square.grid.2x2")
+                        .font(.title3)
+                        .foregroundStyle(theme.accent)
+                }
+                Text("Całe zaplecze pizzerii w jednym miejscu. Wybierz narzędzie według etapu pracy.")
+                    .font(.subheadline)
+                    .foregroundStyle(theme.secondary)
+                HStack(spacing: 18) {
+                    Label("\(store.recipes.count) receptur", systemImage: "book.closed")
+                    Label("\(store.activeBatches.count) aktywne partie", systemImage: "circle.grid.3x3.fill")
+                }
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(theme.accent)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func menuSection<Content: View>(_ title: String, subtitle: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.caption.weight(.bold))
+                    .tracking(1.0)
+                    .foregroundStyle(theme.accent)
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(theme.secondary)
+            }
+            content()
+        }
+    }
+
+    private func item<Destination: View>(_ title: String, _ detail: String, _ icon: String, _ destination: Destination) -> some View {
         NavigationLink {
-            destination()
+            destination
         } label: {
             ArtisanCard {
-                VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 13) {
                     Image(systemName: icon)
-                        .font(.title2)
+                        .font(.system(size: 18, weight: .medium))
                         .foregroundStyle(theme.accent)
-                        .frame(height: 28)
-                    Text(title)
-                        .font(.headline)
-                        .foregroundStyle(theme.text)
-                        .lineLimit(2)
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(theme.secondary)
-                        .lineLimit(2)
-                    Spacer(minLength: 0)
+                        .frame(width: 34, height: 34)
+                        .background(theme.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(title)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(theme.text)
+                        Text(detail)
+                            .font(.caption)
+                            .foregroundStyle(theme.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(theme.secondary.opacity(0.8))
                 }
-                .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
             }
         }
         .buttonStyle(.plain)
