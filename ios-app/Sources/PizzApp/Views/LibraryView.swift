@@ -94,7 +94,7 @@ struct LibraryView: View {
             HStack(spacing: 8) {
                 filterChip("Wszystkie", filter: .all)
                 filterChip("Ulubione", filter: .favorites)
-                ForEach(PizzaStyle.allCases) { style in
+                ForEach(PizzaStyle.allCases, id: \.self) { style in
                     filterChip(style.polishName, filter: .style(style))
                 }
             }
