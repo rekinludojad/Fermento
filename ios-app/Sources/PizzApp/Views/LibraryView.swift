@@ -49,7 +49,7 @@ struct LibraryView: View {
                             goldenCard(recipe)
                         }
                     }
-                    SectionLabel(text: "Zapisane receptury · \\(visibleRecipes.count)")
+                    SectionLabel(text: "Zapisane receptury · \(visibleRecipes.count)")
                     if visibleRecipes.isEmpty && visibleGoldenRecipes.isEmpty {
                         ArtisanCard {
                             EmptyKitchen(title: "Brak ciast w tej kategorii", subtitle: "Zmień filtr albo ułóż nową recepturę w Kreatorze.")
