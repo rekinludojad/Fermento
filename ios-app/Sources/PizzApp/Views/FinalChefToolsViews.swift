@@ -360,18 +360,27 @@ struct MixerSplitCard: View {
     let recipe: DoughRecipe
 
     var body: some View {
+        let scaled = DoughMath.scale(recipe)
         let loads = MixerSplitMath.split(recipe: recipe, capacityKg: store.mixerCapacityKg)
+        let meetsMinimum = scaled.totalDoughGrams >= MixerSplitMath.minimumDoughKg * 1000
         ArtisanCard {
             VStack(alignment: .leading, spacing: 10) {
-                SectionLabel(text: "Wsady w dzieży")
-                Text("Mikser do \(String(format: "%.0f", store.mixerCapacityKg)) kg. Partia dzieli się na \(loads.count) \(loads.count == 1 ? "wsad" : "wsady").")
+                SectionLabel(text: "Wsad w Maxima MSM 50")
+                Text(!meetsMinimum
+                     ? "Ta receptura jest poniżej minimalnego wsadu 15 kg ciasta."
+                     : loads.count == 1
+                        ? "Cała receptura mieści się w jednym wsadzie. Limit: 32 kg ciasta i 20 kg mąki."
+                        : "Receptura wymaga \(loads.count) wsadów. Podział uwzględnia limit 32 kg ciasta oraz 20 kg mąki.")
                     .font(.subheadline)
                     .foregroundStyle(theme.secondary)
                 ForEach(loads) { load in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Wsad \(load.id) · \(TimeFormat.grams(load.doughGrams))")
+                        Text("Wsad \(load.id) · \(TimeFormat.grams(load.doughGrams)) ciasta")
                             .font(.headline)
                             .foregroundStyle(theme.text)
+                        Text("Mąka: \(TimeFormat.grams(load.flourGrams))")
+                            .font(.caption)
+                            .foregroundStyle(theme.secondary)
                         ForEach(load.ingredients.prefix(4)) { item in
                             HStack {
                                 Text(item.name).foregroundStyle(theme.secondary)

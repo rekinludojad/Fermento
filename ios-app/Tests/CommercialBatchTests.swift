@@ -44,8 +44,9 @@ final class CommercialBatchTests: XCTestCase {
         XCTAssertTrue(scaled.totalFlourGrams.isFinite)
         XCTAssertTrue(scaled.yeastGrams.isFinite)
 
-        let loads = MixerSplitMath.split(recipe: recipe, capacityKg: 15)
+        let loads = MixerSplitMath.split(recipe: recipe, capacityKg: 32)
         XCTAssertGreaterThan(loads.count, 1)
+        XCTAssertTrue(loads.allSatisfy { $0.doughGrams <= 32_000 + 1 && $0.flourGrams <= 20_000 + 1 })
         XCTAssertEqual(loads.reduce(0) { $0 + $1.doughGrams }, scaled.totalDoughGrams, accuracy: 0.2)
 
         let trays = TraySizingMath.plan(diameterCm: 32, crust: .classic, ballCount: ballCount)

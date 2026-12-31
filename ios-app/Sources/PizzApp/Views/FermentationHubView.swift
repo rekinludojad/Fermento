@@ -4,26 +4,33 @@ struct FermentationHubView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.pizzTheme) private var theme
     @State private var selectedBatchID: UUID?
+    var embedsNavigation: Bool = true
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                ScreenBackground()
-                curvePane
-            }
-            .navigationTitle("Fermentacja")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(theme.background, for: .navigationBar)
-            .kitchenKeyboard()
-            .onAppear {
-                if selectedBatchID == nil {
-                    selectedBatchID = store.urgentBatch?.id
-                }
-            }
-            .onChange(of: store.activeBatches.map(\.id)) { _, ids in
-                if let selectedBatchID, ids.contains(selectedBatchID) { return }
+        if embedsNavigation {
+            NavigationStack { hubBody }
+        } else {
+            hubBody
+        }
+    }
+
+    private var hubBody: some View {
+        ZStack {
+            ScreenBackground()
+            curvePane
+        }
+        .navigationTitle("Fermentacja")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(theme.background, for: .navigationBar)
+        .kitchenKeyboard()
+        .onAppear {
+            if selectedBatchID == nil {
                 selectedBatchID = store.urgentBatch?.id
             }
+        }
+        .onChange(of: store.activeBatches.map(\.id)) { _, ids in
+            if let selectedBatchID, ids.contains(selectedBatchID) { return }
+            selectedBatchID = store.urgentBatch?.id
         }
     }
 

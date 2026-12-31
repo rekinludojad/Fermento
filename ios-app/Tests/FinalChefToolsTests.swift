@@ -59,9 +59,10 @@ final class FinalChefToolsTests: XCTestCase {
         var recipe = StylePresets.recipe(for: .neapolitan)
         recipe.ballCount = 80
         recipe.ballWeightGrams = 270
-        let loads = MixerSplitMath.split(recipe: recipe, capacityKg: 15)
-        XCTAssertGreaterThan(loads.count, 1)
-        XCTAssertLessThanOrEqual(loads[0].doughGrams, 15_000 + 1)
+        let loads = MixerSplitMath.split(recipe: recipe, capacityKg: 32)
+        XCTAssertEqual(loads.count, 1)
+        XCTAssertLessThanOrEqual(loads[0].doughGrams, 32_000 + 1)
+        XCTAssertLessThanOrEqual(loads[0].flourGrams, 20_000 + 1)
         let total = loads.reduce(0) { $0 + $1.doughGrams }
         XCTAssertEqual(total, DoughMath.scale(recipe).totalDoughGrams, accuracy: 1)
         let home = OvenProfile(name: "Domowy", topC: 250, bottomC: 240, bakeSeconds: 420)

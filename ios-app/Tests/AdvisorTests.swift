@@ -22,8 +22,12 @@ final class AdvisorTests: XCTestCase {
         XCTAssertEqual(context.logs.count, 1)
         XCTAssertEqual(context.logs.first?.doughTemperatureC, 23)
 
+        XCTAssertEqual(context.totalDoughGrams, batch.recipe.totalDoughGrams, accuracy: 0.1)
+        XCTAssertGreaterThan(context.totalFlourGrams, 0)
         let json = context.serializedPrompt()
         XCTAssertTrue(json.contains("Neapolitańska 48 h"))
+        XCTAssertTrue(json.contains("totalDoughGrams"))
+        XCTAssertTrue(json.contains("totalFlourGrams"))
         XCTAssertTrue(json.contains("hydrationPercent"))
         XCTAssertTrue(json.contains("flourW"))
         XCTAssertTrue(json.contains("doughTemperatureC"))
@@ -53,6 +57,17 @@ final class AdvisorTests: XCTestCase {
 
         let fast = FallbackDoughAdvisor.answer(question: "Ciasto za szybko rośnie", context: context)
         XCTAssertTrue(fast.contains("szybko") || fast.contains("temperatur") || fast.contains("lodówk"))
+    }
+
+    func testMixerAdviceUsesMaximaMSM50Limits() {
+        var batch = sampleBatch()
+        batch.recipe.ballCount = 80
+        let context = AdvisorContextBuilder.context(for: batch)
+        let answer = FallbackDoughAdvisor.answer(question: "Czy podzielić wsad?", context: context)
+        XCTAssertTrue(answer.contains("32 kg"))
+        XCTAssertTrue(answer.contains("20 kg mąki"))
+        XCTAssertTrue(answer.contains("15 kg ciasta"))
+        XCTAssertTrue(answer.contains("Cała partia mieści się w jednym wsadzie"))
     }
 
     func testFallbackWithoutBatchAsksToPickOne() {
