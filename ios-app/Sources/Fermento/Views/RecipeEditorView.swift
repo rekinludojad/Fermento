@@ -668,6 +668,11 @@ struct RecipeEditorView: View {
         recipe.ballWeightGrams = newBallWeight
         locks.lock(.ballWeight)
         refreshAuto()
+        // Auto-adaptation may slightly change baker's percentages. Re-apply a flour target
+        // against the final adapted formula so the requested flour mass remains exact.
+        if batchTargetMode == .flourMass {
+            recipe.ballWeightGrams = DoughMath.ballWeightGrams(forFlourMass: target, recipe: recipe)
+        }
         batchTargetMessage = batchTargetMode == .doughMass
             ? "Ustawiono docelową masę ciasta."
             : "Ustawiono docelową ilość mąki."
