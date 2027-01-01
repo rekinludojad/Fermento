@@ -121,6 +121,8 @@ struct RecipeEditorView: View {
     @State private var scheduleSteps: [GuideStep]
     @State private var scheduleWasCustomized = false
     @State private var activeWorkspace: CalculatorWorkspace = .batch
+    @State private var showRecipeDetails = false
+    @State private var showProcessDetails = false
     @State private var batchTargetMode: BatchTargetMode = .balls
     @State private var batchTargetDraft = ""
     @State private var batchTargetMessage: String?
@@ -195,25 +197,64 @@ struct RecipeEditorView: View {
     }
 
     private var workspaceSwitcher: some View {
-        Picker("Sekcja kalkulatora", selection: $activeWorkspace) {
-            ForEach(CalculatorWorkspace.allCases) { section in
-                Text(section.title).tag(section)
+        let steps = CalculatorWorkspace.allCases
+        let current = steps.firstIndex(of: activeWorkspace) ?? 0
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("KALKULATOR")
+                    .font(.system(size: 10, weight: .bold))
+                    .tracking(1.4)
+                    .foregroundStyle(theme.secondary)
+                Spacer()
+                Text("KROK \(current + 1) / \(steps.count)")
+                    .font(.system(size: 10, weight: .bold).monospacedDigit())
+                    .tracking(1)
+                    .foregroundStyle(theme.ember)
+            }
+            HStack(spacing: 8) {
+                ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
+                    Button {
+                        activeWorkspace = step
+                        KeyboardDismiss.resign()
+                        Haptics.tap()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 9) {
+                            HStack {
+                                Text(String(format: "%02d", index + 1))
+                                    .font(.system(size: 11, weight: .bold, design: .rounded).monospacedDigit())
+                                Spacer(minLength: 0)
+                                if activeWorkspace == step {
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: 10, weight: .bold))
+                                }
+                            }
+                            Text(step.title)
+                                .font(.system(size: 12, weight: .bold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                        .foregroundStyle(activeWorkspace == step ? Color.black : theme.text)
+                        .padding(11)
+                        .frame(maxWidth: .infinity, minHeight: 65, alignment: .leading)
+                        .background(activeWorkspace == step ? theme.ember : theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(activeWorkspace == step ? Color.clear : theme.cardStroke, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(activeWorkspace == step ? .isSelected : [])
+                }
             }
         }
-        .pickerStyle(.segmented)
-        .accessibilityLabel("Sekcja kalkulatora")
-        .onChange(of: activeWorkspace) { _, _ in
-            KeyboardDismiss.resign()
-        }
+        .onChange(of: activeWorkspace) { _, _ in KeyboardDismiss.resign() }
     }
 
     private var workspaceHeading: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 6) {
             Text(activeWorkspace.title)
-                .font(.title3.weight(.bold))
+                .font(.system(size: 24, weight: .bold, design: .rounded))
+                .tracking(-0.5)
                 .foregroundStyle(theme.text)
             Text(activeWorkspace.subtitle)
-                .font(.caption)
+                .font(.subheadline)
                 .foregroundStyle(theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -231,28 +272,58 @@ struct RecipeEditorView: View {
                 recommendationCard
             }
         case .recipe:
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 14) {
                 timeAndLeavenCard
-                flourCard
-                recipeProcessCard
                 liveMathCard
-                if expertMode {
-                    if recipe.usesBuiltPreferment {
-                        prefermentCard
+                ArtisanCard {
+                    DisclosureGroup(isExpanded: $showRecipeDetails) {
+                        VStack(alignment: .leading, spacing: 14) {
+                            flourCard
+                            recipeProcessCard
+                            if expertMode {
+                                if recipe.usesBuiltPreferment { prefermentCard }
+                                adaptationCard
+                                aiReviewCard
+                            }
+                        }
+                        .padding(.top, 14)
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "list.bullet.rectangle").foregroundStyle(theme.ember)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Skład i technologia").font(.subheadline.weight(.semibold)).foregroundStyle(theme.text)
+                                Text("Mąki, dodatki, metoda i kontrola ekspercka").font(.caption).foregroundStyle(theme.secondary)
+                            }
+                        }
                     }
-                    adaptationCard
-                    aiReviewCard
+                    .tint(theme.ember)
                 }
             }
         case .process:
-            VStack(alignment: .leading, spacing: 16) {
-                kitchenTempsCard
-                ovenCard
-                ddtCard
+            VStack(alignment: .leading, spacing: 14) {
                 fermentationPreviewCard
-                mixerCapacityCard
-                DoughGuideLink(recipe: recipe, mixer: ddtMixer)
                 scheduleCard
+                ArtisanCard {
+                    DisclosureGroup(isExpanded: $showProcessDetails) {
+                        VStack(alignment: .leading, spacing: 14) {
+                            kitchenTempsCard
+                            ovenCard
+                            ddtCard
+                            mixerCapacityCard
+                            DoughGuideLink(recipe: recipe, mixer: ddtMixer)
+                        }
+                        .padding(.top, 14)
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "thermometer.medium").foregroundStyle(theme.ember)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Warunki i ustawienia techniczne").font(.subheadline.weight(.semibold)).foregroundStyle(theme.text)
+                                Text("Temperatury, piec, DDT i możliwości miksera").font(.caption).foregroundStyle(theme.secondary)
+                            }
+                        }
+                    }
+                    .tint(theme.ember)
+                }
             }
         }
     }
