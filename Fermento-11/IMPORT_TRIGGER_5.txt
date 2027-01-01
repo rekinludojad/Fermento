@@ -1,0 +1,1 @@
+Inspect ZIP file bytes.
