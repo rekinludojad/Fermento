@@ -49,6 +49,11 @@ Bundle ID: `com.rekinludojad.fermento`
 ## Podgląd wizualny
 
 <p align="center">
+  <img src="docs/screenshots/Fermento-Start.png" alt="Zrzut ekranu aplikacji Fermento na iPhonie" width="360">
+  <br><sub>Aktualny zrzut ekranu aplikacji z kompilacji GitHub Actions</sub>
+</p>
+
+<p align="center">
   <img src="ios-app/Assets.xcassets/HomeHero.imageset/home-hero.png" alt="Tło głównego menu Fermento" width="720">
   <br><sub>Grafika ekranu głównego · menu Fermento</sub>
 </p>
