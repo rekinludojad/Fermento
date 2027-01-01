@@ -153,7 +153,7 @@ struct MenuHubView: View {
                         }
 
                         SectionLabel(text: "Narzędzia")
-                        ForEach(Array(zip(Self.sections, [("calendar", Color.cyan), ("leaf.fill", Color.green), ("book.fill", Color.orange)])), id: \.0.id) { section, style in
+                        ForEach(Self.sections) { section in
                             NavigationLink {
                                 ZStack {
                                     ScreenBackground()
@@ -162,11 +162,14 @@ struct MenuHubView: View {
                                 .navigationTitle(section.title)
                             } label: {
                                 HStack(spacing: 16) {
-                                    Image(systemName: style.0).font(.title2).foregroundStyle(.black)
-                                        .frame(width: 52, height: 52).background(style.1.gradient, in: .rect(cornerRadius: 16))
+                                    Image(systemName: sectionIcon(for: section))
+                                        .font(.title2)
+                                        .foregroundStyle(.black)
+                                        .frame(width: 52, height: 52)
+                                        .background(sectionColor(for: section).gradient, in: .rect(cornerRadius: 16))
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(section.title).font(.title3.bold())
-                                        Text(section.tools.prefix(3).map(\.title).joined(separator: ", "))
+                                        Text(toolPreview(for: section))
                                             .font(.footnote).foregroundStyle(theme.secondary).lineLimit(1)
                                     }
                                     Spacer()
@@ -192,6 +195,40 @@ struct MenuHubView: View {
         }
     }
 
+    private func toolSection(_ section: HomeToolSection) -> some View {
+        LazyVGrid(columns: columns, spacing: 10) {
+            ForEach(section.tools) { tool in
+                NavigationLink {
+                    destination(for: tool.destination)
+                } label: {
+                    HomeToolCard(tool: tool)
+                }
+                .buttonStyle(PressStyle())
+            }
+        }
+    }
+
+    private func toolPreview(for section: HomeToolSection) -> String {
+        section.tools.prefix(3).map { $0.title }.joined(separator: ", ")
+    }
+
+    private func sectionIcon(for section: HomeToolSection) -> String {
+        switch section.title {
+        case "Na co dzień": return "calendar"
+        case "Mąka i ciasto": return "leaf.fill"
+        default: return "book.fill"
+        }
+    }
+
+    private func sectionColor(for section: HomeToolSection) -> Color {
+        switch section.title {
+        case "Na co dzień": return .cyan
+        case "Mąka i ciasto": return .green
+        default: return .orange
+        }
+    }
+
+    @ViewBuilder
     private func destination(for destination: HomeDestination) -> some View {
         switch destination {
         case .productionPlanner: ProductionPlannerView()
