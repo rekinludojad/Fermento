@@ -46,9 +46,25 @@ private enum BatchTargetMode: String, CaseIterable, Identifiable {
 
     var fieldTitle: String {
         switch self {
-        case .balls: return ""
-        case .doughMass: return "Docelowa masa ciasta"
-        case .flourMass: return "Docelowa ilość mąki"
+        case .balls: return "Liczba kulek i gramatura"
+        case .doughMass: return "Docelowa masa całego ciasta"
+        case .flourMass: return "Ilość mąki, którą masz"
+        }
+    }
+
+    var explanation: String {
+        switch self {
+        case .balls: return "Ustaw liczbę porcji i wagę jednej kulki. Fermento wyliczy całą partię."
+        case .doughMass: return "Wpisz, ile gotowego ciasta chcesz otrzymać. Liczba kulek pozostaje Twoim podziałem."
+        case .flourMass: return "Wpisz ilość mąki, którą masz na produkcję. Fermento dobierze masę ciasta i wagę kulek."
+        }
+    }
+
+    var quickTargets: [Double] {
+        switch self {
+        case .balls: return []
+        case .doughMass: return [5_000, 10_000, 15_000, 20_000, 25_000]
+        case .flourMass: return [3_000, 5_000, 7_500, 10_000, 15_000]
         }
     }
 }
@@ -636,22 +652,27 @@ struct RecipeEditorView: View {
                 }
                 .pickerStyle(.segmented)
 
+                Text(batchTargetMode.explanation)
+                    .font(.caption)
+                    .foregroundStyle(theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
                 BallCountEditor(count: $recipe.ballCount)
 
                 if batchTargetMode == .balls {
-                    fieldHeader("Waga kuli", field: .ballWeight)
+                    fieldHeader("Waga kulki", field: .ballWeight)
                     EditableSliderRow(title: "", value: $recipe.ballWeightGrams, range: 80...1200, step: 5, unit: "g", digits: 0) {
                         guard !applyingAuto else { return }
                         locks.lock(.ballWeight)
                     }
                 } else {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(batchTargetMode.fieldTitle + " · g")
+                    VStack(alignment: .leading, spacing: 9) {
+                        Text(batchTargetMode.fieldTitle)
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(theme.text)
                         HStack(spacing: 10) {
-                            TextField("np. 25000", text: $batchTargetDraft)
-                                .keyboardType(.decimalPad)
+                            TextField("np. 15000", text: $batchTargetDraft)
+                                .keyboardType(.numberPad)
                                 .font(.title3.weight(.bold).monospacedDigit())
                                 .foregroundStyle(theme.text)
                                 .padding(.horizontal, 13)
@@ -662,22 +683,49 @@ struct RecipeEditorView: View {
                                         .stroke(theme.cardStroke, lineWidth: 1)
                                 }
                                 .onSubmit { applyBatchTarget() }
-                            Button("Przelicz") {
-                                KeyboardDismiss.resign()
-                                applyBatchTarget()
-                            }
-                            .font(.subheadline.weight(.semibold))
-                            .buttonStyle(.borderedProminent)
-                            .tint(theme.accent)
+                            Text("g")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(theme.secondary)
                         }
-                        Text("Przy \(recipe.ballCount) kulkach jedna będzie ważyć \(BakerPrecision.grams(recipe.ballWeightGrams, fine: false)).")
-                            .font(.caption)
-                            .foregroundStyle(theme.secondary)
+
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 7) {
+                                ForEach(batchTargetMode.quickTargets, id: \.self) { grams in
+                                    Button(PolishFormat.decimal(grams / 1000, digits: grams.truncatingRemainder(dividingBy: 1000) == 0 ? 0 : 1) + " kg") {
+                                        batchTargetDraft = String(Int(grams))
+                                        batchTargetMessage = nil
+                                        Haptics.tap()
+                                    }
+                                    .font(.caption.weight(.semibold))
+                                    .buttonStyle(.bordered)
+                                    .tint(theme.accent)
+                                }
+                            }
+                        }
+                        Button {
+                            KeyboardDismiss.resign()
+                            applyBatchTarget()
+                        } label: {
+                            Label("Przelicz partię", systemImage: "arrow.triangle.2.circlepath")
+                                .font(.subheadline.weight(.semibold))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 11)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(theme.accent)
+
+                        HStack(spacing: 6) {
+                            Image(systemName: "equal.circle")
+                                .foregroundStyle(theme.accent)
+                            Text("Po przeliczeniu: \(recipe.ballCount) × \(BakerPrecision.grams(recipe.ballWeightGrams, fine: false))")
+                                .font(.caption.weight(.semibold).monospacedDigit())
+                                .foregroundStyle(theme.text)
+                        }
                     }
                     if let batchTargetMessage {
                         Text(batchTargetMessage)
                             .font(.caption.weight(.medium))
-                            .foregroundStyle(theme.olive)
+                            .foregroundStyle(batchTargetMessage.hasPrefix("Wpisz") || batchTargetMessage.hasPrefix("Ta ilość") ? theme.ember : theme.olive)
                     }
                 }
 
