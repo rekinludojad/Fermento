@@ -1,0 +1,70 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+    paths:
+      - "ios-app/**"
+      - ".github/workflows/build-ios-ipa.yml"
+
+permissions:
+  contents: write
+
+# Separate queue from older stuck Homebrew-based runs.
+concurrency:
+  group: build-ios-ipa-direct-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    timeout-minutes: 45
+    runs-on: macos-26
+    defaults:
+      run:
+        working-directory: ios-app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install verified XcodeGen binary
+        env:
+          XCODEGEN_VERSION: "2.49.1"
+          XCODEGEN_SHA256: "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b"
+        run: |
+          mkdir -p "$RUNNER_TEMP/xcodegen"
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 --connect-timeout 20 \
+            -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
+          sudo mkdir -p /usr/local/bin /usr/local/share/xcodegen
+          sudo install -m 0755 "$RUNNER_TEMP/xcodegen/xcodegen/bin/xcodegen" /usr/local/bin/xcodegen
+          sudo cp -R "$RUNNER_TEMP/xcodegen/xcodegen/share/xcodegen/." /usr/local/share/xcodegen/
+          xcodegen --version
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          xcodebuild -version
+
+      - name: Build and validate unsigned IPA
+        run: zsh build-ipa.sh
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fermento-unsigned-IPA
+          path: ios-app/build/Fermento-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Fermento ${{ github.ref_name }}
+          generate_release_notes: true
+          files: ios-app/build/Fermento-unsigned.ipa

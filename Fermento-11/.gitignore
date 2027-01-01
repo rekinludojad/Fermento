@@ -1,0 +1,17 @@
+.DS_Store
+__pycache__/
+xcuserdata/
+DerivedData/
+*.xcuserstate
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+ios-app/*.xcodeproj
+ios-app/*.xcworkspace
+ios-app/build/
+ios-app/.build/
+.build/
+.swiftpm/
