@@ -154,7 +154,7 @@ struct LibraryView: View {
 
     private func recipeCard(_ recipe: DoughRecipe) -> some View {
         let scaled = DoughMath.scale(recipe)
-        ArtisanCard {
+        return ArtisanCard {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     PizzAppIcon(kind: recipe.crustGoal.pizzIcon, size: 26, tint: theme.accent)
