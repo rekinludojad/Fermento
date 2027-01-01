@@ -187,6 +187,20 @@ enum DoughMath {
         )
     }
 
+    /// Returns per-ball dough weight for a requested total dough mass.
+    static func ballWeightGrams(forDoughMass doughGrams: Double, recipe: DoughRecipe) -> Double {
+        max(doughGrams, 0) / Double(max(recipe.ballCount, 1))
+    }
+
+    /// Returns per-ball dough weight for a requested total flour mass, preserving the current formula.
+    static func ballWeightGrams(forFlourMass flourGrams: Double, recipe: DoughRecipe) -> Double {
+        let current = scale(recipe)
+        let flourShare = current.totalFlourGrams / max(current.totalDoughGrams, 1)
+        guard flourShare.isFinite, flourShare > 0 else { return recipe.ballWeightGrams }
+        let targetDoughMass = max(flourGrams, 0) / flourShare
+        return targetDoughMass / Double(max(recipe.ballCount, 1))
+    }
+
     private static func makeStages(
         recipe: DoughRecipe,
         blend: [FlourBlendItem],
