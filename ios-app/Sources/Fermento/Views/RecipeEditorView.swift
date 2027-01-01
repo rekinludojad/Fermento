@@ -69,6 +69,19 @@ private enum BatchTargetMode: String, CaseIterable, Identifiable {
     }
 }
 
+private enum ScheduleAnchorMode: String, CaseIterable, Identifiable {
+    case start
+    case bake
+
+    var id: String { rawValue }
+}
+
+private struct SavedFlourBlendRecord: Codable, Identifiable {
+    var id: UUID
+    var name: String
+    var items: [FlourBlendItem]
+}
+
 private struct RecipeIngredientGroup: Identifiable {
     let id: String
     let title: String
@@ -100,7 +113,11 @@ struct RecipeEditorView: View {
     @State private var aiBusy = false
     @State private var aiApplyMessage: String?
     @AppStorage("fermento.kreator.fullControl") private var expertMode = false
+    @AppStorage("fermento.savedFlourBlends.v1") private var savedFlourBlendsJSON = "[]"
+    @State private var savedBlendName = ""
     @State private var scheduleStart: Date
+    @State private var scheduleBakeTarget: Date
+    @State private var scheduleAnchorMode: ScheduleAnchorMode = .start
     @State private var scheduleSteps: [GuideStep]
     @State private var scheduleWasCustomized = false
     @State private var activeWorkspace: CalculatorWorkspace = .batch
@@ -115,7 +132,9 @@ struct RecipeEditorView: View {
         let start = Date()
         _recipe = State(initialValue: recipe)
         _scheduleStart = State(initialValue: start)
-        _scheduleSteps = State(initialValue: GuidedSchedule.makeSteps(for: recipe, start: start))
+        let initialSteps = GuidedSchedule.makeSteps(for: recipe, start: start)
+        _scheduleSteps = State(initialValue: initialSteps)
+        _scheduleBakeTarget = State(initialValue: initialSteps.last?.scheduledAt ?? start.addingTimeInterval(recipe.targetFermentationHours * 3600))
         self.presentation = presentation
     }
 
@@ -210,12 +229,13 @@ struct RecipeEditorView: View {
                 crustGoalCard
                 scaleCard
                 recommendationCard
-                liveMathCard
             }
         case .recipe:
             VStack(alignment: .leading, spacing: 16) {
                 timeAndLeavenCard
                 flourCard
+                recipeProcessCard
+                liveMathCard
                 if expertMode {
                     if recipe.usesBuiltPreferment {
                         prefermentCard
@@ -229,6 +249,7 @@ struct RecipeEditorView: View {
                 kitchenTempsCard
                 ovenCard
                 ddtCard
+                fermentationPreviewCard
                 mixerCapacityCard
                 DoughGuideLink(recipe: recipe, mixer: ddtMixer)
                 scheduleCard
@@ -1246,6 +1267,63 @@ struct RecipeEditorView: View {
                         quickBlendButton("30 / 70", strongPercent: 30)
                     }
                 }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Własne zapisane mieszanki")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(theme.secondary)
+                    HStack(spacing: 8) {
+                        TextField("Nazwa mieszanki", text: $savedBlendName)
+                            .textFieldStyle(.roundedBorder)
+                            .font(.subheadline)
+                        Button {
+                            saveCurrentFlourBlend()
+                        } label: {
+                            Image(systemName: "bookmark.fill")
+                                .font(.headline)
+                                .frame(width: 42, height: 40)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(theme.accent)
+                        .disabled(recipe.flourBlend.isEmpty || savedBlendName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .accessibilityLabel("Zapisz mieszankę mąk")
+                    }
+                    if !savedFlourBlends.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(savedFlourBlends) { blend in
+                                    Button {
+                                        applySavedFlourBlend(blend)
+                                    } label: {
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            Text(blend.name)
+                                                .font(.caption.weight(.bold))
+                                                .foregroundStyle(theme.text)
+                                                .lineLimit(1)
+                                            Text(blend.items.map { "\($0.name) \(Int($0.percent.rounded()))%" }.joined(separator: " · "))
+                                                .font(.system(size: 10, weight: .medium))
+                                                .foregroundStyle(theme.secondary)
+                                                .lineLimit(2)
+                                                .multilineTextAlignment(.leading)
+                                        }
+                                        .frame(width: 160, alignment: .leading)
+                                        .padding(10)
+                                        .background(theme.background, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                                        .overlay {
+                                            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                                                .stroke(theme.cardStroke, lineWidth: 1)
+                                        }
+                                    }
+                                    .buttonStyle(.plain)
+                                    .contextMenu {
+                                        Button("Usuń mieszankę", systemImage: "trash", role: .destructive) {
+                                            deleteSavedFlourBlend(blend)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 LabeledPickerRow(title: "Dodaj mąkę", selection: $selectedFlourID) {
                     ForEach(FlourAtlas.catalog(custom: customFlours.flours)) { flour in
                         Text(flour.name).tag(flour.id)
@@ -1256,6 +1334,60 @@ struct RecipeEditorView: View {
                     addFlour(flour)
                 }
                 .disabled(recipe.flourBlend.count >= 4)
+            }
+        }
+    }
+
+    private var recipeProcessCard: some View {
+        let scaled = DoughMath.scale(recipe)
+        return ArtisanCard {
+            VStack(alignment: .leading, spacing: 12) {
+                CardHeader(
+                    title: "Receptura jako proces",
+                    subtitle: "Od przygotowania zaczynu po finalne ciasto. Gramatury poniżej są przeliczane na bieżąco.",
+                    systemImage: "point.3.connected.trianglepath.dotted"
+                )
+                ForEach(scaled.stages.indices, id: \.self) { index in
+                    let stage = scaled.stages[index]
+                    HStack(alignment: .top, spacing: 11) {
+                        VStack(spacing: 4) {
+                            Text("\(index + 1)")
+                                .font(.caption.weight(.bold).monospacedDigit())
+                                .foregroundStyle(theme.accent)
+                                .frame(width: 27, height: 27)
+                                .background(theme.accent.opacity(0.13), in: Circle())
+                            if index < scaled.stages.count - 1 {
+                                Capsule()
+                                    .fill(theme.cardStroke)
+                                    .frame(width: 2, height: 23)
+                            }
+                        }
+                        VStack(alignment: .leading, spacing: 5) {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(stage.title)
+                                    .font(.subheadline.weight(.bold))
+                                    .foregroundStyle(theme.text)
+                                Spacer(minLength: 8)
+                                Text(TimeFormat.grams(stage.ingredients.reduce(0) { $0 + $1.grams }))
+                                    .font(.caption.weight(.bold).monospacedDigit())
+                                    .foregroundStyle(theme.secondary)
+                            }
+                            Text(stage.ingredients.map(\.name).joined(separator: " · "))
+                                .font(.caption)
+                                .foregroundStyle(theme.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(.bottom, 8)
+                    }
+                }
+                HStack(spacing: 7) {
+                    Image(systemName: "checkmark.seal.fill")
+                        .foregroundStyle(theme.olive)
+                    Text("Pełne gramatury i procenty znajdziesz w tabeli poniżej.")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(theme.secondary)
+                }
+                .padding(.top, 2)
             }
         }
     }
@@ -1465,6 +1597,67 @@ struct RecipeEditorView: View {
         return groups
     }
 
+    private var fermentationPreviewCard: some View {
+        let start = scheduleSteps.first?.scheduledAt ?? scheduleStart
+        let previewBatch = DoughBatch(
+            name: recipe.name.isEmpty ? "Podgląd receptury" : recipe.name,
+            recipe: recipe,
+            startedAt: start,
+            steps: scheduleSteps
+        )
+        let environment = FermentationWhatIf(fridgeC: ddtFridge, kitchenC: ddtRoom, bakeShiftHours: 0)
+        let forecast = FermentationModel.forecast(batch: previewBatch, scenario: environment, now: previewBatch.readyDate)
+        let analysis = FermentationModel.analyze(batch: previewBatch, forecast: forecast, scenario: environment)
+
+        return ArtisanCard {
+            VStack(alignment: .leading, spacing: 10) {
+                CardHeader(
+                    title: "Prognoza fermentacji",
+                    subtitle: "Szacunek przed startem partii, oparty na Twoim harmonogramie i temperaturach.",
+                    systemImage: "chart.xyaxis.line"
+                )
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("\(Int((analysis.progressAtBake * 100).rounded()))%")
+                        .font(.system(size: 30, weight: .bold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(theme.text)
+                    Text(analysis.status.polishName)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(analysis.status == .ideal ? theme.olive : theme.ember)
+                    Spacer(minLength: 0)
+                }
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(theme.background)
+                        Capsule()
+                            .fill(analysis.status == .ideal ? theme.olive : theme.ember)
+                            .frame(width: proxy.size.width * min(max(analysis.progressAtBake, 0), 1))
+                    }
+                }
+                .frame(height: 8)
+                Text("Kuchnia \(DDTMath.format(ddtRoom))°C  ·  Lodówka \(DDTMath.format(ddtFridge))°C  ·  DDT \(DDTMath.format(ddtTarget))°C")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(theme.secondary)
+                Text("Mąka W\(Int(recipe.flourW.rounded()))  ·  \(recipe.leaveningKind.polishName) \(TimeFormat.percent(recipe.leaveningPercent))  ·  \(Int(recipe.targetFermentationHours.rounded())) h")
+                    .font(.caption)
+                    .foregroundStyle(theme.secondary)
+                Text(analysis.recommendation)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let warning = analysis.flourWarning {
+                    Label(warning, systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .foregroundStyle(theme.ember)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text("Model liczy tempo z temperatury otoczenia w kolejnych fazach, rodzaju i dawki zaczynu, hydracji, soli oraz W mąki. DDT jest osobnym celem temperatury ciasta po mieszaniu. To prognoza, nie pomiar środka ciasta.")
+                    .font(.system(size: 10))
+                    .foregroundStyle(theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
     private var mixerCapacityCard: some View {
         let scaled = DoughMath.scale(recipe)
         let loads = MixerSplitMath.split(recipe: recipe, capacityKg: store.mixerCapacityKg)
@@ -1527,16 +1720,28 @@ struct RecipeEditorView: View {
                         .font(.caption.weight(.medium))
                         .foregroundStyle(theme.ember)
                 }
+                Picker("Punkt odniesienia", selection: $scheduleAnchorMode) {
+                    Text("Start").tag(ScheduleAnchorMode.start)
+                    Text("Godzina wypieku").tag(ScheduleAnchorMode.bake)
+                }
+                .pickerStyle(.segmented)
+                .onChange(of: scheduleAnchorMode) { _, _ in
+                    resetSchedule()
+                }
                 HStack {
-                    Text("Start harmonogramu")
+                    Text(scheduleAnchorMode == .start ? "Kiedy zaczynasz?" : "Na którą ma być wypiek?")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(theme.text)
                     Spacer()
-                    DatePicker("Start", selection: $scheduleStart, displayedComponents: [.date, .hourAndMinute])
-                        .labelsHidden()
-                        .onChange(of: scheduleStart) { _, _ in
-                            resetSchedule()
-                        }
+                    if scheduleAnchorMode == .start {
+                        DatePicker("Start", selection: $scheduleStart, displayedComponents: [.date, .hourAndMinute])
+                            .labelsHidden()
+                            .onChange(of: scheduleStart) { _, _ in resetSchedule() }
+                    } else {
+                        DatePicker("Wypiek", selection: $scheduleBakeTarget, displayedComponents: [.date, .hourAndMinute])
+                            .labelsHidden()
+                            .onChange(of: scheduleBakeTarget) { _, _ in resetSchedule() }
+                    }
                 }
                 ForEach(scheduleSteps) { step in
                     VStack(alignment: .leading, spacing: 8) {
@@ -1592,7 +1797,13 @@ struct RecipeEditorView: View {
     }
 
     private func resetSchedule() {
-        scheduleSteps = GuidedSchedule.makeSteps(for: recipe, start: scheduleStart)
+        if scheduleAnchorMode == .bake {
+            scheduleSteps = GuidedSchedule.makeSteps(for: recipe, endingAt: scheduleBakeTarget)
+            scheduleStart = scheduleSteps.first?.scheduledAt ?? scheduleBakeTarget
+        } else {
+            scheduleSteps = GuidedSchedule.makeSteps(for: recipe, start: scheduleStart)
+            scheduleBakeTarget = scheduleSteps.last?.scheduledAt ?? scheduleStart.addingTimeInterval(recipe.targetFermentationHours * 3600)
+        }
         scheduleWasCustomized = false
     }
 
@@ -1622,6 +1833,37 @@ struct RecipeEditorView: View {
                 }
             }
         }
+    }
+
+    private var savedFlourBlends: [SavedFlourBlendRecord] {
+        guard let data = savedFlourBlendsJSON.data(using: .utf8) else { return [] }
+        return (try? JSONDecoder().decode([SavedFlourBlendRecord].self, from: data)) ?? []
+    }
+
+    private func persistSavedFlourBlends(_ blends: [SavedFlourBlendRecord]) {
+        guard let data = try? JSONEncoder().encode(blends),
+              let json = String(data: data, encoding: .utf8) else { return }
+        savedFlourBlendsJSON = json
+    }
+
+    private func saveCurrentFlourBlend() {
+        let name = savedBlendName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, !recipe.flourBlend.isEmpty else { return }
+        var blends = savedFlourBlends.filter { $0.name.caseInsensitiveCompare(name) != .orderedSame }
+        blends.append(SavedFlourBlendRecord(id: UUID(), name: name, items: FlourBlend.normalized(recipe.flourBlend)))
+        persistSavedFlourBlends(blends)
+        savedBlendName = ""
+        Haptics.confirm()
+    }
+
+    private func applySavedFlourBlend(_ blend: SavedFlourBlendRecord) {
+        recipe.flourBlend = FlourBlend.normalized(blend.items)
+        refreshAuto()
+        Haptics.confirm()
+    }
+
+    private func deleteSavedFlourBlend(_ blend: SavedFlourBlendRecord) {
+        persistSavedFlourBlends(savedFlourBlends.filter { $0.id != blend.id })
     }
 
     private func quickBlendButton(_ title: String, strongPercent: Double) -> some View {
@@ -1713,7 +1955,7 @@ struct RecipeEditorView: View {
         let rec = recommendation
         recipe = DoughAdaptation.apply(recommendation: rec, to: recipe, locks: locks)
         if !scheduleWasCustomized {
-            scheduleSteps = GuidedSchedule.makeSteps(for: recipe, start: scheduleStart)
+            resetSchedule()
         }
         if !locks.isManual(.ddtTarget) {
             ddtTarget = rec.ddtTarget

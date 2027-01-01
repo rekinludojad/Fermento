@@ -22,6 +22,20 @@ final class GuidedScheduleTests: XCTestCase {
         XCTAssertEqual(bake.timeIntervalSince(temper) / 3600, 2, accuracy: 0.05)
     }
 
+    func testBakeAnchoredScheduleEndsAtRequestedDate() {
+        let recipe = StylePresets.recipe(for: .neapolitan)
+        let bakeDate = Date(timeIntervalSince1970: 1_900_000_000)
+        let steps = GuidedSchedule.makeSteps(for: recipe, endingAt: bakeDate)
+
+        XCTAssertEqual(steps.last?.scheduledAt, bakeDate)
+        XCTAssertLessThan(steps.first!.scheduledAt, bakeDate)
+        XCTAssertEqual(
+            steps.last!.scheduledAt.timeIntervalSince(steps.first!.scheduledAt) / 3600,
+            recipe.targetFermentationHours,
+            accuracy: 0.02
+        )
+    }
+
     func testLateCompletionShiftsRemainingSteps() {
         let recipe = StylePresets.recipe(for: .neapolitan)
         let start = Date(timeIntervalSince1970: 1_800_000_000)

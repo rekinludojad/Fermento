@@ -76,6 +76,19 @@ enum GuidedSchedule {
             .map(\.element)
     }
 
+    /// Builds the same process backwards from a fixed bake time while preserving every interval.
+    static func makeSteps(for recipe: DoughRecipe, endingAt bakeDate: Date) -> [GuideStep] {
+        let reference = Date(timeIntervalSince1970: 0)
+        let baseline = makeSteps(for: recipe, start: reference)
+        guard let plannedBake = baseline.last?.scheduledAt else { return baseline }
+        let shift = bakeDate.timeIntervalSince(plannedBake)
+        return baseline.map { step in
+            var shifted = step
+            shifted.scheduledAt = shifted.scheduledAt.addingTimeInterval(shift)
+            return shifted
+        }
+    }
+
     /// Completing a step early or late shifts every remaining step by the same delta,
     /// so intervals stay intact and wall-clock times stay honest.
     static func complete(steps: [GuideStep], stepID: UUID, at date: Date) -> [GuideStep] {
