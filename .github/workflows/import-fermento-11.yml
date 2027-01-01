@@ -1,0 +1,46 @@
+name: Import Fermento 11 archive
+
+on:
+  push:
+    branches:
+      - fermento-11
+    paths:
+      - "Fermento-11.zip"
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: fermento-11
+
+      - name: Extract project into Fermento-11
+        run: |
+          set -euo pipefail
+          mkdir -p Fermento-11
+          unzip -q Fermento-11.zip -d /tmp/fermento-import
+          root="/tmp/fermento-import/Fermento-main"
+          if [ ! -d "$root" ]; then
+            echo "Expected Fermento-main folder not found in archive"
+            exit 1
+          fi
+          rsync -a --delete "$root/" Fermento-11/
+          rm Fermento-11.zip
+
+      - name: Commit imported project
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A Fermento-11 Fermento-11.zip
+          if git diff --cached --quiet; then
+            echo "No changes to import"
+            exit 0
+          fi
+          git commit -m "Import complete Fermento 11 project"
+          git push origin HEAD:fermento-11
