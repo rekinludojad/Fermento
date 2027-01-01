@@ -7,7 +7,7 @@ cd "$ROOT"
 BUILD_DIR="$ROOT/build"
 ARCHIVE_PATH="$BUILD_DIR/Fermento.xcarchive"
 PAYLOAD_DIR="$BUILD_DIR/Payload"
-IPA_PATH="$BUILD_DIR/Fermento-unsigned.ipa"
+IPA_PATH="$BUILD_DIR/Fermento-11-unsigned.ipa"
 DERIVED="$BUILD_DIR/DerivedData"
 
 rm -rf "$BUILD_DIR"
@@ -16,7 +16,7 @@ mkdir -p "$BUILD_DIR"
 echo "==> Generating Xcode project"
 xcodegen generate --spec project.yml
 
-echo "==> Archiving unsigned Fermento"
+echo "==> Archiving unsigned Fermento 11"
 xcodebuild archive \
   -project Fermento.xcodeproj \
   -scheme Fermento \
@@ -62,8 +62,14 @@ if [[ ! -f "$INFO" ]]; then
 fi
 
 BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$INFO")"
-if [[ "$BUNDLE_ID" != "com.rekinludojad.fermento" ]]; then
+if [[ "$BUNDLE_ID" != "com.rekinludojad.fermento11" ]]; then
   echo "Unexpected bundle ID: $BUNDLE_ID" >&2
+  exit 1
+fi
+
+APP_NAME="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$INFO")"
+if [[ "$APP_NAME" != "Fermento 11" ]]; then
+  echo "Unexpected app display name: $APP_NAME" >&2
   exit 1
 fi
 
@@ -81,4 +87,5 @@ fi
 
 echo "IPA ready: $IPA_PATH"
 echo "Bundle ID: $BUNDLE_ID"
+echo "App name: $APP_NAME"
 echo "Executable: $EXECUTABLE"
