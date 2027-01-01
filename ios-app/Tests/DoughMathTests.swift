@@ -93,6 +93,46 @@ final class DoughMathTests: XCTestCase {
         XCTAssertEqual(mass, recipe.totalDoughGrams, accuracy: 0.05)
     }
 
+    func testTargetDoughMassCalculatesPerBallWeight() {
+        let recipe = DoughRecipe(
+            name: "Partia",
+            style: .neapolitan,
+            ballCount: 85,
+            ballWeightGrams: 307,
+            hydrationPercent: 63,
+            saltPercent: 3,
+            oilPercent: 1.5,
+            leaveningKind: .freshYeast,
+            leaveningPercent: 0.12
+        )
+        let targetDough = 26_095.0
+        let weight = DoughMath.ballWeightGrams(forDoughMass: targetDough, recipe: recipe)
+        var adjusted = recipe
+        adjusted.ballWeightGrams = weight
+        XCTAssertEqual(DoughMath.scale(adjusted).totalDoughGrams, targetDough, accuracy: 0.01)
+    }
+
+    func testTargetFlourMassPreservesRecipePercentages() {
+        let recipe = DoughRecipe(
+            name: "Partia od maki",
+            style: .neapolitan,
+            ballCount: 85,
+            ballWeightGrams: 307,
+            hydrationPercent: 63,
+            saltPercent: 3,
+            oilPercent: 1.5,
+            leaveningKind: .freshYeast,
+            leaveningPercent: 0.12
+        )
+        let targetFlour = 15_000.0
+        let weight = DoughMath.ballWeightGrams(forFlourMass: targetFlour, recipe: recipe)
+        var adjusted = recipe
+        adjusted.ballWeightGrams = weight
+        let scaled = DoughMath.scale(adjusted)
+        XCTAssertEqual(scaled.totalFlourGrams, targetFlour, accuracy: 0.05)
+        XCTAssertEqual(scaled.totalDoughGrams, targetFlour * recipe.totalDoughGrams / DoughMath.scale(recipe).totalFlourGrams, accuracy: 0.05)
+    }
+
     func testFreshToInstantYeastConversion() {
         XCTAssertEqual(DoughMath.convertYeast(grams: 3, from: .freshYeast, to: .instantYeast), 1, accuracy: 0.0001)
         XCTAssertEqual(DoughMath.convertYeast(grams: 1, from: .instantYeast, to: .freshYeast), 3, accuracy: 0.0001)
