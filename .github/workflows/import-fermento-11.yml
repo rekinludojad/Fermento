@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - fermento-11
-    paths:
-      - "Fermento-11.zip"
 
 permissions:
   contents: write
@@ -22,22 +20,25 @@ jobs:
       - name: Extract project into Fermento-11
         run: |
           set -euo pipefail
-          mkdir -p Fermento-11
-          unzip -q Fermento-11.zip -d /tmp/fermento-import
+          archive="Fermento-11/Fermento-11.zip"
+          test -f "$archive"
+          rm -rf /tmp/fermento-import
+          mkdir -p /tmp/fermento-import Fermento-11
+          unzip -q "$archive" -d /tmp/fermento-import
           root="/tmp/fermento-import/Fermento-main"
           if [ ! -d "$root" ]; then
             echo "Expected Fermento-main folder not found in archive"
             exit 1
           fi
           rsync -a --delete "$root/" Fermento-11/
-          rm Fermento-11.zip
+          rm -f Fermento-11/Fermento-11.zip
 
       - name: Commit imported project
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A Fermento-11 Fermento-11.zip
+          git add -A Fermento-11
           if git diff --cached --quiet; then
             echo "No changes to import"
             exit 0
