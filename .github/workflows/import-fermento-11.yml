@@ -12,26 +12,32 @@ jobs:
   import:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           ref: fermento-11
 
-      - name: Extract project into Fermento-11
+      - name: Inspect and extract archive
         run: |
           set -euo pipefail
           archive="Fermento-11/Fermento-11.zip"
           test -f "$archive"
+          echo "Archive listing:"
+          unzip -l "$archive" | head -100
           rm -rf /tmp/fermento-import
           mkdir -p /tmp/fermento-import Fermento-11
           unzip -q "$archive" -d /tmp/fermento-import
-          project_file="$(find /tmp/fermento-import -type f -path '*/ios-app/project.yml' -print -quit)"
-          if [ -z "$project_file" ]; then
-            echo "Could not locate ios-app/project.yml inside archive"
-            find /tmp/fermento-import -maxdepth 3 -print
+          echo "Extracted top-level:"
+          find /tmp/fermento-import -maxdepth 4 -print | head -160
+          project_file="$(find /tmp/fermento-import -type f -name project.yml -print -quit)"
+          if [ -n "$project_file" ]; then
+            root="${project_file%/ios-app/project.yml}"
+          else
+            root="$(find /tmp/fermento-import -mindepth 1 -maxdepth 1 -type d -print -quit)"
+          fi
+          if [ -z "$root" ] || [ ! -d "$root" ]; then
+            echo "Could not detect extracted project root"
             exit 1
           fi
-          root="${project_file%/ios-app/project.yml}"
           echo "Importing from: $root"
           rsync -a --delete --exclude='Fermento-11.zip' "$root/" Fermento-11/
           rm -f Fermento-11/Fermento-11.zip
