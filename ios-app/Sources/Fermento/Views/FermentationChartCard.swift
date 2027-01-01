@@ -160,10 +160,14 @@ struct FermentationChartCard: View {
     private func scheduleColor(for kind: GuideStepKind?) -> Color {
         guard let kind else { return Color(red: 0.12, green: 0.67, blue: 0.39) }
         switch kind {
-        case .mixPreferment, .prefermentRest, .autolyse: Color(red: 0.60, green: 0.34, blue: 0.66)
-        case .addLeaven, .addSalt, .addOil, .fold, .balling: theme.accent
-        case .fridgeIn, .temper, .bulkRest: theme.ember
-        case .bake: Color(red: 0.12, green: 0.67, blue: 0.39)
+        case .mixPreferment, .prefermentRest, .autolyse:
+            return Color(red: 0.60, green: 0.34, blue: 0.66)
+        case .addLeaven, .addSalt, .addOil, .fold, .balling:
+            return theme.accent
+        case .fridgeIn, .temper, .bulkRest:
+            return theme.ember
+        case .bake:
+            return Color(red: 0.12, green: 0.67, blue: 0.39)
         }
     }
 
