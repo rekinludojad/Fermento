@@ -16,10 +16,11 @@ permissions:
 
 concurrency:
   group: build-ios-ipa-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
+    timeout-minutes: 45
     runs-on: macos-26-intel
     defaults:
       run:
