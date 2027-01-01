@@ -151,7 +151,7 @@ struct MenuHubView: View {
 
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
-                    PizzAppIcon(kind: .doughBall, size: 19, tint: theme.text)
+                    AnimatedPizzLogo(size: 27)
                     Text("PIZZAPP")
                         .font(.caption.weight(.bold))
                         .tracking(2.4)

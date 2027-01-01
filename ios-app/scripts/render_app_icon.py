@@ -121,7 +121,6 @@ def draw_emblem(
         else:
             draw.ellipse((x - radius // 3, y - radius // 3, x + radius // 3, y + radius // 3), fill=(*mix(color, crumb, 0.35), 255))
 
-    draw.ellipse((372, 476, 652, 756), outline=(*mix(crumb, crust, 0.28), 170), width=8)
     canvas = Image.alpha_composite(canvas, pie)
     return canvas.convert("RGB")
 

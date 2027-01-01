@@ -2,24 +2,22 @@ import SwiftUI
 
 struct OnboardingView: View {
     @Environment(\.pizzTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let onFinish: () -> Void
     @State private var page = 0
 
-    private let pages: [(title: String, body: String, icon: PizzAppIconKind)] = [
+    private let pages: [(title: String, body: String)] = [
         (
             "Start to menu całej pizzerii",
-            "Wybierz produkcję, fermentację, mikser, piec albo wiedzę. Narzędzia są pogrupowane według pracy, a wyszukiwarka prowadzi prosto do funkcji.",
-            .doughBall
+            "Wybierz produkcję, fermentację, mikser, piec albo wiedzę. Narzędzia są pogrupowane według pracy, a wyszukiwarka prowadzi prosto do funkcji."
         ),
         (
             "Kreator prosty w obsłudze. Pełny PRO.",
-            "Ustaw kulki, gramaturę i czas. Dostajesz kompletną recepturę etapami, a pełna kontrola nad mąką, DDT, zaczynem i piecem pozostaje pod ręką.",
-            .oven
+            "Ustaw kulki, gramaturę i czas. Dostajesz kompletną recepturę etapami, a pełna kontrola nad mąką, DDT, zaczynem i piecem pozostaje pod ręką."
         ),
         (
             "Partie pod kontrolą. Doradca pod ręką.",
-            "Kuchnia prowadzi po godzinach i krokach. Osobny czat uwzględnia wybraną partię. Apple Intelligence uruchamia się tylko przy obsługiwanym języku; w pozostałych sytuacjach działa lokalny doradca regułowy.",
-            .chatBubble
+            "Kuchnia prowadzi po godzinach i krokach. Osobny czat uwzględnia wybraną partię. Apple Intelligence uruchamia się tylko przy obsługiwanym języku; w pozostałych sytuacjach działa lokalny doradca regułowy."
         )
     ]
 
@@ -40,7 +38,7 @@ struct OnboardingView: View {
                 TabView(selection: $page) {
                     ForEach(pages.indices, id: \.self) { index in
                         VStack(spacing: 22) {
-                            PizzAppIcon(kind: pages[index].icon, size: 72, tint: theme.accent)
+                            AnimatedPizzLogo(size: 96)
                             Text(pages[index].title)
                                 .font(.largeTitle.weight(.semibold))
                                 .fontDesign(.serif)
@@ -62,7 +60,9 @@ struct OnboardingView: View {
                     if page == pages.count - 1 {
                         onFinish()
                     } else {
-                        page += 1
+                        withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.88)) {
+                            page += 1
+                        }
                         Haptics.tap()
                     }
                 }

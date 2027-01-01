@@ -3,25 +3,37 @@ import SwiftUI
 struct RootTabView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.pizzTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("pizzapp.didFinishOnboarding") private var didFinishOnboarding = false
+    @State private var showLaunchBrand = true
 
     var body: some View {
         ZStack(alignment: .top) {
             TabView(selection: $store.selectedTab) {
-                MenuHubView()
-                    .tabItem { Label("Start", systemImage: "house.fill") }
+                TabPageMotion(isActive: store.selectedTab == .home) {
+                    MenuHubView()
+                }
+                    .tabItem { Label("Start", systemImage: "house.fill").symbolEffect(.bounce, value: store.selectedTab == .home) }
                     .tag(KitchenTab.home)
-                DashboardView()
-                    .tabItem { Label("Kuchnia", systemImage: "flame.fill") }
+                TabPageMotion(isActive: store.selectedTab == .kitchen) {
+                    DashboardView()
+                }
+                    .tabItem { Label("Kuchnia", systemImage: "flame.fill").symbolEffect(.bounce, value: store.selectedTab == .kitchen) }
                     .tag(KitchenTab.kitchen)
-                LibraryView()
-                    .tabItem { Label("Ciasta", systemImage: "square.grid.2x2.fill") }
+                TabPageMotion(isActive: store.selectedTab == .recipes) {
+                    LibraryView()
+                }
+                    .tabItem { Label("Ciasta", systemImage: "square.grid.2x2.fill").symbolEffect(.bounce, value: store.selectedTab == .recipes) }
                     .tag(KitchenTab.recipes)
-                KreatorView()
-                    .tabItem { Label("Kreator", systemImage: "slider.horizontal.3") }
+                TabPageMotion(isActive: store.selectedTab == .kreator) {
+                    KreatorView()
+                }
+                    .tabItem { Label("Kreator", systemImage: "slider.horizontal.3").symbolEffect(.bounce, value: store.selectedTab == .kreator) }
                     .tag(KitchenTab.kreator)
-                AdvisorTabView()
-                    .tabItem { Label("Doradca", systemImage: "sparkles") }
+                TabPageMotion(isActive: store.selectedTab == .advisor) {
+                    AdvisorTabView()
+                }
+                    .tabItem { Label("Doradca", systemImage: "sparkles").symbolEffect(.bounce, value: store.selectedTab == .advisor) }
                     .tag(KitchenTab.advisor)
             }
             .toolbarBackground(.ultraThinMaterial, for: .tabBar)
@@ -30,6 +42,7 @@ struct RootTabView: View {
             .kitchenKeyboard()
             .onChange(of: store.selectedTab) { _, _ in
                 KeyboardDismiss.resign()
+                Haptics.tap()
             }
 
             if let banner = store.kitchenBanner {
@@ -59,8 +72,18 @@ struct RootTabView: View {
                 }
                 .transition(.opacity)
             }
+
+            if showLaunchBrand {
+                LaunchBrandScreen {
+                    withAnimation(.easeOut(duration: 0.28)) {
+                        showLaunchBrand = false
+                    }
+                }
+                .transition(.opacity)
+                .zIndex(20)
+            }
         }
-        .animation(.snappy, value: store.kitchenBanner)
+        .animation(reduceMotion ? nil : .snappy, value: store.kitchenBanner)
         .preferredColorScheme(.dark)
     }
 }
