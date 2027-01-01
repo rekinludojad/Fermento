@@ -1,431 +1,244 @@
 import SwiftUI
 
-private enum HomeDestination {
-    case productionPlanner
-    case fermentation
-    case mixer
-    case emergencyDough
-    case flourAtlas
-    case flourBlend
-    case academy
-    case traySizing
-    case kitchenTraining
-    case leftovers
-    case kitchenTools
-    case pullList
-    case batchCompare
-    case history
-    case knowledge
-}
-
-private struct HomeTool: Identifiable {
-    let title: String
-    let subtitle: String
-    let icon: String
-    let destination: HomeDestination
-
-    var id: String { title }
-}
-
-private struct HomeToolSection: Identifiable {
-    let title: String
-    let subtitle: String
-    let tools: [HomeTool]
-
-    var id: String { title }
-}
-
 struct MenuHubView: View {
-    @Environment(\.pizzTheme) private var theme
     @EnvironmentObject private var store: AppStore
-    @State private var search = ""
+    @Environment(\.pizzTheme) private var theme
     @State private var showStart = false
-
-    private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
-
-    private static let sections: [HomeToolSection] = [
-        HomeToolSection(title: "Produkcja", subtitle: "Zaplanuj zmianę i pilnuj fermentacji", tools: [
-            HomeTool(title: "Planer produkcji", subtitle: "Partie i godziny pracy", icon: "calendar", destination: .productionPlanner),
-            HomeTool(title: "Fermentacja", subtitle: "Krzywa i okno wypieku", icon: "chart.xyaxis.line", destination: .fermentation),
-            HomeTool(title: "Mikser", subtitle: "Wsady i limity Maxima", icon: "arrow.triangle.2.circlepath", destination: .mixer),
-            HomeTool(title: "Dokrętka awaryjna", subtitle: "Ciasto na dzisiejszy serwis", icon: "bolt.fill", destination: .emergencyDough)
-        ]),
-        HomeToolSection(title: "Receptury i mąki", subtitle: "Składniki, technika i proporcje", tools: [
-            HomeTool(title: "Biblioteka mąk", subtitle: "Atlas i parametry W", icon: "leaf", destination: .flourAtlas),
-            HomeTool(title: "Mieszanka mąk", subtitle: "Dobierz docelowe W", icon: "slider.horizontal.3", destination: .flourBlend),
-            HomeTool(title: "Akademia ciasta", subtitle: "Od DDT do wypieku", icon: "graduationcap", destination: .academy),
-            HomeTool(title: "Porady i słownik", subtitle: "Wiedza pizzaiolo", icon: "book.closed", destination: .knowledge)
-        ]),
-        HomeToolSection(title: "Serwis i piec", subtitle: "Narzędzia pod ręką podczas pracy", tools: [
-            HomeTool(title: "Kule i kuwety", subtitle: "Waga, średnica, układ 60×40", icon: "circle.grid.3x3", destination: .traySizing),
-            HomeTool(title: "Ściągawka zmiany", subtitle: "Kroki dla całej ekipy", icon: "text.book.closed", destination: .kitchenTraining),
-            HomeTool(title: "Wykorzystaj resztki", subtitle: "Focaccia, panuozzo, grissini", icon: "arrow.triangle.2.circlepath.circle", destination: .leftovers),
-            HomeTool(title: "Więcej narzędzi", subtitle: "DDT, piec i kalkulatory", icon: "wrench.and.screwdriver", destination: .kitchenTools)
-        ]),
-        HomeToolSection(title: "Historia i kontrola", subtitle: "Wydania, porównania i wypieki", tools: [
-            HomeTool(title: "Wydanie składników", subtitle: "Zbiorcza lista na zmianę", icon: "shippingbox", destination: .pullList),
-            HomeTool(title: "Porównaj partie", subtitle: "Zobacz różnice receptur", icon: "arrow.left.arrow.right", destination: .batchCompare),
-            HomeTool(title: "Archiwum", subtitle: "Zamknięte partie i oceny", icon: "archivebox", destination: .history)
-        ])
-    ]
-
-    private var filteredSections: [HomeToolSection] {
-        let query = search.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !query.isEmpty else { return Self.sections }
-        return Self.sections.compactMap { section in
-            let tools = section.tools.filter {
-                $0.title.localizedCaseInsensitiveContains(query)
-                    || $0.subtitle.localizedCaseInsensitiveContains(query)
-                    || section.title.localizedCaseInsensitiveContains(query)
-            }
-            return tools.isEmpty ? nil : HomeToolSection(title: section.title, subtitle: section.subtitle, tools: tools)
-        }
-    }
 
     var body: some View {
         NavigationStack {
             ZStack {
                 ScreenBackground()
-                ScrollView {
+                ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 22) {
-                        hero
-                        quickActions
-                        searchField
-
-                        if filteredSections.isEmpty {
-                            ArtisanCard {
-                                EmptyKitchen(title: "Nic tu nie ma", subtitle: "Spróbuj krótszej nazwy albo szukaj po kategorii.")
-                            }
-                        } else {
-                            ForEach(filteredSections) { section in
-                                toolSection(section)
-                            }
-                        }
-
-                        Text("FERMENTO · warsztat ciasta")
-                            .font(.caption.weight(.medium))
-                            .tracking(1.6)
-                            .foregroundStyle(theme.secondary.opacity(0.7))
-                            .frame(maxWidth: .infinity)
-                            .padding(.top, 4)
+                        header
+                        productionSummary
+                        primaryActions
+                        nextStep
+                        toolsSection
+                        footer
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 12)
                     .padding(.bottom, 120)
                 }
-                .scrollIndicators(.hidden)
-                .dismissesKeyboardInteractively()
             }
-            .sheet(isPresented: $showStart) {
-                StartBatchSheet()
-            }
-            .navigationDestination(for: UUID.self) { id in
-                if let batch = store.batch(id: id) {
-                    BatchDetailView(batchID: batch.id)
-                }
-            }
-            .kitchenKeyboard()
+            .toolbar(.hidden, for: .navigationBar)
+            .sheet(isPresented: $showStart) { StartBatchSheet() }
         }
+        .kitchenKeyboard()
     }
 
-    private var hero: some View {
-        ZStack(alignment: .bottomLeading) {
-            GeometryReader { proxy in
-                Image("HomeHero")
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: proxy.size.width, height: proxy.size.height)
-                    .clipped()
-            }
-
-            LinearGradient(
-                stops: [
-                    .init(color: .black.opacity(0.10), location: 0),
-                    .init(color: .black.opacity(0.05), location: 0.34),
-                    .init(color: .black.opacity(0.60), location: 0.68),
-                    .init(color: .black.opacity(0.94), location: 1)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    AnimatedPizzLogo(size: 38)
-                    Text("FERMENTO")
-                        .font(.caption.weight(.bold))
-                        .tracking(2.4)
-                        .foregroundStyle(theme.text)
-                    Spacer()
-                    NavigationLink {
-                        SettingsView(embedsNavigation: false)
-                    } label: {
-                        Image(systemName: "slider.horizontal.3")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .frame(width: 42, height: 42)
-                            .modifier(HomeGlassControl())
-                    }
-                    .accessibilityLabel("Ustawienia")
-                }
-
-                Spacer(minLength: 52)
-
-                Text("PRACOWNIA FERMENTACJI")
-                    .font(.caption2.weight(.bold))
-                    .tracking(1.8)
-                    .foregroundStyle(theme.ember)
-                Text("Ciasto ma\nswój rytm.")
-                    .font(.system(size: 38, weight: .medium, design: .serif))
-                    .tracking(-0.7)
-                    .lineSpacing(-1)
+    private var header: some View {
+        HStack(alignment: .center, spacing: 12) {
+            AnimatedPizzLogo(size: 42)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("FERMENTO")
+                    .font(.system(size: 13, weight: .black, design: .rounded))
+                    .tracking(2.6)
                     .foregroundStyle(theme.text)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 7)
-                Text("Ty trzymaj rękę na procesie.")
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.78))
-                    .padding(.top, 7)
-
-                HStack(spacing: 14) {
-                    HomeStatusPill(icon: "circle.grid.3x3.fill", value: "\(store.activeBatches.count)", label: "aktywne partie")
-                    Rectangle()
-                        .fill(.white.opacity(0.24))
-                        .frame(width: 1, height: 20)
-                    HomeStatusPill(icon: "book.closed.fill", value: "\(store.recipes.count)", label: "receptur")
-                }
-                .padding(.top, 19)
+                Text("PRACOWNIA CIASTA")
+                    .font(.system(size: 9, weight: .semibold))
+                    .tracking(1.7)
+                    .foregroundStyle(theme.secondary)
             }
-            .padding(22)
+            Spacer()
+            NavigationLink { SettingsView(embedsNavigation: false) } label: {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(theme.text)
+                    .frame(width: 44, height: 44)
+                    .background(theme.card, in: Circle())
+                    .overlay(Circle().stroke(theme.cardStroke, lineWidth: 1))
+            }
+            .accessibilityLabel("Ustawienia")
         }
-        .frame(height: 386)
-        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
-                .stroke(.white.opacity(0.12), lineWidth: 1)
-                .allowsHitTesting(false)
-        }
-        .shadow(color: theme.ember.opacity(0.10), radius: 25, y: 12)
+        .padding(.top, 8)
     }
 
-    private var quickActions: some View {
-        HStack(spacing: 9) {
-            quickAction("Kuchnia", icon: "flame.fill", accent: false) {
-                store.selectedTab = .kitchen
-            }
-            quickAction("Kreator", icon: "sparkles", accent: false) {
-                store.selectedTab = .kreator
-            }
-            quickAction("Nowa partia", icon: "plus", accent: true) {
-                showStart = true
-            }
-        }
-    }
-
-    private var searchField: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(theme.secondary)
-            TextField("Szukaj narzędzi", text: $search)
-                .font(.subheadline)
-                .foregroundStyle(theme.text)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-            if !search.isEmpty {
-                Button {
-                    search = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(theme.secondary)
-                }
-                .accessibilityLabel("Wyczyść wyszukiwanie")
-            }
-        }
-        .padding(.horizontal, 15)
-        .frame(height: 48)
-        .background {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(theme.card.opacity(0.58))
-                }
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(theme.cardStroke, lineWidth: 1)
-        }
-    }
-
-    private func toolSection(_ section: HomeToolSection) -> some View {
-        VStack(alignment: .leading, spacing: 11) {
+    private var productionSummary: some View {
+        VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(section.title)
-                        .font(.title3.weight(.semibold))
-                        .fontDesign(.serif)
-                        .foregroundStyle(theme.text)
-                    Text(section.subtitle)
-                        .font(.caption)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(greeting)
+                        .font(.subheadline.weight(.medium))
                         .foregroundStyle(theme.secondary)
+                    Text("Twoja produkcja.")
+                        .font(.system(size: 32, weight: .semibold, design: .rounded))
+                        .tracking(-1.1)
+                        .foregroundStyle(theme.text)
                 }
-                Spacer()
-                Text("\(section.tools.count)")
-                    .font(.caption2.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(theme.secondary.opacity(0.75))
+                Spacer(minLength: 0)
+                Image(systemName: "circle.hexagongrid.fill")
+                    .font(.system(size: 27, weight: .light))
+                    .foregroundStyle(theme.ember)
             }
-
-            LazyVGrid(columns: columns, spacing: 10) {
-                ForEach(section.tools) { tool in
-                    NavigationLink {
-                        destination(for: tool.destination)
-                    } label: {
-                        HomeToolCard(tool: tool)
-                    }
-                    .buttonStyle(.plain)
-                }
+            HStack(spacing: 0) {
+                summaryMetric(value: "\(store.activeBatches.count)", label: "AKTYWNE PARTIE")
+                Rectangle().fill(theme.cardStroke).frame(width: 1, height: 36)
+                summaryMetric(value: "\(store.recipes.count)", label: "RECEPTURY")
+                Rectangle().fill(theme.cardStroke).frame(width: 1, height: 36)
+                summaryMetric(value: "\(store.remainingBallsAcrossTrays)", label: "KULKI W KUWETACH")
             }
+            .padding(.vertical, 15)
+            .background(theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18).stroke(theme.cardStroke, lineWidth: 1))
         }
     }
 
-    private func quickAction(_ title: String, icon: String, accent: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 12) {
-                Image(systemName: icon)
-                    .font(.system(size: 16, weight: .semibold))
-                    .frame(width: 31, height: 31)
-                    .background(
-                        accent ? Color.black.opacity(0.10) : theme.ember.opacity(0.12),
-                        in: RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    )
-                Text(title)
-                    .font(.caption.weight(.semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .foregroundStyle(accent ? Color.black : theme.text)
-            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-            .padding(.horizontal, 13)
-            .background(
-                accent ? theme.ember : theme.card.opacity(0.72),
-                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
-            )
-        .background {
-            if !accent {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .fill(theme.card.opacity(0.58))
+    private var primaryActions: some View {
+        VStack(spacing: 10) {
+            Button { store.selectedTab = .kreator } label: {
+                HStack(spacing: 13) {
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.system(size: 18, weight: .bold))
+                        .frame(width: 42, height: 42)
+                        .background(.black.opacity(0.12), in: RoundedRectangle(cornerRadius: 13))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Otwórz kalkulator")
+                            .font(.headline.weight(.bold))
+                        Text("Zbuduj recepturę i przelicz partię")
+                            .font(.caption.weight(.medium))
+                            .opacity(0.78)
                     }
+                    Spacer()
+                    Image(systemName: "arrow.up.right")
+                        .font(.subheadline.weight(.bold))
+                }
+                .foregroundStyle(Color.black)
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(theme.ember, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
-        }
-            .overlay {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(accent ? .white.opacity(0.18) : theme.cardStroke, lineWidth: 1)
+            .buttonStyle(.plain)
+
+            Button { showStart = true } label: {
+                Label("Uruchom nową partię", systemImage: "plus")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(theme.text)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 15)
+                    .background(theme.card, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 17).stroke(theme.cardStroke, lineWidth: 1))
             }
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
     }
 
     @ViewBuilder
-    private func destination(for destination: HomeDestination) -> some View {
-        switch destination {
-        case .productionPlanner: ProductionPlannerView()
-        case .fermentation: FermentationHubView(embedsNavigation: false)
-        case .mixer: MixerHubView()
-        case .emergencyDough: EmergencyDoughView()
-        case .flourAtlas: FlourAtlasView()
-        case .flourBlend: WBlenderView()
-        case .academy: DoughAcademyView()
-        case .traySizing: TraySizingView()
-        case .kitchenTraining: KitchenTrainingView()
-        case .leftovers: LeftoverConverterView()
-        case .kitchenTools: KitchenToolsHub()
-        case .pullList: PullListView()
-        case .batchCompare: BatchCompareView()
-        case .history: HistoryView(showsNavigationTitle: false)
-        case .knowledge: KnowledgeListView()
-        }
-    }
-}
-
-private struct HomeToolCard: View {
-    @Environment(\.pizzTheme) private var theme
-    let tool: HomeTool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Image(systemName: tool.icon)
-                .font(.system(size: 17, weight: .medium))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(theme.ember)
-                .frame(width: 36, height: 36)
-                .background(theme.ember.opacity(0.11), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            VStack(alignment: .leading, spacing: 3) {
-                Text(tool.title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(theme.text)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(tool.subtitle)
-                    .font(.caption2)
-                    .foregroundStyle(theme.secondary)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
-        .padding(14)
-        .background {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .fill(theme.card.opacity(0.68))
+    private var nextStep: some View {
+        if let batch = store.urgentBatch, let step = batch.currentStep {
+            VStack(alignment: .leading, spacing: 10) {
+                sectionHeading("NAJBLIŻSZE ZADANIE", trailing: "PRODUKCJA")
+                NavigationLink {
+                    BatchDetailView(batchID: batch.id)
+                } label: {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            Text(batch.name)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(theme.secondary)
+                            Spacer()
+                            Image(systemName: "arrow.up.right").font(.caption.weight(.bold)).foregroundStyle(theme.secondary)
+                        }
+                        Text(step.title)
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(theme.text)
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(TimeFormat.clock.string(from: step.scheduledAt))
+                                .font(.system(size: 34, weight: .semibold, design: .rounded).monospacedDigit())
+                                .foregroundStyle(theme.ember)
+                            Spacer()
+                            Text(step.instruction)
+                                .font(.caption)
+                                .foregroundStyle(theme.secondary)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.trailing)
+                        }
+                    }
+                    .padding(17)
+                    .background(theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.cardStroke, lineWidth: 1))
                 }
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(theme.cardStroke, lineWidth: 1)
-        }
-        .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-    }
-}
-
-private struct HomeStatusPill: View {
-    @Environment(\.pizzTheme) private var theme
-    let icon: String
-    let value: String
-    let label: String
-
-    var body: some View {
-        HStack(spacing: 7) {
-            Image(systemName: icon)
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(theme.ember)
-            Text(value)
-                .font(.caption.weight(.bold).monospacedDigit())
-                .foregroundStyle(theme.text)
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(.white.opacity(0.72))
+                .buttonStyle(.plain)
+            }
         }
     }
-}
 
-private struct HomeGlassControl: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.glassEffect(.clear, in: Circle())
-        } else {
-            content
-                .background(.ultraThinMaterial, in: Circle())
-                .overlay(Circle().stroke(.white.opacity(0.18), lineWidth: 1))
+    private var toolsSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionHeading("STREFA ROBOCZA", trailing: "NARZĘDZIA")
+            VStack(spacing: 0) {
+                toolLink("Planer produkcji", detail: "Rozpisz partie i godziny pracy", icon: "calendar", destination: AnyView(ProductionPlannerView()))
+                toolDivider
+                toolLink("Fermentacja", detail: "Krzywa, temperatura i okno wypieku", icon: "chart.xyaxis.line", destination: AnyView(FermentationHubView(embedsNavigation: false)))
+                toolDivider
+                toolLink("Mieszanki mąk", detail: "Atlas mąk i własne blendy", icon: "leaf", destination: AnyView(WBlenderView()))
+                toolDivider
+                toolLink("Mikser i narzędzia", detail: "Wsady, DDT, kuwety i kalkulatory", icon: "wrench.and.screwdriver", destination: AnyView(KitchenToolsHub()))
+                toolDivider
+                toolLink("Archiwum wypieków", detail: "Historia partii i oceny", icon: "archivebox", destination: AnyView(HistoryView(showsNavigationTitle: false)))
+            }
+            .padding(.horizontal, 14)
+            .background(theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.cardStroke, lineWidth: 1))
         }
+    }
+
+    private var toolDivider: some View {
+        Rectangle().fill(theme.cardStroke).frame(height: 1).padding(.leading, 48)
+    }
+
+    private var footer: some View {
+        Text("FERMENTO  /  PRECYZJA • PROCES • POWTARZALNOŚĆ")
+            .font(.system(size: 9, weight: .semibold))
+            .tracking(1.2)
+            .foregroundStyle(theme.secondary.opacity(0.7))
+            .frame(maxWidth: .infinity)
+            .padding(.top, 5)
+    }
+
+    private var greeting: String {
+        let hour = Calendar.current.component(.hour, from: Date())
+        if hour < 11 { return "Dzień dobry. Czas na przygotowanie." }
+        if hour < 17 { return "Dobra zmiana zaczyna się od planu." }
+        return "Wieczorny serwis. Trzymaj proces."
+    }
+
+    private func summaryMetric(value: String, label: String) -> some View {
+        VStack(spacing: 5) {
+            Text(value).font(.system(size: 21, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(theme.text)
+            Text(label).font(.system(size: 8, weight: .bold)).tracking(0.6).foregroundStyle(theme.secondary).multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func sectionHeading(_ title: String, trailing: String) -> some View {
+        HStack {
+            Text(title).font(.system(size: 10, weight: .bold)).tracking(1.2).foregroundStyle(theme.secondary)
+            Spacer()
+            Text(trailing).font(.system(size: 9, weight: .bold)).tracking(1).foregroundStyle(theme.ember)
+        }
+    }
+
+    private func toolLink(_ title: String, detail: String, icon: String, destination: AnyView) -> some View {
+        NavigationLink { destination } label: {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(theme.ember)
+                    .frame(width: 36, height: 36)
+                    .background(theme.ember.opacity(0.10), in: RoundedRectangle(cornerRadius: 11))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(theme.text)
+                    Text(detail).font(.caption).foregroundStyle(theme.secondary)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(theme.secondary.opacity(0.7))
+            }
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
