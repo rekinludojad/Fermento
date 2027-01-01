@@ -128,10 +128,6 @@ struct RecipeEditorView: View {
                 .padding(20)
                 .padding(.bottom, 40)
             }
-            .contentMargins(.top, DDTMath.waterHint(liveDDT.requiredWaterC) == nil ? 128 : 168, for: .scrollContent)
-            .overlay(alignment: .top) {
-                LiveRecipeStrip(recipe: recipe, waterC: liveDDT.requiredWaterC)
-            }
             .safeAreaPadding(.bottom, 100)
             .dismissesKeyboardInteractively()
         }
@@ -269,39 +265,108 @@ struct RecipeEditorView: View {
     }
 
     private var compactHeaderCard: some View {
-        ArtisanCard {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("\(recipe.crustGoal.polishDetail) · \(Int(recipe.targetFermentationHours.rounded())) h · \(Int(recipe.ovenTopC.rounded()))/\(Int(recipe.ovenBottomC.rounded()))°C")
-                            .font(.headline)
-                            .foregroundStyle(theme.text)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(expertMode ? "Pełna kontrola: każda temperatura, metoda i korekta." : "Ustaw kulki i czas. Fermento policzy recepturę oraz proces.")
-                            .font(.caption)
+        let scaled = DoughMath.scale(recipe)
+        return ArtisanCard {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .center, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("TWOJA PARTIA")
+                            .font(.system(size: 10, weight: .bold))
+                            .tracking(1.1)
                             .foregroundStyle(theme.secondary)
+                        Text(recipe.crustGoal.polishDetail)
+                            .font(.title3.weight(.bold))
+                            .foregroundStyle(theme.text)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
-                    Spacer(minLength: 8)
-                    Button("Resetuj do Auto") {
+                    Spacer(minLength: 4)
+                    Button {
                         locks.unlockAll()
                         refreshAuto()
                         Haptics.confirm()
+                    } label: {
+                        Label("Auto", systemImage: "arrow.uturn.backward")
+                            .font(.caption.weight(.semibold))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                            .background(theme.background, in: Capsule())
                     }
-                    .font(.caption.weight(.semibold))
                     .foregroundStyle(theme.accent)
+                    .accessibilityLabel("Przywróć automatyczne ustawienia")
                 }
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("CAŁKOWITA MASA CIASTA")
+                        .font(.system(size: 9, weight: .bold))
+                        .tracking(0.9)
+                        .foregroundStyle(theme.secondary)
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        Text(BakerPrecision.grams(scaled.totalDoughGrams, fine: false))
+                            .font(.system(size: 31, weight: .bold, design: .rounded).monospacedDigit())
+                            .foregroundStyle(theme.text)
+                            .contentTransition(.numericText())
+                        Text("łącznie")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(theme.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 2)
+                .animation(.snappy(duration: 0.22), value: scaled.totalDoughGrams)
+
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                    mainMetric("KULKI", "(recipe.ballCount)", symbol: "circle.grid.3x3.fill")
+                    mainMetric("WAGA KULKI", BakerPrecision.grams(recipe.ballWeightGrams, fine: false), symbol: "scalemass")
+                    mainMetric("HYDRACJA", TimeFormat.percent(recipe.hydrationPercent), symbol: "drop.fill")
+                    mainMetric("FERMENTACJA", "(Int(recipe.targetFermentationHours.rounded())) h", symbol: "clock")
+                }
+
                 HStack(spacing: 6) {
                     modeButton("Szybki", selected: !expertMode) { expertMode = false }
                     modeButton("Pełna kontrola", selected: expertMode) { expertMode = true }
                 }
                 .padding(4)
                 .background(theme.background, in: Capsule())
+
                 if expertMode {
                     TextField("Nazwa zapisu", text: $recipe.name)
+                        .font(.subheadline)
                         .foregroundStyle(theme.text)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 9)
+                        .background(theme.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
             }
         }
+        .animation(.snappy(duration: 0.22), value: recipe.ballCount)
+        .animation(.snappy(duration: 0.22), value: recipe.ballWeightGrams)
+        .animation(.snappy(duration: 0.22), value: recipe.hydrationPercent)
+        .animation(.snappy(duration: 0.22), value: recipe.targetFermentationHours)
+    }
+
+    private func mainMetric(_ title: String, _ value: String, symbol: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: symbol)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(theme.accent)
+                .frame(width: 20)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 9, weight: .bold))
+                    .tracking(0.5)
+                    .foregroundStyle(theme.secondary)
+                Text(value)
+                    .font(.subheadline.weight(.bold).monospacedDigit())
+                    .foregroundStyle(theme.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 9)
+        .background(theme.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     private func modeButton(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
