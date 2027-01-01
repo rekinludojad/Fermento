@@ -79,7 +79,7 @@ struct RootTabView: View {
                         showLaunchBrand = false
                     }
                 }
-                .transition(.opacity)
+                .transition(reduceMotion ? .identity : .opacity)
                 .zIndex(20)
             }
         }

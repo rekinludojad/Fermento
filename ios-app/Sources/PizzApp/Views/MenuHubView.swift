@@ -151,7 +151,7 @@ struct MenuHubView: View {
 
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
-                    AnimatedPizzLogo(size: 27)
+                    AnimatedPizzLogo(size: 38)
                     Text("PIZZAPP")
                         .font(.caption.weight(.bold))
                         .tracking(2.4)

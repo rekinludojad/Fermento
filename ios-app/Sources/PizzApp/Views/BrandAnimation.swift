@@ -28,7 +28,15 @@ struct AnimatedPizzLogo: View {
                 .stroke(theme.cardStroke.opacity(0.8), lineWidth: max(1, size * 0.012))
                 .padding(size * 0.16)
 
-            PizzAppIcon(kind: .doughBall, size: size * 0.52, tint: theme.flourCream)
+            Image("PizzAppBrand")
+                .resizable()
+                .scaledToFill()
+                .frame(width: size * 0.68, height: size * 0.68)
+                .clipShape(RoundedRectangle(cornerRadius: size * 0.17, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: size * 0.17, style: .continuous)
+                        .stroke(.white.opacity(0.12), lineWidth: max(0.7, size * 0.012))
+                }
                 .shadow(color: theme.ember.opacity(0.36), radius: size * 0.12, y: size * 0.04)
 
             Circle()
@@ -82,7 +90,7 @@ struct LaunchBrandScreen: View {
                 Capsule()
                     .fill(LinearGradient(colors: [theme.ember.opacity(0), theme.ember, theme.accent.opacity(0)], startPoint: .leading, endPoint: .trailing))
                     .frame(width: 92, height: 1.5)
-                .scaleEffect(x: revealed ? 1 : 0.2, y: 1)
+                    .scaleEffect(x: revealed ? 1 : 0.2, y: 1)
                 Text("PRACOWNIA FERMENTACJI")
                     .font(.system(size: 9, weight: .bold, design: .rounded))
                     .tracking(2.4)
