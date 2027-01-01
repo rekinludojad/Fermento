@@ -169,7 +169,7 @@ struct RecipeCardView: View {
                 metric("DDT", ddt.map { "\(DDTMath.format($0.requiredWaterC))°C" } ?? "—")
             }
             if let ddt {
-                Text("Woda \(TimeFormat.grams(ddt.waterGrams))" + (ddt.needsIce ? "  ·  lód \(TimeFormat.grams(ddt.iceGrams))" : ""))
+                Text("Woda \(TimeFormat.grams(ddt.coldWaterGrams))" + (ddt.needsIce ? "  ·  lód \(TimeFormat.grams(ddt.iceGrams))" : ""))
                     .font(.caption.weight(.medium))
                     .foregroundStyle(Palette.stoneText)
             }
