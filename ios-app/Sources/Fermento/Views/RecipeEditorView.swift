@@ -121,6 +121,8 @@ struct RecipeEditorView: View {
     @State private var scheduleSteps: [GuideStep]
     @State private var scheduleWasCustomized = false
     @State private var activeWorkspace: CalculatorWorkspace = .batch
+    @State private var showRecipeDetails = false
+    @State private var showProcessDetails = false
     @State private var batchTargetMode: BatchTargetMode = .balls
     @State private var batchTargetDraft = ""
     @State private var batchTargetMessage: String?
@@ -270,28 +272,58 @@ struct RecipeEditorView: View {
                 recommendationCard
             }
         case .recipe:
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 14) {
                 timeAndLeavenCard
-                flourCard
-                recipeProcessCard
                 liveMathCard
-                if expertMode {
-                    if recipe.usesBuiltPreferment {
-                        prefermentCard
+                ArtisanCard {
+                    DisclosureGroup(isExpanded: $showRecipeDetails) {
+                        VStack(alignment: .leading, spacing: 14) {
+                            flourCard
+                            recipeProcessCard
+                            if expertMode {
+                                if recipe.usesBuiltPreferment { prefermentCard }
+                                adaptationCard
+                                aiReviewCard
+                            }
+                        }
+                        .padding(.top, 14)
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "list.bullet.rectangle").foregroundStyle(theme.ember)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Skład i technologia").font(.subheadline.weight(.semibold)).foregroundStyle(theme.text)
+                                Text("Mąki, dodatki, metoda i kontrola ekspercka").font(.caption).foregroundStyle(theme.secondary)
+                            }
+                        }
                     }
-                    adaptationCard
-                    aiReviewCard
+                    .tint(theme.ember)
                 }
             }
         case .process:
-            VStack(alignment: .leading, spacing: 16) {
-                kitchenTempsCard
-                ovenCard
-                ddtCard
+            VStack(alignment: .leading, spacing: 14) {
                 fermentationPreviewCard
-                mixerCapacityCard
-                DoughGuideLink(recipe: recipe, mixer: ddtMixer)
                 scheduleCard
+                ArtisanCard {
+                    DisclosureGroup(isExpanded: $showProcessDetails) {
+                        VStack(alignment: .leading, spacing: 14) {
+                            kitchenTempsCard
+                            ovenCard
+                            ddtCard
+                            mixerCapacityCard
+                            DoughGuideLink(recipe: recipe, mixer: ddtMixer)
+                        }
+                        .padding(.top, 14)
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "thermometer.medium").foregroundStyle(theme.ember)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Warunki i ustawienia techniczne").font(.subheadline.weight(.semibold)).foregroundStyle(theme.text)
+                                Text("Temperatury, piec, DDT i możliwości miksera").font(.caption).foregroundStyle(theme.secondary)
+                            }
+                        }
+                    }
+                    .tint(theme.ember)
+                }
             }
         }
     }
