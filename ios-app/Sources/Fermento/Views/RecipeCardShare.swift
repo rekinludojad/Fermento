@@ -166,7 +166,7 @@ struct RecipeCardView: View {
             HStack(spacing: 8) {
                 metric("BAZA KUCHNI", "22°C")
                 metric("BAZA LODÓWKI", "4°C")
-                metric("DDT", ddt.map { "\(DDTMath.format($0.requiredWaterC))°C" } ?? "—")
+                metric("DDT", ddt.map { DDTMath.format($0.requiredWaterC) } ?? "—")
             }
             if let ddt {
                 Text("Woda \(TimeFormat.grams(ddt.coldWaterGrams))" + (ddt.needsIce ? "  ·  lód \(TimeFormat.grams(ddt.iceGrams))" : ""))

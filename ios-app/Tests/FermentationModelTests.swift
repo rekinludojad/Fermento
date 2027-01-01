@@ -57,6 +57,35 @@ final class FermentationModelTests: XCTestCase {
         XCTAssertTrue(forecast.points.contains { $0.kind == .forecast && $0.date == now })
     }
 
+    func testUnloggedForecastUsesSeparateKitchenFridgeAndTemperingPhases() {
+        let recipe = StylePresets.recipe(for: .neapolitan)
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let steps = GuidedSchedule.makeSteps(for: recipe, start: start)
+        let batch = DoughBatch(name: "Preview", recipe: recipe, startedAt: start, steps: steps, log: [])
+        let bake = batch.readyDate
+
+        let baseline = FermentationModel.forecast(
+            batch: batch,
+            scenario: FermentationWhatIf.baseline,
+            now: bake
+        )
+        let coldFridge = FermentationModel.forecast(
+            batch: batch,
+            scenario: FermentationWhatIf(fridgeC: 2, kitchenC: 22, bakeShiftHours: 0),
+            now: bake
+        )
+
+        let phaseTemperatures = Set(
+            baseline.points
+                .filter { $0.kind == .forecast && $0.date <= bake }
+                .map { Int($0.temperatureC.rounded()) }
+        )
+        XCTAssertTrue(phaseTemperatures.contains(22), "Kitchen phase should use room temperature")
+        XCTAssertTrue(phaseTemperatures.contains(4), "Cold phase should use fridge temperature")
+        XCTAssertTrue(phaseTemperatures.contains(20), "Tempering phase should use temper temperature")
+        XCTAssertLessThan(coldFridge.currentProgress, baseline.currentProgress)
+    }
+
     func testOverlappingLogsDoNotDoubleCountFermentationTime() {
         let recipe = StylePresets.recipe(for: .neapolitan)
         let start = Date(timeIntervalSince1970: 1_800_000_000)

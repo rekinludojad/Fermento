@@ -129,7 +129,7 @@ enum FermentationModel {
         var progress = 0.0
         var cursor = batch.startedAt
 
-        let observedSegments = recordedSegments(batch: batch, now: now)
+        let observedSegments = recordedSegments(batch: batch, now: now, scenario: scenario)
         for segment in observedSegments {
             let hours = max(segment.end.timeIntervalSince(segment.start) / 3600, 0)
             let rate = hourlyRate(recipe: recipe, temperatureC: segment.temperatureC)
@@ -378,8 +378,8 @@ enum FermentationModel {
     }
 
     /// Creates a continuous, non-overlapping history. Logged intervals use measured
-    /// temperatures; unlogged gaps use the planned temperature instead of losing time.
-    private static func recordedSegments(batch: DoughBatch, now: Date) -> [Segment] {
+    /// temperatures; unlogged gaps are split at planned fridge and tempering boundaries.
+    private static func recordedSegments(batch: DoughBatch, now: Date, scenario: FermentationWhatIf?) -> [Segment] {
         var segments: [Segment] = []
         var cursor = batch.startedAt
         let observationEnd = max(now, batch.startedAt)
@@ -387,9 +387,27 @@ enum FermentationModel {
 
         func appendForecastGap(to end: Date) {
             guard end > cursor else { return }
-            let midpoint = cursor.addingTimeInterval(end.timeIntervalSince(cursor) / 2)
-            let temperature = plannedTemperature(batch: batch, at: midpoint, scenario: nil)
-            segments.append(Segment(start: cursor, end: end, temperatureC: temperature, kind: .forecast))
+
+            var boundaries: [Date] = []
+            if let fridge = GuidedSchedule.fridgeStep(in: batch.steps) {
+                boundaries.append(fridge.scheduledAt)
+            }
+            if let temper = GuidedSchedule.temperStep(in: batch.steps) {
+                boundaries.append(
+                    temper.scheduledAt.addingTimeInterval((scenario?.bakeShiftHours ?? 0) * 3600)
+                )
+            }
+
+            let interior = boundaries
+                .filter { $0 > cursor && $0 < end }
+                .sorted()
+            let points = [cursor] + interior + [end]
+
+            for (start, finish) in zip(points, points.dropFirst()) where finish > start {
+                let midpoint = start.addingTimeInterval(finish.timeIntervalSince(start) / 2)
+                let temperature = plannedTemperature(batch: batch, at: midpoint, scenario: scenario)
+                segments.append(Segment(start: start, end: finish, temperatureC: temperature, kind: .forecast))
+            }
             cursor = end
         }
 
