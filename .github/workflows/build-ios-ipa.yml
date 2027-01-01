@@ -5,10 +5,14 @@ on:
   push:
     branches:
       - main
-      - 'cursor/kreator-ai-90b8'
+    tags:
+      - "v*"
     paths:
       - "ios-app/**"
       - ".github/workflows/build-ios-ipa.yml"
+
+permissions:
+  contents: write
 
 concurrency:
   group: build-ios-ipa-${{ github.ref }}
@@ -85,9 +89,19 @@ jobs:
       - name: Build unsigned IPA
         run: zsh build-ipa.sh
 
-      - name: Upload IPA
+      - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: Fermento-unsigned-IPA
           path: ios-app/build/Fermento-unsigned.ipa
           if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Fermento ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            ios-app/build/Fermento-unsigned.ipa
+            ios-app/build/screenshots/Fermento-Start.png
