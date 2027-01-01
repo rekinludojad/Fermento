@@ -28,13 +28,13 @@ final class Persistence {
         return try? decoder.decode(AppBackup.self, from: data)
     }
 
-    func save(recipes: [DoughRecipe], batches: [DoughBatch], plans: [ProductionPlan] = [], kitchenPresets: [KitchenPreset] = [], activePresetID: UUID? = nil, ovenProfiles: [OvenProfile] = [], activeOvenID: UUID? = nil, mixerCapacityKg: Double = 15) {
+    func save(recipes: [DoughRecipe], batches: [DoughBatch], plans: [ProductionPlan] = [], kitchenPresets: [KitchenPreset] = [], activePresetID: UUID? = nil, ovenProfiles: [OvenProfile] = [], activeOvenID: UUID? = nil, mixerCapacityKg: Double = 32) {
         let backup = AppBackup(version: 1, exportedAt: Date(), recipes: recipes, batches: batches, plans: plans, kitchenPresets: kitchenPresets, activePresetID: activePresetID, ovenProfiles: ovenProfiles, activeOvenID: activeOvenID, mixerCapacityKg: mixerCapacityKg)
         guard let data = try? encoder.encode(backup) else { return }
         try? data.write(to: fileURL, options: [.atomic])
     }
 
-    func exportData(recipes: [DoughRecipe], batches: [DoughBatch], plans: [ProductionPlan] = [], kitchenPresets: [KitchenPreset] = [], activePresetID: UUID? = nil, ovenProfiles: [OvenProfile] = [], activeOvenID: UUID? = nil, mixerCapacityKg: Double = 15) throws -> Data {
+    func exportData(recipes: [DoughRecipe], batches: [DoughBatch], plans: [ProductionPlan] = [], kitchenPresets: [KitchenPreset] = [], activePresetID: UUID? = nil, ovenProfiles: [OvenProfile] = [], activeOvenID: UUID? = nil, mixerCapacityKg: Double = 32) throws -> Data {
         let backup = AppBackup(version: 1, exportedAt: Date(), recipes: recipes, batches: batches, plans: plans, kitchenPresets: kitchenPresets, activePresetID: activePresetID, ovenProfiles: ovenProfiles, activeOvenID: activeOvenID, mixerCapacityKg: mixerCapacityKg)
         return try encoder.encode(backup)
     }

@@ -13,7 +13,7 @@ enum GuidedSchedule {
         } else if recipe.usesBuiltPreferment {
             let mature = max(recipe.prefermentHours, 4)
             steps.append(step(.mixPreferment, start: start, minutes: 0, title: "Zrób \(recipe.prefermentStyle.polishName)"))
-            steps.append(step(.prefermentRest, start: start, hours: mature * 0.15, title: "Dojrzewanie \(recipe.prefermentStyle.polishName)"))
+            steps.append(step(.prefermentRest, start: start, hours: mature, title: "Dojrzewanie \(recipe.prefermentStyle.polishName)"))
             doughStart = start.addingTimeInterval(mature * 3600)
         } else {
             doughStart = start
@@ -66,7 +66,14 @@ enum GuidedSchedule {
         }
 
         steps.append(step(.bake, start: doughStart, hours: hours))
-        return steps.sorted { $0.scheduledAt < $1.scheduledAt }
+        return steps.enumerated()
+            .sorted { lhs, rhs in
+                if lhs.element.scheduledAt == rhs.element.scheduledAt {
+                    return lhs.offset < rhs.offset
+                }
+                return lhs.element.scheduledAt < rhs.element.scheduledAt
+            }
+            .map(\.element)
     }
 
     /// Completing a step early or late shifts every remaining step by the same delta,

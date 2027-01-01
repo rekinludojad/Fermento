@@ -8,8 +8,11 @@ struct RootTabView: View {
     var body: some View {
         ZStack(alignment: .top) {
             TabView(selection: $store.selectedTab) {
+                MenuHubView()
+                    .tabItem { Label("Start", systemImage: "house.fill") }
+                    .tag(KitchenTab.home)
                 DashboardView()
-                    .tabItem { Label("Start", systemImage: "flame.fill") }
+                    .tabItem { Label("Kuchnia", systemImage: "flame.fill") }
                     .tag(KitchenTab.kitchen)
                 LibraryView()
                     .tabItem { Label("Ciasta", systemImage: "square.grid.2x2.fill") }
@@ -18,14 +21,9 @@ struct RootTabView: View {
                     .tabItem { Label("Kreator", systemImage: "slider.horizontal.3") }
                     .tag(KitchenTab.kreator)
                 AdvisorTabView()
-                    .tabItem { Label("AI", systemImage: "sparkles") }
+                    .tabItem { Label("Doradca", systemImage: "sparkles") }
                     .tag(KitchenTab.advisor)
-                MenuHubView()
-                    .tabItem { Label("Menu", systemImage: "line.3.horizontal") }
-                    .tag(KitchenTab.menu)
             }
-            .toolbarBackground(theme.card, for: .tabBar)
-            .toolbarBackground(.visible, for: .tabBar)
             .kitchenKeyboard()
             .onChange(of: store.selectedTab) { _, _ in
                 KeyboardDismiss.resign()

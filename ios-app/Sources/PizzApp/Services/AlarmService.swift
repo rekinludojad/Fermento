@@ -18,7 +18,6 @@ extension DoughAlarmMetadata: AlarmMetadata {}
 @MainActor
 final class AlarmService {
     static let shared = AlarmService()
-    private var alarmIDsByBatch: [UUID: [UUID]] = [:]
 
     func requestAuthorization() async {
         #if canImport(AlarmKit)
@@ -42,13 +41,14 @@ final class AlarmService {
     func cancel(for batch: DoughBatch) async {
         #if canImport(AlarmKit)
         if #available(iOS 26.0, *) {
-            let ids = alarmIDsByBatch[batch.id] ?? batch.alarmIDs.compactMap(UUID.init(uuidString:))
+            // Step IDs are stable across app launches and schedule rescheduling.
+            // Use them as AlarmKit IDs so an alarm can always be cancelled after relaunch.
+            let ids = Set(batch.steps.map(\.id) + batch.alarmIDs.compactMap(UUID.init(uuidString:)))
             for id in ids {
                 try? AlarmManager.shared.cancel(id: id)
             }
         }
         #endif
-        alarmIDsByBatch[batch.id] = []
     }
 
     #if canImport(AlarmKit)
@@ -58,9 +58,8 @@ final class AlarmService {
         let upcoming = batch.steps.filter {
             importantKinds.contains($0.kind) && !$0.isComplete && $0.scheduledAt > Date()
         }.prefix(3)
-        var ids: [UUID] = []
         for step in upcoming {
-            let id = UUID()
+            let id = step.id
             let stopButton = AlarmButton(
                 text: LocalizedStringResource(stringLiteral: "Gotowe"),
                 textColor: .white,
@@ -83,12 +82,10 @@ final class AlarmService {
             )
             do {
                 _ = try await AlarmManager.shared.schedule(id: id, configuration: configuration)
-                ids.append(id)
             } catch {
                 continue
             }
         }
-        alarmIDsByBatch[batch.id] = ids
     }
     #endif
 }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum Palette {
-    static let ovenBlack = Color(red: 0.039, green: 0.035, blue: 0.031)      // #0A0908
+    static let ovenBlack = Color.black                                       // OLED black
     static let charcoal = Color(red: 0.078, green: 0.071, blue: 0.063)       // #141210
     static let stone = Color(red: 0.090, green: 0.078, blue: 0.071)          // #171412
     static let terracotta = Color(red: 0.851, green: 0.365, blue: 0.224)     // #D95D39

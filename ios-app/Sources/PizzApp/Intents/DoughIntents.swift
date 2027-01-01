@@ -82,7 +82,16 @@ enum IntentBatchReader {
             return "\(backup.batches[index].name) nie ma już otwartego kroku."
         }
         backup.batches[index].steps = GuidedSchedule.complete(steps: backup.batches[index].steps, stepID: step.id, at: Date())
-        persistence.save(recipes: backup.recipes, batches: backup.batches)
+        persistence.save(
+            recipes: backup.recipes,
+            batches: backup.batches,
+            plans: backup.plans ?? [],
+            kitchenPresets: backup.kitchenPresets ?? KitchenPreset.builtIn,
+            activePresetID: backup.activePresetID,
+            ovenProfiles: backup.ovenProfiles ?? OvenProfile.builtIn,
+            activeOvenID: backup.activeOvenID,
+            mixerCapacityKg: backup.mixerCapacityKg ?? 32
+        )
         if let next = backup.batches[index].currentStep {
             return "Odhaczone: \(step.title). Następny krok: \(next.title) o \(TimeFormat.clock.string(from: next.scheduledAt))."
         }

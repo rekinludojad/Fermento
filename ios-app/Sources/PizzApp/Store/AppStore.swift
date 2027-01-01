@@ -3,11 +3,11 @@ import Combine
 import WidgetKit
 
 enum KitchenTab: Int, Hashable {
-    case kitchen = 0
-    case recipes = 1
-    case kreator = 2
-    case advisor = 3
-    case menu = 4
+    case home = 0
+    case kitchen = 1
+    case recipes = 2
+    case kreator = 3
+    case advisor = 4
 }
 
 @MainActor
@@ -25,7 +25,7 @@ final class AppStore: ObservableObject {
     @Published var ovenProfiles: [OvenProfile] = OvenProfile.builtIn
     @Published var activeOvenID: UUID?
     @Published var mixerCapacityKg: Double = 32
-    @Published var selectedTab: KitchenTab = .kitchen
+    @Published var selectedTab: KitchenTab = .home
     @Published var openedBatchID: UUID?
     @Published var kitchenBanner: String?
     @Published var advisorBatchID: UUID?
@@ -51,7 +51,7 @@ final class AppStore: ObservableObject {
             activePresetID = backup.activePresetID
             ovenProfiles = backup.ovenProfiles?.isEmpty == false ? backup.ovenProfiles! : OvenProfile.builtIn
             activeOvenID = backup.activeOvenID ?? ovenProfiles.first?.id
-            mixerCapacityKg = 32
+            mixerCapacityKg = min(max(backup.mixerCapacityKg ?? 32, 15), 32)
         }
         if seedIfEmpty && recipes.isEmpty {
             recipes = StylePresets.librarySeed
@@ -248,7 +248,7 @@ final class AppStore: ObservableObject {
             activePresetID = backup.activePresetID
             ovenProfiles = backup.ovenProfiles?.isEmpty == false ? backup.ovenProfiles! : OvenProfile.builtIn
             activeOvenID = backup.activeOvenID ?? ovenProfiles.first?.id
-            mixerCapacityKg = 32
+            mixerCapacityKg = min(max(backup.mixerCapacityKg ?? 32, 15), 32)
         }
     }
 
@@ -402,7 +402,7 @@ final class AppStore: ObservableObject {
         activePresetID = backup.activePresetID
         ovenProfiles = backup.ovenProfiles?.isEmpty == false ? backup.ovenProfiles! : OvenProfile.builtIn
         activeOvenID = backup.activeOvenID ?? ovenProfiles.first?.id
-        mixerCapacityKg = 32
+        mixerCapacityKg = min(max(backup.mixerCapacityKg ?? 32, 15), 32)
         persist()
         Task { await notifications.rescheduleAll(batches: activeBatches) }
         for batch in activeBatches {
