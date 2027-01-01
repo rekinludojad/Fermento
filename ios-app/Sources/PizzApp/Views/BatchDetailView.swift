@@ -28,6 +28,12 @@ struct BatchDetailView: View {
                             ArtisanCard {
                                 StepGuideCard(batch: batch, recipe: batch.recipe, step: step)
                             }
+                            if batch.status == .active {
+                                PrimaryButton(title: "Oznacz krok jako wykonany", systemImage: "checkmark") {
+                                    Haptics.confirm()
+                                    store.completeStep(batchID: batch.id, stepID: step.id)
+                                }
+                            }
                             DoughGuideLink(recipe: batch.recipe)
                         } else {
                             ArtisanCard {

@@ -59,6 +59,8 @@ def draw_emblem(
     heat_top: tuple[int, int, int],
     heat_bottom: tuple[int, int, int],
     alveoli: tuple[int, int, int],
+    topping_red: tuple[int, int, int],
+    topping_green: tuple[int, int, int],
     glow: tuple[int, int, int] | None,
 ) -> Image.Image:
     canvas = image.convert("RGBA")
@@ -100,6 +102,25 @@ def draw_emblem(
         inset = max(5, r // 3)
         draw.ellipse((x - r + inset, y - r + inset - 1, x + r - inset - 2, y + r - inset - 3), fill=(*mix(alveoli, crumb, 0.42), 255))
 
+    # Give the centre a few clear, warm toppings so the mark reads as pizza
+    # at launcher size instead of looking like a plain dough ring.
+    toppings = [
+        (416, 505, 19, topping_red),
+        (510, 478, 16, topping_green),
+        (594, 520, 20, topping_red),
+        (458, 586, 16, topping_green),
+        (548, 606, 20, topping_red),
+        (408, 684, 18, topping_red),
+        (508, 710, 18, topping_green),
+        (612, 680, 16, topping_green),
+    ]
+    for x, y, radius, color in toppings:
+        draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=(*color, 255))
+        if color == topping_green:
+            draw.ellipse((x - radius // 3, y - radius // 2, x + radius // 3, y + radius // 2), fill=(*mix(color, crumb, 0.22), 255))
+        else:
+            draw.ellipse((x - radius // 3, y - radius // 3, x + radius // 3, y + radius // 3), fill=(*mix(color, crumb, 0.35), 255))
+
     draw.ellipse((372, 476, 652, 756), outline=(*mix(crumb, crust, 0.28), 170), width=8)
     canvas = Image.alpha_composite(canvas, pie)
     return canvas.convert("RGB")
@@ -117,6 +138,8 @@ def render_light() -> Image.Image:
         heat_top=(255, 214, 120),
         heat_bottom=(232, 112, 58),
         alveoli=(214, 138, 78),
+        topping_red=(174, 62, 42),
+        topping_green=(78, 111, 63),
         glow=(255, 196, 110),
     )
 
@@ -133,6 +156,8 @@ def render_dark() -> Image.Image:
         heat_top=(255, 214, 120),
         heat_bottom=(232, 112, 58),
         alveoli=(168, 78, 42),
+        topping_red=(174, 62, 42),
+        topping_green=(78, 111, 63),
         glow=(242, 159, 56),
     )
 
@@ -148,6 +173,8 @@ def render_tinted() -> Image.Image:
         heat_top=(255, 255, 255),
         heat_bottom=(196, 196, 196),
         alveoli=(88, 88, 88),
+        topping_red=(88, 88, 88),
+        topping_green=(132, 132, 132),
         glow=None,
     )
 

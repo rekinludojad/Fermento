@@ -5,6 +5,13 @@ enum RecipeEditorPresentation {
     case tab
 }
 
+private struct RecipeIngredientGroup: Identifiable {
+    let id: String
+    let title: String
+    let artwork: IngredientArtworkKind
+    let ingredients: [ScaledIngredient]
+}
+
 struct RecipeEditorView: View {
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var customFlours: CustomFlourStore
@@ -28,9 +35,10 @@ struct RecipeEditorView: View {
     @State private var aiReview: KreatorAIReview?
     @State private var aiBusy = false
     @State private var aiApplyMessage: String?
-    @State private var expertMode = false
+    @AppStorage("pizzapp.kreator.fullControl") private var expertMode = false
     @State private var scheduleStart: Date
     @State private var scheduleSteps: [GuideStep]
+    @State private var scheduleWasCustomized = false
     @StateObject private var chefAI = KreatorChefAI()
 
     private let quickFlourIDs = ["caputo-saccorosso", "caputo-pizzeria", "caputo-nuvola", "caputo-manitoba"]
@@ -59,8 +67,8 @@ struct RecipeEditorView: View {
                     compactHeaderCard
                     if expertMode {
                         briefCard
-                        crustGoalCard
                     }
+                    crustGoalCard
                     kitchenConditionsCard
                     generatedRecipeCard
                 }
@@ -110,6 +118,10 @@ struct RecipeEditorView: View {
         AdaptationInput(
             style: recipe.style,
             flourBlend: recipe.flourBlend,
+            flourWOverride: locks.isManual(.flourW) ? recipe.flourW : nil,
+            hydrationOverride: locks.isManual(.hydration) ? recipe.hydrationPercent : nil,
+            saltOverride: locks.isManual(.salt) ? recipe.saltPercent : nil,
+            workflowOverride: locks.isManual(.workflow) ? recipe.workflow : nil,
             hours: recipe.targetFermentationHours,
             roomC: ddtRoom,
             fridgeC: ddtFridge,
@@ -128,14 +140,14 @@ struct RecipeEditorView: View {
 
     private var liveDDT: DDTResult {
         let scaled = DoughMath.scale(recipe)
-        let water = recipe.usesBuiltPreferment || recipe.usesLievitoMadre ? scaled.waterToAddGrams : scaled.totalWaterGrams
+        let water = scaled.preferment == nil ? scaled.totalWaterGrams : scaled.waterToAddGrams
         return DDTMath.calculate(
             DDTInput(
                 targetDoughC: ddtTarget,
                 roomC: ddtRoom,
                 flourC: ddtFlour,
                 mixer: ddtMixer,
-                prefermentC: (recipe.usesBuiltPreferment || recipe.usesLievitoMadre) ? DDTMath.defaultPrefermentC : nil,
+                prefermentC: scaled.preferment == nil ? nil : DDTMath.defaultPrefermentC,
                 waterGrams: water,
                 coldWaterC: ddtColdWater
             )
@@ -151,7 +163,7 @@ struct RecipeEditorView: View {
                             .font(.headline)
                             .foregroundStyle(theme.text)
                             .fixedSize(horizontal: false, vertical: true)
-                        Text(expertMode ? "Ekspert pokazuje wszystkie drobne ustawienia." : "Prosty: kulki, waga, czas, mąka i zaczyn.")
+                        Text(expertMode ? "Pełna kontrola: każda temperatura, metoda i korekta." : "Ustaw kulki i czas. PizzApp policzy recepturę oraz proces.")
                             .font(.caption)
                             .foregroundStyle(theme.secondary)
                     }
@@ -165,8 +177,8 @@ struct RecipeEditorView: View {
                     .foregroundStyle(theme.accent)
                 }
                 HStack(spacing: 6) {
-                    modeButton("Prosty", selected: !expertMode) { expertMode = false }
-                    modeButton("Ekspert", selected: expertMode) { expertMode = true }
+                    modeButton("Szybki", selected: !expertMode) { expertMode = false }
+                    modeButton("Pełna kontrola", selected: expertMode) { expertMode = true }
                 }
                 .padding(4)
                 .background(theme.background, in: Capsule())
@@ -222,7 +234,7 @@ struct RecipeEditorView: View {
     private var aiReviewCard: some View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 10) {
-                SectionLabel(text: "Zoptymalizuj z AI")
+                SectionLabel(text: "Ocena receptury")
                 Text(chefAI.availability.polishLabel)
                     .font(.caption)
                     .foregroundStyle(theme.secondary)
@@ -242,11 +254,11 @@ struct RecipeEditorView: View {
                             .foregroundStyle(theme.olive)
                     }
                 } else {
-                    Text("Poproś o krótką ocenę autolizy, metody i wytrzymałości mąki przy tych ustawieniach.")
+                        Text("Dostaniesz krótką ocenę autolizy, metody i wytrzymałości mąki przy tych ustawieniach.")
                         .font(.subheadline)
                         .foregroundStyle(theme.secondary)
                 }
-                Button(aiBusy ? "Liczenie…" : "Zoptymalizuj z AI") {
+                Button(aiBusy ? "Analizuję…" : chefAI.engineKind == .foundationModels ? "Poproś model Apple o ocenę" : "Pokaż ocenę regułową") {
                     Task { await runAIReview() }
                 }
                 .font(.headline)
@@ -301,7 +313,7 @@ struct RecipeEditorView: View {
 
     private var kitchenConditionsCard: some View {
         VStack(alignment: .leading, spacing: 16) {
-            SectionLabel(text: "Twoje warunki w kuchni")
+            SectionLabel(text: "Ustawienia ciasta")
             scaleCard
             timeAndLeavenCard
             flourCard
@@ -314,14 +326,17 @@ struct RecipeEditorView: View {
 
     private var generatedRecipeCard: some View {
         VStack(alignment: .leading, spacing: 16) {
-            SectionLabel(text: "Wygenerowane ciasto")
+            SectionLabel(text: "Receptura i prowadzenie")
             recommendationCard
             liveMathCard
+            mixerCapacityCard
             DoughGuideLink(recipe: recipe, mixer: ddtMixer)
             if expertMode {
                 aiReviewCard
                 adaptationCard
-                prefermentCard
+                if recipe.usesBuiltPreferment {
+                    prefermentCard
+                }
                 ddtCard
             }
             scheduleCard
@@ -402,6 +417,11 @@ struct RecipeEditorView: View {
                 Text(recommendation.handlingCue)
                     .font(.subheadline)
                     .foregroundStyle(theme.secondary)
+                if recipe.ovenKind == .electric {
+                    ElectricOvenAnimation(topC: recipe.ovenTopC, bottomC: recipe.ovenBottomC)
+                } else {
+                    OvenHeatMapView(topC: recipe.ovenTopC, bottomC: recipe.ovenBottomC)
+                }
                 if locks.manual.isEmpty == false {
                     Text("Pola oznaczone Ręcznie zostają bez zmian.")
                         .font(.caption)
@@ -445,7 +465,7 @@ struct RecipeEditorView: View {
             VStack(alignment: .leading, spacing: 14) {
                 CardHeader(
                     title: "Auto / Ręcznie",
-                    subtitle: "Auto liczy hydrację, sól i dawkę zaczynu. Ręcznie zostawia Twoją liczbę.",
+                    subtitle: "Zmiana ręczna zostawia tę wartość i przelicza pozostałe pola Auto.",
                     systemImage: "wand.and.stars"
                 )
                 adaptedSlider("Hydracja", field: .hydration, value: $recipe.hydrationPercent, range: 45...100)
@@ -491,8 +511,8 @@ struct RecipeEditorView: View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 10) {
                 CardHeader(
-                    title: "Czas i zaczyn",
-                    subtitle: recipe.usesMolinoGrassi ? "Molino Grassi: trzymaj dawkę bazową 4% mąki według karty producenta." : "Im dłużej ciasto leży, tym mniej zaczynu potrzebuje.",
+                    title: "Czas fermentacji",
+                    subtitle: "Ustaw czas od mieszania do wypieku. PizzApp przeliczy dawkę zaczynu.",
                     systemImage: "clock.fill",
                     termID: "puntata"
                 )
@@ -510,34 +530,197 @@ struct RecipeEditorView: View {
                         .fixedSize()
                     }
                 }
-                LabeledPickerRow(title: "Rodzaj zaczynu", selection: $recipe.leaveningKind) {
+                Rectangle()
+                    .fill(theme.cardStroke.opacity(0.7))
+                    .frame(height: 1)
+                    .padding(.vertical, 3)
+                CardHeader(
+                    title: "Zaczyn",
+                    subtitle: "Wybierz to, czego używasz. Gramatury poniżej przeliczą się od razu.",
+                    systemImage: "drop.fill"
+                )
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 94), spacing: 8)], spacing: 8) {
                     ForEach(LeaveningKind.allCases) { kind in
-                        Text(kind.polishName).tag(kind)
+                        leaveningOption(kind)
                     }
                 }
-                .onChange(of: recipe.leaveningKind) { _, kind in
-                    locks.unlock(.leavening)
-                    if kind == .lievitoMadre || kind == .molinoGrassi {
-                        recipe.prefermentStyle = .direct
-                    }
-                    refreshAuto()
-                    Haptics.tap()
-                }
-                if recipe.usesMolinoGrassi {
-                    Text("Aktywny suchy zakwas w proszku z drożdżami piekarskimi. Zalecana dawka producenta: 4% masy mąki. Nie wymaga rinfresco i nie wnosi wody jak żywa pasta madre.")
-                        .font(.caption)
-                        .foregroundStyle(theme.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                Text(leaveningDescription)
+                    .font(.caption)
+                    .foregroundStyle(theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 if recipe.usesLievitoMadre {
                     lievitoMadreControls
+                } else if !recipe.leaveningKind.isPreferment && recipe.leaveningKind != .molinoGrassi {
+                    prefermentMethodOptions
                 }
             }
         }
     }
 
+    private func leaveningOption(_ kind: LeaveningKind) -> some View {
+        let isSelected = recipe.leaveningKind == kind
+        return Button {
+            guard recipe.leaveningKind != kind else { return }
+            recipe.leaveningKind = kind
+            locks.unlock(.leavening)
+            if kind.isPreferment || kind == .molinoGrassi {
+                recipe.prefermentStyle = .direct
+            }
+            refreshAuto()
+            Haptics.tap()
+        } label: {
+            VStack(spacing: 5) {
+                IngredientArtwork(kind: artworkKind(for: kind), size: 48)
+                Text(leaveningTitle(kind))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(theme.text)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.82)
+            }
+            .frame(maxWidth: .infinity, minHeight: 88)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 7)
+            .background(isSelected ? theme.accent.opacity(0.13) : theme.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(isSelected ? theme.accent : theme.cardStroke, lineWidth: isSelected ? 1.5 : 1)
+            }
+            .overlay(alignment: .topTrailing) {
+                if isSelected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(theme.accent)
+                        .padding(5)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(leaveningAccessibilityName(kind))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func artworkKind(for kind: LeaveningKind) -> IngredientArtworkKind {
+        switch kind {
+        case .freshYeast: return .freshYeast
+        case .instantYeast: return .instantYeast
+        case .levain100: return .liquidStarter
+        case .lievitoMadre: return recipe.lievitoMadreStyle == .pastaMadre ? .pastaMadre : .liquidStarter
+        case .molinoGrassi: return .dryStarter
+        }
+    }
+
+    private func leaveningTitle(_ kind: LeaveningKind) -> String {
+        switch kind {
+        case .freshYeast: return "Drożdże świeże"
+        case .instantYeast: return "Drożdże instant"
+        case .levain100: return "Zakwas 100%"
+        case .lievitoMadre: return "Lievito Madre"
+        case .molinoGrassi: return "Suchy zakwas"
+        }
+    }
+
+    private func leaveningAccessibilityName(_ kind: LeaveningKind) -> String {
+        "\(kind.polishName)\(recipe.leaveningKind == kind ? ", wybrany" : "")"
+    }
+
+    private var leaveningDescription: String {
+        switch recipe.leaveningKind {
+        case .freshYeast:
+            return "Świeże drożdże z kostki. Dawka dopasowuje się do czasu fermentacji i temperatur kuchni."
+        case .instantYeast:
+            return "Suche drożdże instant. Waż ich mniej niż świeżych; PizzApp przelicza dawkę automatycznie."
+        case .levain100:
+            return "Płynny zakwas o hydracji 100%. Jego mąka i woda są już wliczone w końcową recepturę."
+        case .lievitoMadre:
+            return "Żywy zakwas Lievito Madre. Wybierz niżej stałą Pasta Madre albo płynny LiCoLi."
+        case .molinoGrassi:
+            return "Aktywny suchy zakwas Molino Grassi z drożdżami. Dawka bazowa to 4% masy mąki; bez rinfresco."
+        }
+    }
+
+    private var prefermentMethodOptions: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Metoda ciasta")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(theme.secondary)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                ForEach(PrefermentStyle.allCases) { style in
+                    prefermentMethodOption(style)
+                }
+            }
+        }
+        .padding(.top, 4)
+    }
+
+    private func prefermentMethodOption(_ style: PrefermentStyle) -> some View {
+        let isSelected = recipe.prefermentStyle == style
+        return Button {
+            guard recipe.prefermentStyle != style else { return }
+            recipe.prefermentStyle = style
+            locks.lock(.method)
+            recipe.prefermentFlourPercent = style.defaultFlourPercent
+            recipe.prefermentHours = style.defaultMaturationHours
+            refreshAuto()
+            Haptics.tap()
+        } label: {
+            VStack(spacing: 4) {
+                if style == .direct {
+                    PizzAppIcon(kind: .doughBall, size: 38, tint: isSelected ? theme.accent : theme.secondary)
+                } else {
+                    IngredientArtwork(kind: style == .poolish ? .liquidStarter : .biga, size: 38)
+                }
+                Text(style == .direct ? "Bezpośrednie" : style.polishName)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(theme.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.78)
+                Text(methodDetail(style))
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(theme.secondary)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, minHeight: 72)
+            .padding(.vertical, 5)
+            .background(isSelected ? theme.accent.opacity(0.13) : theme.background, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(isSelected ? theme.accent : theme.cardStroke, lineWidth: isSelected ? 1.5 : 1)
+            }
+            .overlay(alignment: .topTrailing) {
+                if isSelected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(theme.accent)
+                        .padding(5)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func methodDetail(_ style: PrefermentStyle) -> String {
+        switch style {
+        case .direct: return "bez osobnego zaczynu"
+        case .poolish: return "płynny · 100% wody"
+        case .biga: return "zwarta · ok. 50% wody"
+        }
+    }
+
     private var lievitoMadreControls: some View {
         VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                IngredientArtwork(kind: recipe.lievitoMadreStyle == .pastaMadre ? .pastaMadre : .liquidStarter, size: 52)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(recipe.lievitoMadreStyle.polishName)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(theme.text)
+                    Text(recipe.lievitoMadreStyle == .pastaMadre ? "Zakwas stały · ok. 50% hydracji" : "Zakwas płynny · 100% hydracji")
+                        .font(.caption)
+                        .foregroundStyle(theme.secondary)
+                }
+            }
             SegmentedChoice(
                 title: "Typ Lievito Madre",
                 termID: recipe.lievitoMadreStyle == .pastaMadre ? "pastaMadre" : "licoli",
@@ -586,6 +769,7 @@ struct RecipeEditorView: View {
             .onChange(of: recipe.workflow) { _, _ in
                 guard !applyingAuto else { return }
                 locks.lock(.workflow)
+                refreshAuto()
             }
         }
     }
@@ -593,6 +777,11 @@ struct RecipeEditorView: View {
     private var adaptedW: some View {
         VStack(alignment: .leading, spacing: 6) {
             fieldHeader("Siła mąki W", field: .flourW)
+            Text(locks.isManual(.flourW)
+                 ? "Ręczne W wpływa na dobór hydracji, ale nie zmienia składu mieszanki."
+                 : "Auto liczy W z udziałów mąk w mieszance.")
+                .font(.caption)
+                .foregroundStyle(theme.secondary)
             EditableSliderRow(title: "Siła mąki W", value: $recipe.flourW, range: 160...420, step: 5, unit: "W", digits: 0) {
                 guard !applyingAuto else { return }
                 locks.lock(.flourW)
@@ -605,28 +794,14 @@ struct RecipeEditorView: View {
         ArtisanCard {
             VStack(alignment: .leading, spacing: 10) {
                 CardHeader(
-                    title: "Metoda",
-                    subtitle: "Ciasto bezpośrednie jest najprostsze. Poolish i biga dają więcej smaku i rantu.",
-                    systemImage: "drop.fill",
+                    title: "Parametry prefermentu",
+                    subtitle: "Dostosuj ilość mąki i czas dojrzewania zaczynu przygotowanego osobno.",
+                    systemImage: "chart.bar.xaxis",
                     termID: recipe.prefermentStyle == .biga ? "biga" : (recipe.prefermentStyle == .poolish ? "poolish" : "autoliza")
                 )
-                fieldHeader("Metoda", field: .method)
-                LabeledPickerRow(title: "Metoda zaczynu", selection: $recipe.prefermentStyle) {
-                    ForEach(PrefermentStyle.allCases) { style in
-                        Text(style.polishName).tag(style)
-                    }
-                }
-                .disabled(recipe.leaveningKind.isPreferment)
-                .onChange(of: recipe.prefermentStyle) { _, style in
-                    guard !applyingAuto else { return }
-                    locks.lock(.method)
-                    recipe.prefermentFlourPercent = style.defaultFlourPercent
-                    recipe.prefermentHours = style.defaultMaturationHours
-                    refreshAuto()
-                    Haptics.tap()
-                }
-                if recipe.usesBuiltPreferment {
-                    EditableSliderRow(title: "Mąka w prefermencie", value: $recipe.prefermentFlourPercent, range: 10...70, step: 1, unit: "%", digits: 0)
+                EditableSliderRow(title: "Mąka w prefermencie", value: $recipe.prefermentFlourPercent, range: 10...70, step: 1, unit: "%", digits: 0)
+                EditableSliderRow(title: "Dojrzewanie zaczynu", value: $recipe.prefermentHours, range: 4...36, step: 0.5, unit: "h", digits: 1) {
+                    if !scheduleWasCustomized { resetSchedule() }
                 }
             }
         }
@@ -642,19 +817,47 @@ struct RecipeEditorView: View {
                     termID: "silaW"
                 )
                 HStack {
-                    MetricChip(label: "W mieszanki", value: "\(Int(recommendation.effectiveW.rounded()))")
+                    MetricChip(label: locks.isManual(.flourW) ? "W użyte" : "W mieszanki", value: "\(Int(recommendation.effectiveW.rounded()))")
                     MetricChip(label: "Białko", value: proteinLabel)
                     MetricChip(label: "Mąki", value: "\(recipe.flourBlend.count)/4")
                 }
+                flourBlendVisual
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(quickFlourIDs, id: \.self) { id in
                             if let flour = FlourAtlas.flour(id: id, extras: customFlours.flours) {
-                                Button(flour.name) {
+                                let isAdded = recipe.flourBlend.contains(where: { $0.flourID == flour.id })
+                                Button {
                                     addFlour(flour)
+                                } label: {
+                                    VStack(spacing: 4) {
+                                        IngredientArtwork(kind: .flour, size: 40)
+                                            .overlay(alignment: .topTrailing) {
+                                                Image(systemName: isAdded ? "checkmark.circle.fill" : "plus.circle.fill")
+                                                    .font(.caption.weight(.bold))
+                                                    .foregroundStyle(isAdded ? theme.olive : theme.ember)
+                                                    .background(theme.background, in: Circle())
+                                                    .offset(x: 4, y: -3)
+                                            }
+                                        Text(flour.name)
+                                            .font(.caption.weight(.semibold))
+                                            .foregroundStyle(theme.text)
+                                            .lineLimit(1)
+                                        Text(isAdded ? "Dodana" : "W \(Int(flour.strengthW.rounded()))")
+                                            .font(.caption2.monospacedDigit())
+                                            .foregroundStyle(isAdded ? theme.olive : theme.secondary)
+                                    }
+                                    .frame(width: 104, height: 88)
+                                    .background(theme.background, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .overlay {
+                                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                            .stroke(theme.cardStroke, lineWidth: 1)
+                                    }
                                 }
-                                .buttonStyle(.bordered)
-                                .disabled(recipe.flourBlend.contains(where: { $0.flourID == flour.id }) || recipe.flourBlend.count >= 4)
+                                .buttonStyle(.plain)
+                                .disabled(isAdded || recipe.flourBlend.count >= 4)
+                                .opacity(isAdded ? 0.82 : 1)
+                                .accessibilityLabel("\(flour.name), W \(Int(flour.strengthW.rounded()))\(isAdded ? ", dodana do mieszanki" : ", dodaj do mieszanki")")
                             }
                         }
                     }
@@ -663,7 +866,13 @@ struct RecipeEditorView: View {
                 ForEach(recipe.flourBlend) { item in
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
-                            Text(item.name).foregroundStyle(theme.text)
+                            IngredientArtwork(kind: .flour, size: 36)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.name).foregroundStyle(theme.text)
+                                Text("\(TimeFormat.percent(item.percent)) udziału · W \(Int(FlourAtlas.flour(id: item.flourID, extras: customFlours.flours)?.strengthW ?? recipe.flourW))")
+                                    .font(.caption)
+                                    .foregroundStyle(theme.secondary)
+                            }
                             Spacer()
                             if recipe.flourBlend.count > 1 {
                                 Button {
@@ -725,6 +934,24 @@ struct RecipeEditorView: View {
         return "—"
     }
 
+    private var flourBlendVisual: some View {
+        let blend = FlourBlend.normalized(recipe.flourBlend)
+        let colors = [theme.accent, theme.ember, theme.olive, theme.secondary]
+        return GeometryReader { proxy in
+            HStack(spacing: 3) {
+                ForEach(blend.indices, id: \.self) { index in
+                    let item = blend[index]
+                    Capsule()
+                        .fill(colors[index % colors.count])
+                        .frame(width: max(3, (proxy.size.width - CGFloat(max(blend.count - 1, 0) * 3)) * CGFloat(item.percent / 100)))
+                }
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .leading)
+        }
+        .frame(height: 8)
+        .accessibilityLabel("Proporcje mieszanki mąk: " + blend.map { "\($0.name) \(TimeFormat.percent($0.percent))" }.joined(separator: ", "))
+    }
+
     private var ddtCard: some View {
         let result = liveDDT
         return ArtisanCard {
@@ -769,42 +996,186 @@ struct RecipeEditorView: View {
         return ArtisanCard {
             VStack(alignment: .leading, spacing: 8) {
                 CardHeader(
-                    title: "Gramatura na żywo",
-                    subtitle: "To są gramy, które ważysz do dzieży. Liczby zmieniają się od razu, gdy ruszysz suwak.",
+                    title: "Gotowa receptura",
+                    subtitle: "Najpierw podsumowanie partii, niżej składniki rozpisane według kolejności pracy.",
                     systemImage: "scalemass.fill"
                 )
-                metric("Ciasto", BakerPrecision.grams(scaled.totalDoughGrams, fine: false))
-                metric("Kula", BakerPrecision.grams(recipe.ballWeightGrams, fine: false))
-                metric("W mieszanki", "\(Int(recipe.flourW.rounded()))")
-                if recipe.usesLievitoMadre, let preferment = scaled.preferment {
-                    metric("Lievito Madre dojrzały", BakerPrecision.grams(preferment.totalGrams, fine: false))
-                    metric("Mąka z zaczynu", BakerPrecision.grams(preferment.flourGrams, fine: false))
-                    metric("Woda z zaczynu", BakerPrecision.grams(preferment.waterGrams, fine: false))
-                    metric("Mąka do dzieży", BakerPrecision.grams(scaled.flourToAddGrams, fine: false))
-                    metric("Woda do dzieży", BakerPrecision.grams(scaled.waterToAddGrams, fine: false))
-                    Text("Hydracja \(TimeFormat.percent(recipe.hydrationPercent)) liczy mąkę i wodę z Lievito Madre. Do dzieży ważysz tylko resztę.")
-                        .font(.caption)
-                        .foregroundStyle(theme.secondary)
+                HStack(spacing: 8) {
+                    recipeSummaryMetric("KULKI", "\(recipe.ballCount)")
+                    recipeSummaryMetric("GRAMATURA", BakerPrecision.grams(recipe.ballWeightGrams, fine: false))
+                    recipeSummaryMetric("RAZEM", BakerPrecision.grams(scaled.totalDoughGrams, fine: false))
                 }
+                .animation(.snappy(duration: 0.22), value: recipe.ballCount)
+                .animation(.snappy(duration: 0.22), value: recipe.ballWeightGrams)
+                .padding(.bottom, 4)
+                Text("Mąka łącznie \(BakerPrecision.grams(scaled.totalFlourGrams, fine: false)) · W\(Int(recipe.flourW.rounded())) · hydracja \(TimeFormat.percent(recipe.hydrationPercent)) · fermentacja \(Int(recipe.targetFermentationHours.rounded())) h")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(theme.secondary)
                 ForEach(scaled.stages) { stage in
-                    Text(stage.title)
-                        .font(.headline)
-                        .foregroundStyle(theme.text)
-                        .padding(.top, 4)
-                    ForEach(stage.ingredients) { item in
-                        HStack {
-                            Text(item.name).foregroundStyle(theme.text)
-                            Spacer()
-                            Text(TimeFormat.percent(item.bakerPercent))
-                                .foregroundStyle(theme.secondary)
-                                .monospacedDigit()
-                            Text(preciseGrams(item))
+                    VStack(alignment: .leading, spacing: 9) {
+                        HStack(spacing: 8) {
+                            if stage.id == "stage1" {
+                                IngredientArtwork(kind: recipe.prefermentStyle == .poolish ? .liquidStarter : .biga, size: 30)
+                            } else {
+                                PizzAppIcon(kind: .doughBall, size: 25, tint: theme.ember)
+                            }
+                            Text(stage.title)
+                                .font(.subheadline.weight(.bold))
                                 .foregroundStyle(theme.text)
-                                .monospacedDigit()
+                        }
+                        HStack(spacing: 8) {
+                            Text("SKŁADNIK")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Text("% MĄKI")
+                                .frame(width: 48, alignment: .trailing)
+                            Text("GRAMY")
                                 .frame(width: 78, alignment: .trailing)
                         }
-                        .font(.subheadline)
+                        .font(.system(size: 9, weight: .bold))
+                        .tracking(0.35)
+                        .foregroundStyle(theme.secondary)
+                        ForEach(ingredientGroups(for: stage)) { group in
+                            VStack(alignment: .leading, spacing: 7) {
+                                HStack(spacing: 7) {
+                                    IngredientArtwork(kind: group.artwork, size: 23)
+                                    Text(group.title)
+                                        .font(.caption.weight(.bold))
+                                        .foregroundStyle(theme.ember)
+                                    Spacer(minLength: 0)
+                                }
+                                ForEach(group.ingredients) { item in
+                                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                        Text(item.name)
+                                            .foregroundStyle(theme.text)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                        Spacer(minLength: 4)
+                                        Text(TimeFormat.percent(item.bakerPercent))
+                                            .font(.caption)
+                                            .foregroundStyle(theme.secondary)
+                                            .monospacedDigit()
+                                            .frame(width: 48, alignment: .trailing)
+                                        Text(preciseGrams(item))
+                                            .font(.subheadline.weight(.semibold))
+                                            .foregroundStyle(theme.text)
+                                            .monospacedDigit()
+                                            .frame(width: 78, alignment: .trailing)
+                                    }
+                                    .font(.subheadline)
+                                }
+                            }
+                            .padding(10)
+                            .background(theme.card.opacity(0.72), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                        }
                     }
+                    .padding(12)
+                    .background(theme.background.opacity(0.8), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                Text(recipe.usesBuiltPreferment
+                    ? "Ilości podane w gramach. Najpierw przygotuj zaczyn, potem dodaj gotowy preferment do dzieży jako jedną pozycję."
+                    : "Ilości podane w gramach, a procenty obok pokazują udział każdego składnika względem mąki.")
+                    .font(.caption2)
+                    .foregroundStyle(theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func recipeSummaryMetric(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title)
+                .font(.system(size: 9, weight: .bold))
+                .tracking(0.8)
+                .foregroundStyle(theme.secondary)
+            Text(value)
+                .font(.subheadline.weight(.bold).monospacedDigit())
+                .foregroundStyle(theme.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background(theme.background, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+    }
+
+    private func ingredientGroups(for stage: IngredientStage) -> [RecipeIngredientGroup] {
+        let flourIDs = Set(recipe.flourBlend.map { $0.id.uuidString })
+        func isFlour(_ id: String) -> Bool {
+            flourIDs.contains(id)
+                || id.hasPrefix("pref-") && id != "pref-water" && id != "pref-yeast"
+                || id.hasPrefix("final-") && id != "final-water" && id != "final-pref" && id != "final-salt" && id != "final-oil" && id != "final-sugar"
+        }
+        func isWater(_ id: String) -> Bool {
+            id == "water" || id == "pref-water" || id == "final-water"
+        }
+        func isFermentation(_ id: String) -> Bool {
+            ["yeast", "preferment", "pref-yeast", "final-pref"].contains(id)
+        }
+
+        let flour = stage.ingredients.filter { isFlour($0.id) }
+        let water = stage.ingredients.filter { isWater($0.id) }
+        let fermentation = stage.ingredients.filter { isFermentation($0.id) }
+        let finish = stage.ingredients.filter { !isFlour($0.id) && !isWater($0.id) && !isFermentation($0.id) }
+
+        var groups: [RecipeIngredientGroup] = []
+        if !flour.isEmpty { groups.append(.init(id: "flour", title: "Mąka", artwork: .flour, ingredients: flour)) }
+        if !water.isEmpty { groups.append(.init(id: "water", title: "Woda", artwork: .water, ingredients: water)) }
+        if !fermentation.isEmpty {
+            let artwork: IngredientArtworkKind = recipe.usesBuiltPreferment
+                ? (recipe.prefermentStyle == .poolish ? .liquidStarter : .biga)
+                : artworkKind(for: recipe.leaveningKind)
+            groups.append(.init(id: "fermentation", title: "Zaczyn i fermentacja", artwork: artwork, ingredients: fermentation))
+        }
+        if !finish.isEmpty {
+            let artwork: IngredientArtworkKind = finish.contains(where: { $0.id.contains("oil") }) ? .oliveOil : .salt
+            groups.append(.init(id: "finish", title: "Dodatki i doprawienie", artwork: artwork, ingredients: finish))
+        }
+        return groups
+    }
+
+    private var mixerCapacityCard: some View {
+        let scaled = DoughMath.scale(recipe)
+        let loads = MixerSplitMath.split(recipe: recipe, capacityKg: store.mixerCapacityKg)
+        let doughKg = scaled.totalDoughGrams / 1000
+        let flourKg = scaled.totalFlourGrams / 1000
+        let belowMinimum = doughKg < MixerSplitMath.minimumDoughKg
+        return ArtisanCard {
+            VStack(alignment: .leading, spacing: 9) {
+                HStack(spacing: 10) {
+                    Image(systemName: "tornado")
+                        .font(.system(size: 21, weight: .semibold))
+                        .foregroundStyle(theme.ember)
+                        .frame(width: 42, height: 42)
+                        .background(theme.ember.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Maxima MSM 50")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(theme.text)
+                        Text(belowMinimum
+                             ? "Poniżej minimalnego wsadu 15 kg."
+                             : loads.count == 1
+                                ? "Cała receptura mieści się w jednym wsadzie."
+                                : "Podziel recepturę na \(loads.count) wsady.")
+                            .font(.caption)
+                            .foregroundStyle(belowMinimum || loads.count > 1 ? theme.ember : theme.secondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+                Text("Ciasto \(TimeFormat.grams(scaled.totalDoughGrams)) / \(Int(store.mixerCapacityKg)) kg · mąka \(TimeFormat.grams(scaled.totalFlourGrams)) / 20 kg")
+                    .font(.caption.weight(.medium).monospacedDigit())
+                    .foregroundStyle(theme.secondary)
+                NavigationLink {
+                    ScrollView {
+                        MixerSplitCard(recipe: recipe)
+                            .padding(20)
+                    }
+                    .background(ScreenBackground())
+                    .navigationTitle("Wsady Maxima")
+                    .navigationBarTitleDisplayMode(.inline)
+                } label: {
+                    Label("Rozpiska wsadów", systemImage: "arrow.right.circle")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(theme.accent)
                 }
             }
         }
@@ -818,6 +1189,11 @@ struct RecipeEditorView: View {
                     subtitle: "Zmień nazwę i dokładną datę każdego etapu. Twoje ustawienia trafią do nowej partii i przypomnień.",
                     systemImage: "calendar"
                 )
+                if scheduleWasCustomized {
+                    Label("Kroki są ręczne. Zmiana fermentacji ich nie przesunie.", systemImage: "hand.draw.fill")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(theme.ember)
+                }
                 HStack {
                     Text("Start harmonogramu")
                         .font(.subheadline.weight(.semibold))
@@ -864,6 +1240,7 @@ struct RecipeEditorView: View {
             get: { scheduleSteps.first(where: { $0.id == id })?.scheduledAt ?? scheduleStart },
             set: { newDate in
                 guard let index = scheduleSteps.firstIndex(where: { $0.id == id }) else { return }
+                scheduleWasCustomized = true
                 scheduleSteps[index].scheduledAt = newDate
                 scheduleSteps.sort { $0.scheduledAt < $1.scheduledAt }
             }
@@ -875,6 +1252,7 @@ struct RecipeEditorView: View {
             get: { scheduleSteps.first(where: { $0.id == id })?.title ?? "" },
             set: { newTitle in
                 guard let index = scheduleSteps.firstIndex(where: { $0.id == id }) else { return }
+                scheduleWasCustomized = true
                 scheduleSteps[index].title = newTitle
             }
         )
@@ -882,6 +1260,7 @@ struct RecipeEditorView: View {
 
     private func resetSchedule() {
         scheduleSteps = GuidedSchedule.makeSteps(for: recipe, start: scheduleStart)
+        scheduleWasCustomized = false
     }
 
     private var actionCard: some View {
@@ -934,6 +1313,7 @@ struct RecipeEditorView: View {
             ) {
                 guard !applyingAuto else { return }
                 locks.lock(field)
+                refreshAuto()
             }
         }
     }
@@ -965,15 +1345,6 @@ struct RecipeEditorView: View {
         }
     }
 
-    private func metric(_ title: String, _ value: String) -> some View {
-        HStack {
-            Text(title).foregroundStyle(theme.secondary)
-            Spacer()
-            Text(value).monospacedDigit().foregroundStyle(theme.text)
-        }
-        .font(.subheadline)
-    }
-
     private func preciseGrams(_ item: ScaledIngredient) -> String {
         let fine = item.id.contains("salt") || item.id.contains("yeast") || item.name.lowercased().contains("sól") || item.name.lowercased().contains("drożdż")
         return BakerPrecision.grams(item.grams, fine: fine)
@@ -984,6 +1355,9 @@ struct RecipeEditorView: View {
         recipe.style = recipe.crustGoal.pizzaStyle
         let rec = recommendation
         recipe = DoughAdaptation.apply(recommendation: rec, to: recipe, locks: locks)
+        if !scheduleWasCustomized {
+            scheduleSteps = GuidedSchedule.makeSteps(for: recipe, start: scheduleStart)
+        }
         if !locks.isManual(.ddtTarget) {
             ddtTarget = rec.ddtTarget
         }

@@ -22,6 +22,10 @@ enum OvenHeatBand: Equatable {
 struct AdaptationInput: Equatable {
     var style: PizzaStyle
     var flourBlend: [FlourBlendItem]
+    var flourWOverride: Double? = nil
+    var hydrationOverride: Double? = nil
+    var saltOverride: Double? = nil
+    var workflowOverride: FermentWorkflow? = nil
     var hours: Double
     var roomC: Double
     var fridgeC: Double
@@ -139,7 +143,8 @@ enum DoughAdaptation {
         let hours = FermentationDuration.clamp(input.hours)
         let goal = input.crustGoal
         let style = goal.pizzaStyle
-        let w = effectiveW(blend: input.flourBlend, extras: extras)
+        let w = input.flourWOverride.map { min(max($0, 160), 420) }
+            ?? effectiveW(blend: input.flourBlend, extras: extras)
         let protein = effectiveProtein(blend: input.flourBlend, extras: extras)
         let range = absorptionRange(blend: input.flourBlend, extras: extras, style: style)
         let heat = heatBand(topC: input.ovenTopC, kind: input.ovenKind)
@@ -195,10 +200,10 @@ enum DoughAdaptation {
             hours: hours,
             roomC: input.roomC,
             fridgeC: input.fridgeC,
-            hydration: hydration,
-            salt: salt,
+            hydration: input.hydrationOverride ?? hydration,
+            salt: input.saltOverride ?? salt,
             style: style,
-            workflow: workflow
+            workflow: input.workflowOverride ?? workflow
         )
         let adjustedDose: Double = {
             let raw = dose * (input.leavening == .molinoGrassi ? 1 : FermentationModel.thermalMassDoseFactor(doughGrams: input.doughGrams))

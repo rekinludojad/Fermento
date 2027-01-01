@@ -8,6 +8,7 @@ enum PizzAppIconKind: String, CaseIterable, Hashable {
     case flour
     case fermentation
     case peel
+    case chatBubble
 }
 
 struct PizzAppIcon: View {
@@ -48,6 +49,37 @@ private func draw(
         drawFermentation(in: rect, context: &context, tint: tint, stroke: stroke)
     case .peel:
         drawPeel(in: rect, context: &context, tint: tint, stroke: stroke)
+    case .chatBubble:
+        drawChatBubble(in: rect, context: &context, tint: tint, stroke: stroke)
+    }
+}
+
+private func drawChatBubble(in rect: CGRect, context: inout GraphicsContext, tint: Color, stroke: StrokeStyle) {
+    var bubble = Path()
+    bubble.move(to: CGPoint(x: rect.minX + rect.width * 0.18, y: rect.minY + rect.height * 0.16))
+    bubble.addQuadCurve(
+        to: CGPoint(x: rect.maxX - rect.width * 0.14, y: rect.minY + rect.height * 0.20),
+        control: CGPoint(x: rect.midX, y: rect.minY + rect.height * 0.06)
+    )
+    bubble.addLine(to: CGPoint(x: rect.maxX - rect.width * 0.14, y: rect.maxY - rect.height * 0.28))
+    bubble.addQuadCurve(
+        to: CGPoint(x: rect.minX + rect.width * 0.34, y: rect.maxY - rect.height * 0.24),
+        control: CGPoint(x: rect.midX, y: rect.maxY - rect.height * 0.12)
+    )
+    bubble.addLine(to: CGPoint(x: rect.minX + rect.width * 0.18, y: rect.maxY - rect.height * 0.08))
+    bubble.addLine(to: CGPoint(x: rect.minX + rect.width * 0.20, y: rect.maxY - rect.height * 0.34))
+    bubble.closeSubpath()
+    context.fill(bubble, with: .color(tint.opacity(0.12)))
+    context.stroke(bubble, with: .color(tint), style: stroke)
+
+    for index in 0..<3 {
+        let dot = CGRect(
+            x: rect.minX + rect.width * (0.32 + CGFloat(index) * 0.16),
+            y: rect.minY + rect.height * 0.43,
+            width: rect.width * 0.07,
+            height: rect.height * 0.07
+        )
+        context.fill(Path(ellipseIn: dot), with: .color(tint))
     }
 }
 

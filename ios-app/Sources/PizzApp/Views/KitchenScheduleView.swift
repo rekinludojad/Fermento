@@ -48,6 +48,7 @@ struct KitchenScheduleView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.pizzTheme) private var theme
     var showsNavigationTitle: Bool = true
+    @State private var showStart = false
 
     var body: some View {
         ZStack {
@@ -60,7 +61,25 @@ struct KitchenScheduleView: View {
 
                     if grouped.isEmpty {
                         ArtisanCard {
-                            EmptyKitchen(title: "Brak zadań", subtitle: "Uruchom partie, a tu pojawi się wspólny harmonogram kuchni.")
+                            VStack(alignment: .leading, spacing: 12) {
+                                EmptyKitchen(
+                                    title: "Brak zadań",
+                                    subtitle: store.recipes.isEmpty
+                                        ? "Utwórz pierwszą recepturę, a potem uruchom partię."
+                                        : "Uruchom partię, a jej kroki pojawią się tu na osi czasu."
+                                )
+                                Button {
+                                    if store.recipes.isEmpty {
+                                        store.selectedTab = .kreator
+                                    } else {
+                                        showStart = true
+                                    }
+                                } label: {
+                                    Label(store.recipes.isEmpty ? "Otwórz Kreator" : "Uruchom partię", systemImage: store.recipes.isEmpty ? "slider.horizontal.3" : "play.fill")
+                                        .font(.subheadline.weight(.semibold))
+                                }
+                                .foregroundStyle(theme.accent)
+                            }
                         }
                     }
 
@@ -104,6 +123,9 @@ struct KitchenScheduleView: View {
             .dismissesKeyboardInteractively()
         }
         .modifier(ScheduleTitleModifier(enabled: showsNavigationTitle))
+        .sheet(isPresented: $showStart) {
+            StartBatchSheet()
+        }
         .kitchenKeyboard()
     }
 

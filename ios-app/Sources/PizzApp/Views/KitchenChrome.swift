@@ -109,8 +109,8 @@ struct LiveRecipeStrip: View {
         let starter = scaled.preferment?.totalGrams ?? scaled.yeastGrams
         VStack(alignment: .leading, spacing: 6) {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                chip("Mąka", TimeFormat.grams(scaled.flourToAddGrams))
-                chip("Woda", TimeFormat.grams(scaled.waterToAddGrams))
+                chip(scaled.preferment == nil ? "Mąka" : "Mąka do dzieży", TimeFormat.grams(scaled.flourToAddGrams))
+                chip(scaled.preferment == nil ? "Woda" : "Woda do dzieży", TimeFormat.grams(scaled.waterToAddGrams))
                 chip("Sól", BakerPrecision.grams(scaled.saltGrams, fine: true))
                 chip("Zaczyn", TimeFormat.grams(starter))
                 chip("Woda DDT", PolishFormat.celsius(waterC))

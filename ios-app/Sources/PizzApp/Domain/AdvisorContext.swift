@@ -24,6 +24,9 @@ struct AdvisorBatchContext: Codable, Equatable, Hashable {
     var leaveningPercent: Double
     var targetFermentationHours: Double
     var workflowName: String
+    var ovenName: String
+    var ovenTopC: Double
+    var ovenBottomC: Double
     var currentStepTitle: String
     var currentStepInstruction: String
     var nextScheduledAt: Date?
@@ -56,6 +59,7 @@ struct AdvisorBatchContext: Codable, Equatable, Hashable {
             "Hydracja \(TimeFormat.percent(hydrationPercent)), sól \(TimeFormat.percent(saltPercent)), oliwa \(TimeFormat.percent(oilPercent))",
             "Zaczyn: \(leaveningName) \(TimeFormat.percent(leaveningPercent))",
             "Plan fermentacji: \(Int(targetFermentationHours.rounded())) h, \(workflowName)",
+            "Piec: \(ovenName), góra \(Int(ovenTopC.rounded()))°C / dół \(Int(ovenBottomC.rounded()))°C",
             "Aktualny krok: \(currentStepTitle)",
             "Instrukcja: \(currentStepInstruction)"
         ]
@@ -121,6 +125,9 @@ enum AdvisorContextBuilder {
             leaveningPercent: batch.recipe.leaveningPercent,
             targetFermentationHours: batch.recipe.targetFermentationHours,
             workflowName: batch.recipe.workflow.polishName,
+            ovenName: batch.recipe.ovenKind.polishName,
+            ovenTopC: batch.recipe.ovenTopC,
+            ovenBottomC: batch.recipe.ovenBottomC,
             currentStepTitle: step?.title ?? "Gotowe do wypieku",
             currentStepInstruction: step?.instruction ?? "Oceń kule w rękach i piecz, gdy są napowietrzone.",
             nextScheduledAt: step?.scheduledAt,

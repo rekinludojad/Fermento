@@ -1,5 +1,47 @@
 import SwiftUI
 
+struct ElectricOvenAnimation: View {
+    var topC: Double
+    var bottomC: Double
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var animationStart = Date()
+
+    var body: some View {
+        GeometryReader { proxy in
+            TimelineView(.animation(minimumInterval: 0.45, paused: reduceMotion)) { timeline in
+                let elapsed = max(0, timeline.date.timeIntervalSince(animationStart))
+                let frame = reduceMotion ? 0 : min(3, Int(elapsed / 1.1) % 4)
+                ZStack(alignment: .topLeading) {
+                    Image("ElectricOvenSprite")
+                        .resizable()
+                        .frame(width: proxy.size.width * 2, height: proxy.size.height * 2)
+                        .offset(x: -CGFloat(frame % 2) * proxy.size.width, y: -CGFloat(frame / 2) * proxy.size.height)
+                }
+                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
+                .clipped()
+            }
+        }
+        .frame(height: 148)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(alignment: .bottomLeading) {
+            HStack(spacing: 6) {
+                Circle().fill(Color(red: 1, green: 0.43, blue: 0.12)).frame(width: 6, height: 6)
+                Text("WIZUALIZACJA WYPIEKU · GÓRA \(Int(topC.rounded()))° / DÓŁ \(Int(bottomC.rounded()))°")
+                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .tracking(0.35)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(.black.opacity(0.68), in: Capsule())
+            .padding(9)
+        }
+        .accessibilityLabel("Animacja elektrycznego pieca. Grzałki góra \(Int(topC.rounded())) stopni, dół \(Int(bottomC.rounded())) stopni.")
+    }
+}
+
 struct DoughRiseView: View {
     var progress: Double
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -91,11 +133,33 @@ struct MixerBowlView: View {
                 context.stroke(Path(ellipseIn: bowl), with: .color(Palette.stoneText), lineWidth: 3)
                 context.fill(Path(ellipseIn: bowl.insetBy(dx: 8, dy: 10)), with: .color(Palette.charcoal))
 
+                for index in 0..<4 {
+                    let angle = t * 0.75 + Double(index) * (.pi / 2)
+                    let x = size.width * 0.5 + CGFloat(cos(angle)) * size.width * 0.34
+                    let y = size.height * 0.57 + CGFloat(sin(angle)) * size.height * 0.20
+                    context.fill(
+                        Path(ellipseIn: CGRect(x: x - 2.5, y: y - 2.5, width: 5, height: 5)),
+                        with: .color(Palette.ember.opacity(0.9))
+                    )
+                }
+
                 var dough = Path()
                 let cx = size.width * 0.5
                 let cy = size.height * 0.58
                 dough.addEllipse(in: CGRect(x: cx - 34, y: cy - 18, width: 68, height: 36))
                 context.fill(dough, with: .color(Color(red: 0.90, green: 0.82, blue: 0.68)))
+
+                if !reduceMotion {
+                    for index in 0..<3 {
+                        let angle = t * 1.6 + Double(index) * (.pi * 2 / 3)
+                        let x = cx + CGFloat(cos(angle)) * 20
+                        let y = cy + CGFloat(sin(angle)) * 8
+                        context.fill(
+                            Path(ellipseIn: CGRect(x: x - 3, y: y - 2, width: 6, height: 4)),
+                            with: .color(Color(red: 0.68, green: 0.48, blue: 0.30).opacity(0.75))
+                        )
+                    }
+                }
 
                 let hookAngle = t * 2.2
                 var hook = Path()
@@ -109,6 +173,16 @@ struct MixerBowlView: View {
             }
         }
         .frame(height: 120)
+        .overlay(alignment: .topLeading) {
+            Text("MAXIMA MSM 50 · MIESIARKA SPIRALNA")
+                .font(.system(size: 9, weight: .bold, design: .rounded))
+                .tracking(0.45)
+                .foregroundStyle(Palette.stoneText)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 6)
+                .background(Palette.charcoal.opacity(0.85), in: Capsule())
+                .padding(.top, 5)
+        }
         .overlay(alignment: .bottom) {
             Text(phase.polishName)
                 .font(.caption.weight(.semibold))

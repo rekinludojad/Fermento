@@ -7,17 +7,17 @@ Bundle ID: `com.rekinludojad.pizzapp`
 
 ## Co potrafi
 
-- **Pięć zakładek** — Kuchnia, Kreator, Fermentacja, Doradca i Wiedza. Kreator układa ciasto z efektu i warunków kuchni; Moje ciasta są pod ręką w tej samej zakładce. Doradca ma własną zakładkę z czatem i szybkimi pytaniami kuchennymi.
+- **Menu startowe i pięć zakładek** — Start jest głównym menu z narzędziami pogrupowanymi według pracy. Dolna nawigacja prowadzi do Startu, Kuchni, Ciast, Kreatora i osobnego Doradcy. Fermentacja, Wiedza i pozostałe narzędzia są dostępne z menu.
 - **Skala pizzerii** — od 1 do 500 kul, z wpisem z klawiatury i presetami 12 / 30 / 60 / 85 / 120.
 - **Lievito Madre** — Pasta Madre 45–50%, LiCoLi 100% i opcjonalna hybryda ze śladem drożdży. Gramatura odejmuje mąkę i wodę z zaczynu, a rinfresco liczy porcję do ciasta plus rezerwę.
 - **Prowadzi za rączkę** — dokładne godziny autolizy, dosypywania drożdży/zakwasu, soli i oliwy, składań, lodówki, kulkowania i ogrzewania przed wypiekiem. Ukończenie kroku wcześniej lub później przesuwa resztę harmonogramu.
 - **Moje ciasta** — zapisane nastawy z Kreatora: wyszukiwanie, edycja, duplikowanie, ulubione i start partii jednym stuknięciem.
-- **Kreator ciasta** — najpierw efekt rantu i warunki kuchni (piec góra/dół, temperatury, 4–168 h, mąki, zaczyn, kule), potem żywe najlepsze ciasto z gramaturą, metodą, DDT, harmonogramem oraz startem partii albo zapisem. Można też wpisać krótki opis po polsku i poprosić o lokalną ocenę AI z zapasowym doradcą regułowym.
+- **Kreator ciasta** — najpierw efekt rantu i warunki kuchni (piec góra/dół, temperatury, 4–168 h, mąki, zaczyn, kule), potem receptura z gramaturą, metodą, DDT, harmonogramem oraz startem partii albo zapisem. Pełna kontrola zawiera też krótką ocenę receptury: model Apple przy obsługiwanym języku albo lokalny doradca regułowy.
 - **Atlas mąk i wiedza** — polski atlas mąk z W, białkiem, hydracją i oknem fermentacji plus praktyczna diagnostyka ciasta.
-- **Model fermentacji** — dziennik etapów, interaktywna krzywa z przesuwaniem palcem, oknem idealnym, scenariuszem „Co jeśli?” i analizą AI opartą na modelu. Harmonogram obejmuje 4–168 h, w tym 120 h / 5 dni, z oceną wytrzymałości mąki W.
+- **Model fermentacji** — dziennik etapów, interaktywna krzywa z przesuwaniem palcem, oknem idealnym, scenariuszem „Co jeśli?” i analizą przez Apple Foundation Models przy obsługiwanym języku albo lokalnymi regułami. Harmonogram obejmuje 4–168 h, w tym 120 h / 5 dni, z oceną wytrzymałości mąki W.
 - **Alarmy, Live Activity, widżet** — przypomnienia etapów, Dynamic Island / Lock Screen i widżet na ekranie początkowym.
 - **Kopia JSON** — eksport i przywracanie bez konta i bez serwera.
-- **Doradca na żywo** — pytania o aktywną partię. Na iPhonie z Apple Intelligence korzysta z lokalnego FoundationModels i zawsze odpowiada po polsku. Gdy model jest niedostępny, działa regułowy doradca offline na podstawie harmonogramu, dziennika i modelu fermentacji.
+- **Doradca kuchenny** — osobny czat z lokalnie zapisywaną rozmową, kontekstem wybranej partii, recepturą, piecem, harmonogramem i dziennikiem. Na obsługiwanym urządzeniu i w obsługiwanym języku korzysta z Apple Foundation Models. Gdy model nie jest dostępny dla języka lub urządzenia, działa polski doradca regułowy offline. Lista języków Apple Intelligence nie obejmuje obecnie polskiego.
 - **DDT** — kalkulator temperatury wody z tarciem miksera i podziałem lód/woda.
 - **Tryb w mące** — pełnoekranowy tryb kuchenny z wielką typografią, odliczaniem i polskim odczytem głosowym.
 - **Poolish i biga** — preferment z podziałem składników na dwa etapy i krokami w harmonogramie.

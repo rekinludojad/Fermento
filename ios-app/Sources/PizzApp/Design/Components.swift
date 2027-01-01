@@ -17,7 +17,14 @@ struct ArtisanCard<Content: View>: View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(theme.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .background {
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 24, style: .continuous)
+                            .fill(theme.card.opacity(0.78))
+                    }
+            }
             .overlay(alignment: .top) {
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
                     .fill(

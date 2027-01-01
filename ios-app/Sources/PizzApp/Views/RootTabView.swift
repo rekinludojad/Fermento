@@ -24,6 +24,9 @@ struct RootTabView: View {
                     .tabItem { Label("Doradca", systemImage: "sparkles") }
                     .tag(KitchenTab.advisor)
             }
+            .toolbarBackground(.ultraThinMaterial, for: .tabBar)
+            .toolbarBackground(.visible, for: .tabBar)
+            .toolbarColorScheme(.dark, for: .tabBar)
             .kitchenKeyboard()
             .onChange(of: store.selectedTab) { _, _ in
                 KeyboardDismiss.resign()

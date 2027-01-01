@@ -343,7 +343,22 @@ struct StartBatchSheet: View {
             ZStack {
                 ScreenBackground()
                 if store.recipes.isEmpty {
-                    EmptyKitchen(title: "Brak ciast", subtitle: "Najpierw wygeneruj ciasto w zakładce Kreator.")
+                    VStack(spacing: 14) {
+                        EmptyKitchen(title: "Brak ciast", subtitle: "Najpierw przygotuj recepturę w Kreatorze. Wrócisz tu, aby uruchomić jej partię.")
+                        Button {
+                            dismiss()
+                            store.selectedTab = .kreator
+                        } label: {
+                            Label("Otwórz Kreator", systemImage: "slider.horizontal.3")
+                                .font(.headline)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 14)
+                                .background(theme.accent, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                .foregroundStyle(.white)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.horizontal, 22)
+                    }
                 } else {
                     List(store.recipes) { recipe in
                         Button {

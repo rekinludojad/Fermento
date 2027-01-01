@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct AdvisorMessage: Identifiable, Equatable {
+struct AdvisorMessage: Identifiable, Equatable, Codable {
     var id = UUID()
     var isUser: Bool
     var text: String
@@ -10,6 +10,8 @@ struct AdvisorView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.pizzTheme) private var theme
     @StateObject private var advisor = LiveDoughAdvisor()
+    @AppStorage("pizzapp.advisor.transcript") private var persistedTranscript = ""
+    @AppStorage("pizzapp.advisor.transcriptContext") private var persistedTranscriptContext = ""
     @State private var selectedBatchID: UUID?
     @State private var draft = ""
     @State private var messages: [AdvisorMessage] = []
@@ -21,10 +23,10 @@ struct AdvisorView: View {
     @State private var didSendInitialQuestion = false
 
     private let chips = [
-        "Czy cała partia wejdzie do Maxima MSM 50?",
+        "Jak ustawić mieszanie na Maxima MSM 50?",
+        "Rozpisz kolejność składników dla tej partii",
         "Ciasto klei się w dzieży — co robić?",
-        "Czy już kulkować?",
-        "Czy fermentacja jest w dobrym oknie?"
+        "Czy kulkować już teraz?"
     ]
 
     var body: some View {
@@ -69,12 +71,24 @@ struct AdvisorView: View {
             }
         }
         .modifier(AdvisorTitleModifier(enabled: ownsNavigationTitle))
+        .toolbar {
+            if ownsNavigationTitle {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(action: startNewChat) {
+                        Image(systemName: "square.and.pencil")
+                    }
+                    .accessibilityLabel("Nowa rozmowa")
+                    .disabled(messages.isEmpty && draft.isEmpty)
+                }
+            }
+        }
         .kitchenKeyboard()
         .onAppear {
             advisor.refreshAvailability()
             if selectedBatchID == nil {
                 selectedBatchID = initialBatchID ?? store.urgentBatch?.id
             }
+            restoreMessagesIfNeeded()
             if let initialQuestion, !didSendInitialQuestion {
                 didSendInitialQuestion = true
                 Task { await send(initialQuestion) }
@@ -83,6 +97,12 @@ struct AdvisorView: View {
         .onChange(of: store.activeBatches.map(\.id)) { _, ids in
             if let selectedBatchID, ids.contains(selectedBatchID) { return }
             self.selectedBatchID = store.urgentBatch?.id
+        }
+        .onChange(of: selectedBatchID) { oldValue, newValue in
+            guard oldValue != nil, oldValue != newValue else { return }
+            messages = []
+            persistedTranscript = ""
+            persistedTranscriptContext = transcriptContextKey
         }
     }
 
@@ -105,7 +125,7 @@ struct AdvisorView: View {
                 .frame(width: 44, height: 44)
                 .background(theme.card, in: Circle())
             VStack(alignment: .leading, spacing: 3) {
-                Text("PizzApp AI")
+                Text("Doradca kuchenny")
                     .font(.title2.weight(.semibold))
                     .fontDesign(.serif)
                     .foregroundStyle(theme.text)
@@ -142,6 +162,7 @@ struct AdvisorView: View {
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
+                .accessibilityHint("Zmiana partii rozpoczyna nową rozmowę, żeby nie pomylić kontekstu.")
             } else {
                 Image(systemName: "bubble.left.and.bubble.right")
                     .foregroundStyle(theme.secondary)
@@ -150,6 +171,7 @@ struct AdvisorView: View {
         .padding(12)
         .background(theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(theme.cardStroke, lineWidth: 1))
+        .disabled(isResponding)
     }
 
     @ViewBuilder
@@ -184,7 +206,7 @@ struct AdvisorView: View {
             Text("Co dziś robimy z ciastem?")
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(theme.text)
-            Text("Zapytaj o recepturę, temperaturę wody, wyrabianie, fermentację albo ratowanie ciasta. Aktywna partia jest dołączana automatycznie.")
+            Text("Profesjonalna pomoc przy recepturze, Maxima MSM 50, temperaturze, fermentacji i serwisie. Wybierz partię, żeby dołączyć jej recepturę i harmonogram.")
                 .font(.subheadline)
                 .foregroundStyle(theme.secondary)
         }
@@ -260,12 +282,16 @@ struct AdvisorView: View {
         guard !question.isEmpty, !isResponding else { return }
         KeyboardDismiss.resign()
         isResponding = true
+        let conversation = messages.suffix(12).map { message in
+            "\(message.isUser ? "Pizzaiolo" : "Doradca"): \(message.text)"
+        }.joined(separator: "\n")
         messages.append(AdvisorMessage(isUser: true, text: question))
         let replyID = UUID()
         messages.append(AdvisorMessage(id: replyID, isUser: false, text: "…"))
+        persistMessages(messages)
         let context = selectedContext
         do {
-            for try await chunk in advisor.streamAnswer(question: question, context: context) {
+            for try await chunk in advisor.streamAnswer(question: question, context: context, conversation: conversation) {
                 if let index = messages.firstIndex(where: { $0.id == replyID }) {
                     messages[index].text = chunk
                 }
@@ -276,6 +302,43 @@ struct AdvisorView: View {
             }
         }
         isResponding = false
+        persistMessages(messages)
+    }
+
+    private func restoreMessagesIfNeeded() {
+        guard persistedTranscriptContext == transcriptContextKey else {
+            persistedTranscript = ""
+            persistedTranscriptContext = transcriptContextKey
+            return
+        }
+        guard messages.isEmpty,
+              let data = persistedTranscript.data(using: .utf8),
+              let restored = try? JSONDecoder().decode([AdvisorMessage].self, from: data) else { return }
+        messages = restored
+        if messages.last?.isUser == false, messages.last?.text == "…" {
+            messages.removeLast()
+            persistMessages(messages)
+        }
+    }
+
+    private func persistMessages(_ value: [AdvisorMessage]) {
+        persistedTranscriptContext = transcriptContextKey
+        guard let data = try? JSONEncoder().encode(Array(value.suffix(60))),
+              let transcript = String(data: data, encoding: .utf8) else { return }
+        persistedTranscript = transcript
+    }
+
+    private var transcriptContextKey: String {
+        selectedBatchID?.uuidString ?? "general"
+    }
+
+    private func startNewChat() {
+        guard !isResponding else { return }
+        messages = []
+        draft = ""
+        persistedTranscript = ""
+        persistedTranscriptContext = transcriptContextKey
+        Haptics.tap()
     }
 }
 
@@ -285,7 +348,7 @@ private struct AdvisorTitleModifier: ViewModifier {
     func body(content: Content) -> some View {
         if enabled {
             content
-                .navigationTitle("AI PizzApp")
+                .navigationTitle("Doradca kuchenny")
                 .navigationBarTitleDisplayMode(.inline)
         } else {
             content

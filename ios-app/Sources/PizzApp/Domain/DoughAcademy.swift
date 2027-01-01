@@ -27,6 +27,8 @@ enum DoughAcademy {
             starter = "Lievito Madre \(recipe.lievitoMadreStyle.polishName): do dzieży \(TimeFormat.grams(preferment.totalGrams)). Mąka do dzieży \(TimeFormat.grams(scaled.flourToAddGrams)), woda do dzieży \(TimeFormat.grams(scaled.waterToAddGrams))."
         } else if recipe.usesBuiltPreferment, let preferment = scaled.preferment {
             starter = "\(recipe.prefermentStyle.polishName): \(TimeFormat.grams(preferment.totalGrams)). Potem mąka \(TimeFormat.grams(scaled.flourToAddGrams)) i woda \(TimeFormat.grams(scaled.waterToAddGrams))."
+        } else if recipe.leaveningKind == .levain100, let preferment = scaled.preferment {
+            starter = "Zakwas 100%: \(TimeFormat.grams(preferment.totalGrams)). W dzieży dodatkowo mąka \(TimeFormat.grams(scaled.flourToAddGrams)) i woda \(TimeFormat.grams(scaled.waterToAddGrams))."
         } else {
             starter = "Ciasto bezpośrednie: mąka \(TimeFormat.grams(scaled.totalFlourGrams)), woda \(TimeFormat.grams(scaled.totalWaterGrams)), \(recipe.leaveningKind.polishName) \(TimeFormat.grams(scaled.yeastGrams))."
         }

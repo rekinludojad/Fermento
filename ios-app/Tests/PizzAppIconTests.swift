@@ -3,7 +3,7 @@ import XCTest
 
 final class PizzAppIconTests: XCTestCase {
     func testCraftIconsCoverKitchenStepsAndStyles() {
-        XCTAssertEqual(PizzAppIconKind.allCases.count, 7)
+        XCTAssertEqual(PizzAppIconKind.allCases.count, 8)
         XCTAssertEqual(GuideStepKind.balling.pizzIcon, .doughBall)
         XCTAssertEqual(GuideStepKind.bake.pizzIcon, .peel)
         XCTAssertEqual(GuideStepKind.addLeaven.pizzIcon, .levainJar)

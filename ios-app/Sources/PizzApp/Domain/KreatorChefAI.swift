@@ -149,6 +149,9 @@ final class KreatorChefAI: ObservableObject {
     private func foundationAvailability() -> AdvisorAvailability {
         switch SystemLanguageModel.default.availability {
         case .available:
+            guard SystemLanguageModel.default.supportsLocale(Locale(identifier: "pl_PL")) else {
+                return .fallback(reason: "model Apple nie obsługuje języka polskiego")
+            }
             return .foundationModels
         case .unavailable(.deviceNotEligible):
             return .fallback(reason: "to urządzenie nie obsługuje Apple Intelligence")

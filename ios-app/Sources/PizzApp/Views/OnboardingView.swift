@@ -7,19 +7,19 @@ struct OnboardingView: View {
 
     private let pages: [(title: String, body: String, icon: PizzAppIconKind)] = [
         (
-            "Kreator pod Twój piec i mąki",
-            "Ustawiasz rant, piec góra/dół i mieszankę. Caputo Saccorosso i Pizzeria są przypięte, a hydracja liczy się z W na żywo.",
-            .oven
-        ),
-        (
-            "Prowadzenie za rączkę",
-            "Kuchnia pokazuje następny krok, animację dzieży i rozrostu oraz Live Activity na Dynamic Island.",
+            "Start to menu całej pizzerii",
+            "Wybierz produkcję, fermentację, mikser, piec albo wiedzę. Narzędzia są pogrupowane według pracy, a wyszukiwarka prowadzi prosto do funkcji.",
             .doughBall
         ),
         (
-            "118 mąk i doradca offline",
-            "Atlas mąk zostaje na iPhonie. Doradca AI działa lokalnie, a gdy model jest niedostępny, odpowiada regułowy fallback.",
-            .flour
+            "Kreator prosty w obsłudze. Pełny PRO.",
+            "Ustaw kulki, gramaturę i czas. Dostajesz kompletną recepturę etapami, a pełna kontrola nad mąką, DDT, zaczynem i piecem pozostaje pod ręką.",
+            .oven
+        ),
+        (
+            "Partie pod kontrolą. Doradca pod ręką.",
+            "Kuchnia prowadzi po godzinach i krokach. Osobny czat uwzględnia wybraną partię. Apple Intelligence uruchamia się tylko przy obsługiwanym języku; w pozostałych sytuacjach działa lokalny doradca regułowy.",
+            .chatBubble
         )
     ]
 

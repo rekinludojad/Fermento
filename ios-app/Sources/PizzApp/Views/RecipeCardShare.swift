@@ -71,8 +71,14 @@ struct RecipeCardView: View {
 enum RecipeCardRenderer {
     @MainActor
     static func png(for batch: DoughBatch) -> Data? {
-        let water = DoughMath.scale(batch.recipe).waterToAddGrams
-        let ddt = DDTMath.calculate(DDTInput(waterGrams: water))
+        let scaled = DoughMath.scale(batch.recipe)
+        let hasPreferment = scaled.preferment != nil
+        let water = hasPreferment ? scaled.waterToAddGrams : scaled.totalWaterGrams
+        let ddt = DDTMath.calculate(DDTInput(
+            mixer: .spiral,
+            prefermentC: hasPreferment ? DDTMath.defaultPrefermentC : nil,
+            waterGrams: water
+        ))
         let renderer = ImageRenderer(content: RecipeCardView(batch: batch, ddt: ddt))
         renderer.scale = 3
         return renderer.uiImage?.pngData()

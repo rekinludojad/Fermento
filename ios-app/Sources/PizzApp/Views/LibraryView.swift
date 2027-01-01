@@ -153,6 +153,7 @@ struct LibraryView: View {
     }
 
     private func recipeCard(_ recipe: DoughRecipe) -> some View {
+        let scaled = DoughMath.scale(recipe)
         ArtisanCard {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
@@ -172,9 +173,18 @@ struct LibraryView: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(recipe.isFavorite ? "Usuń z ulubionych" : "Dodaj do ulubionych")
                 }
-                Text("\(recipe.crustGoal.polishDetail) · \(Int(recipe.ovenTopC))/\(Int(recipe.ovenBottomC))°C · hydracja \(TimeFormat.percent(recipe.hydrationPercent)) · \(Int(recipe.targetFermentationHours)) h")
+                Text("\(recipe.crustGoal.polishDetail) · \(recipe.leaveningKind.polishName) · hydracja \(TimeFormat.percent(recipe.hydrationPercent))")
                     .font(.subheadline)
                     .foregroundStyle(theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 8) {
+                    MetricChip(label: "Kulki", value: "\(recipe.ballCount)")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    MetricChip(label: "Ciasto", value: TimeFormat.grams(scaled.totalDoughGrams))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    MetricChip(label: "Fermentacja", value: "\(Int(recipe.targetFermentationHours)) h")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 if !recipe.notes.isEmpty {
                     Text(recipe.notes)
                         .font(.subheadline)

@@ -230,8 +230,8 @@ enum DoughMath {
                 stage2.append(ScaledIngredient(id: "final-sugar", name: "Cukier", grams: sugarGrams, bakerPercent: recipe.sugarPercent))
             }
             return [
-                IngredientStage(id: "stage1", title: "Etap 1: Preferment", ingredients: stage1),
-                IngredientStage(id: "stage2", title: "Etap 2: Ciasto właściwe", ingredients: stage2)
+                IngredientStage(id: "stage1", title: "1 · Zaczyn — przygotuj wcześniej", ingredients: stage1),
+                IngredientStage(id: "stage2", title: "2 · Ciasto właściwe — do dzieży", ingredients: stage2)
             ]
         }
 
@@ -262,7 +262,7 @@ enum DoughMath {
         if sugarGrams > 0.01 {
             single.append(ScaledIngredient(id: "sugar", name: "Cukier", grams: sugarGrams, bakerPercent: recipe.sugarPercent))
         }
-        return [IngredientStage(id: "direct", title: "Ciasto bezpośrednie", ingredients: single)]
+        return [IngredientStage(id: "direct", title: "Składniki — do dzieży", ingredients: single)]
     }
 
     static func massBalance(_ recipe: DoughRecipe) -> BowlMassBalance {

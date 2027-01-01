@@ -49,17 +49,17 @@ struct SettingsView: View {
                                         .foregroundStyle(theme.accent)
                                         .multilineTextAlignment(.trailing)
                                 }
-                                Text("Chat i podpowiedzi Kreatora korzystają z Apple Foundation Models na iPhonie, jeśli model jest dostępny. Wtedy odpowiedzi powstają lokalnie i mogą działać bez internetu. Gdy model jest niedostępny, aplikacja przełącza się na lokalnego Doradcę regułowego.")
+                                Text("Chat i podpowiedzi Kreatora korzystają z Apple Foundation Models na iPhonie, gdy urządzenie i wybrany język są obsługiwane. Wtedy odpowiedzi powstają lokalnie i mogą działać bez internetu. W pozostałych przypadkach działa lokalny Doradca regułowy.")
                                     .font(.subheadline)
                                     .foregroundStyle(theme.secondary)
-                                Text("Ważne: Apple nie wymienia obecnie języka polskiego na liście języków obsługiwanych przez Apple Intelligence. Model może próbować odpowiadać po polsku, ale jakość nie jest gwarantowana. Sprawdzamy dostępność modelu na urządzeniu, nie zakładamy, że polski jest oficjalnie obsługiwany.")
+                                Text("Apple nie wymienia obecnie języka polskiego na liście języków obsługiwanych przez Apple Intelligence. Gdy język polski nie jest obsługiwany na urządzeniu, aplikacja pokazuje doradcę regułowego zamiast przedstawiać go jako odpowiedź modelu Apple.")
                                     .font(.caption)
                                     .foregroundStyle(theme.secondary)
                                 Button {
                                     advisor.refreshAvailability()
                                     store.selectedTab = .advisor
                                 } label: {
-                                    Label("Otwórz pełny chat AI", systemImage: "bubble.left.and.bubble.right")
+                                    Label("Otwórz Doradcę kuchennego", systemImage: "bubble.left.and.bubble.right")
                                         .font(.headline)
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 12)
@@ -200,7 +200,7 @@ struct SettingsView: View {
                         ArtisanCard {
                             VStack(alignment: .leading, spacing: 8) {
                                 SectionLabel(text: "Doradca na żywo")
-                                Text("PizzApp nie wysyła pytań do zewnętrznego API. Na zgodnym urządzeniu i przy dostępności Apple Intelligence chat i opis AI w Kreatorze korzystają z Foundation Models uruchamianego na iPhonie. Do odpowiedzi dołączamy wybraną recepturę, mąkę, harmonogram, aktualny etap, dziennik i pomiary temperatury. Gdy model jest wyłączony, niedostępny albo niegotowy, działa lokalny Doradca regułowy. Obliczenia receptury, DDT i krzywej fermentacji wykonują osobne algorytmy matematyczne, a nie model językowy.")
+                                Text("PizzApp nie wysyła pytań do zewnętrznego API. Chat i ocena w Kreatorze używają Foundation Models na iPhonie, gdy Apple Intelligence i język polski są dostępne. Do chatu dołączamy wybraną recepturę, mąkę, harmonogram, etap, dziennik i pomiary temperatury. W innym przypadku działa lokalny Doradca regułowy. Obliczenia receptury, DDT i krzywej fermentacji wykonują osobne algorytmy matematyczne, a nie model językowy.")
                                     .font(.subheadline)
                                     .foregroundStyle(theme.secondary)
                             }

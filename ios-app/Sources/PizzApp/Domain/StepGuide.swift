@@ -48,9 +48,13 @@ enum StepGuideBuilder {
         let water: Double
         switch step.kind {
         case .mixPreferment:
-            water = scaled.preferment?.waterGrams ?? scaled.totalWaterGrams
+            if recipe.usesLievitoMadre, let refresh = RinfrescoMath.plan(for: recipe) {
+                water = refresh.waterGrams
+            } else {
+                water = scaled.preferment?.waterGrams ?? scaled.totalWaterGrams
+            }
         case .autolyse, .addLeaven, .addSalt:
-            water = recipe.usesBuiltPreferment ? scaled.waterToAddGrams : scaled.totalWaterGrams
+            water = scaled.preferment == nil ? scaled.totalWaterGrams : scaled.waterToAddGrams
         default:
             return nil
         }
@@ -60,7 +64,9 @@ enum StepGuideBuilder {
                 roomC: roomC,
                 flourC: flourC,
                 mixer: step.kind == .mixPreferment ? .hand : mixer,
-                prefermentC: recipe.usesBuiltPreferment && step.kind != .mixPreferment ? 18 : nil,
+                prefermentC: scaled.preferment != nil && step.kind != .mixPreferment && step.kind != .autolyse
+                    ? DDTMath.defaultPrefermentC
+                    : nil,
                 waterGrams: water
             )
         )
@@ -92,9 +98,10 @@ enum StepGuideBuilder {
                 return scaled.stages.last?.ingredients.filter { $0.id == "final-pref" } ?? []
             }
             var items = scaled.ingredients.filter { $0.id == "yeast" || $0.id == "preferment" }
-            if recipe.usesLievitoMadre, let preferment = scaled.preferment {
-                items.append(ScaledIngredient(id: "lm-flour-in", name: "Mąka z Lievito Madre", grams: preferment.flourGrams, bakerPercent: 0))
-                items.append(ScaledIngredient(id: "lm-water-in", name: "Woda z Lievito Madre", grams: preferment.waterGrams, bakerPercent: 0))
+            if recipe.leaveningKind.isPreferment, let preferment = scaled.preferment {
+                let starterName = recipe.usesLievitoMadre ? "Lievito Madre" : "zakwas 100%"
+                items.append(ScaledIngredient(id: "starter-flour-in", name: "Mąka z \(starterName)", grams: preferment.flourGrams, bakerPercent: 0))
+                items.append(ScaledIngredient(id: "starter-water-in", name: "Woda z \(starterName)", grams: preferment.waterGrams, bakerPercent: 0))
                 items.append(ScaledIngredient(id: "flour-bowl", name: "Mąka do dzieży", grams: scaled.flourToAddGrams, bakerPercent: 0))
                 items.append(ScaledIngredient(id: "water-bowl", name: "Woda do dzieży", grams: scaled.waterToAddGrams, bakerPercent: 0))
             }

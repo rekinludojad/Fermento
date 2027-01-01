@@ -244,7 +244,14 @@ struct MenuHubView: View {
         }
         .padding(.horizontal, 15)
         .frame(height: 48)
-        .background(theme.card.opacity(0.9), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(.ultraThinMaterial)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(theme.card.opacity(0.58))
+                }
+        }
         .overlay {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .stroke(theme.cardStroke, lineWidth: 1)
@@ -287,6 +294,11 @@ struct MenuHubView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Image(systemName: icon)
                     .font(.system(size: 16, weight: .semibold))
+                    .frame(width: 31, height: 31)
+                    .background(
+                        accent ? Color.black.opacity(0.10) : theme.ember.opacity(0.12),
+                        in: RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    )
                 Text(title)
                     .font(.caption.weight(.semibold))
                     .lineLimit(1)
@@ -296,9 +308,19 @@ struct MenuHubView: View {
             .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
             .padding(.horizontal, 13)
             .background(
-                accent ? theme.ember : theme.card.opacity(0.9),
+                accent ? theme.ember : theme.card.opacity(0.72),
                 in: RoundedRectangle(cornerRadius: 18, style: .continuous)
             )
+        .background {
+            if !accent {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .fill(theme.card.opacity(0.58))
+                    }
+            }
+        }
             .overlay {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .stroke(accent ? .white.opacity(0.18) : theme.cardStroke, lineWidth: 1)
@@ -359,7 +381,14 @@ private struct HomeToolCard: View {
         }
         .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
         .padding(14)
-        .background(theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(.ultraThinMaterial)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .fill(theme.card.opacity(0.68))
+                }
+        }
         .overlay {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .stroke(theme.cardStroke, lineWidth: 1)
