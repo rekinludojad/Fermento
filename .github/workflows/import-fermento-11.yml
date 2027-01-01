@@ -25,12 +25,15 @@ jobs:
           rm -rf /tmp/fermento-import
           mkdir -p /tmp/fermento-import Fermento-11
           unzip -q "$archive" -d /tmp/fermento-import
-          root="/tmp/fermento-import/Fermento-main"
-          if [ ! -d "$root" ]; then
-            echo "Expected Fermento-main folder not found in archive"
+          project_file="$(find /tmp/fermento-import -type f -path '*/ios-app/project.yml' -print -quit)"
+          if [ -z "$project_file" ]; then
+            echo "Could not locate ios-app/project.yml inside archive"
+            find /tmp/fermento-import -maxdepth 3 -print
             exit 1
           fi
-          rsync -a --delete "$root/" Fermento-11/
+          root="${project_file%/ios-app/project.yml}"
+          echo "Importing from: $root"
+          rsync -a --delete --exclude='Fermento-11.zip' "$root/" Fermento-11/
           rm -f Fermento-11/Fermento-11.zip
 
       - name: Commit imported project
