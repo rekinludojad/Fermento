@@ -67,10 +67,13 @@ struct RootTabView: View {
 
             if !didFinishOnboarding {
                 OnboardingView {
-                    didFinishOnboarding = true
                     Haptics.confirm()
+                    withAnimation(.easeOut(duration: 0.24)) {
+                        didFinishOnboarding = true
+                    }
                 }
                 .transition(.opacity)
+                .zIndex(10)
             }
 
             if showLaunchBrand {
@@ -80,6 +83,9 @@ struct RootTabView: View {
                     }
                 }
                 .transition(reduceMotion ? .identity : .opacity)
+                // The launch logo is decorative and must never intercept onboarding taps.
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
                 .zIndex(20)
             }
         }
