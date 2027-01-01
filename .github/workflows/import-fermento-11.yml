@@ -21,13 +21,15 @@ jobs:
           set -euo pipefail
           archive="Fermento-11/Fermento-11.zip"
           test -f "$archive"
+          unzip -l "$archive" > /tmp/archive-list.txt
           echo "Archive listing:"
-          unzip -l "$archive" | head -100
+          sed -n '1,100p' /tmp/archive-list.txt
           rm -rf /tmp/fermento-import
           mkdir -p /tmp/fermento-import Fermento-11
           unzip -q "$archive" -d /tmp/fermento-import
           echo "Extracted top-level:"
-          find /tmp/fermento-import -maxdepth 4 -print | head -160
+          find /tmp/fermento-import -maxdepth 4 -print > /tmp/extracted-list.txt
+          sed -n '1,160p' /tmp/extracted-list.txt
           project_file="$(find /tmp/fermento-import -type f -name project.yml -print -quit)"
           if [ -n "$project_file" ]; then
             root="${project_file%/ios-app/project.yml}"
