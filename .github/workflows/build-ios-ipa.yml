@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - 'redesign/**'
     tags:
       - "v*"
     paths:
