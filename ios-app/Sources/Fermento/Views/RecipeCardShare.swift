@@ -6,65 +6,280 @@ struct RecipeCardView: View {
     let batch: DoughBatch
     var ddt: DDTResult?
 
+    private var recipe: DoughRecipe { batch.recipe }
+    private var scaled: ScaledDough { DoughMath.scale(batch.recipe) }
+
     var body: some View {
-        let scaled = DoughMath.scale(batch.recipe)
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Fermento · Karta receptury")
-                .font(.caption.weight(.bold))
-                .tracking(1.4)
-                .foregroundStyle(Palette.ember)
-            Text(batch.name)
-                .font(.largeTitle.weight(.semibold))
-                .fontDesign(.serif)
-                .foregroundStyle(Palette.flourCream)
-            Text("\(batch.recipe.ballCount) × \(Int(batch.recipe.ballWeightGrams)) g · \(batch.recipe.style.polishName)")
-                .foregroundStyle(Palette.stoneText)
-            Text(ovenProfile(batch.recipe.style))
-                .foregroundStyle(Palette.ember)
-            ForEach(scaled.stages) { stage in
-                Text(stage.title)
-                    .font(.headline)
-                    .foregroundStyle(Palette.terracotta)
-                ForEach(stage.ingredients) { item in
-                    HStack {
-                        Text(item.name)
-                        Spacer()
-                        Text(TimeFormat.grams(item.grams)).monospacedDigit()
-                    }
-                    .foregroundStyle(Palette.flourCream)
-                }
-            }
-            if let ddt {
-                Text("DDT woda \(DDTMath.format(ddt.requiredWaterC))" + (ddt.needsIce ? " · lód \(TimeFormat.grams(ddt.iceGrams))" : ""))
+        VStack(alignment: .leading, spacing: 15) {
+            header
+            hero
+            summary
+            flourPanel
+            ingredientStages
+            fermentationPanel
+            processPanel
+            footer
+        }
+        .padding(24)
+        .frame(width: 480, alignment: .leading)
+        .background(Palette.ovenBlack)
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(Palette.terracotta)
+                .frame(height: 7)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var header: some View {
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("FERMENTO")
+                    .font(.system(size: 12, weight: .black, design: .rounded))
+                    .tracking(2.4)
+                    .foregroundStyle(Palette.ember)
+                Text("KARTA TECHNOLOGICZNA")
+                    .font(.system(size: 9, weight: .bold))
+                    .tracking(1.7)
                     .foregroundStyle(Palette.stoneText)
             }
-            Divider().overlay(Palette.stoneText.opacity(0.3))
-            scheduleRow("Start", batch.startedAt)
-            scheduleRow("Lodówka", GuidedSchedule.fridgeStep(in: batch.steps)?.scheduledAt)
-            scheduleRow("Kulkowanie", GuidedSchedule.ballingStep(in: batch.steps)?.scheduledAt)
-            scheduleRow("Wypiek", batch.steps.last?.scheduledAt)
-        }
-        .padding(28)
-        .frame(width: 390, alignment: .leading)
-        .background(Palette.ovenBlack)
-    }
-
-    private func scheduleRow(_ label: String, _ date: Date?) -> some View {
-        HStack {
-            Text(label).foregroundStyle(Palette.stoneText)
             Spacer()
-            Text(date.map { TimeFormat.dayClock.string(from: $0) } ?? "—")
-                .foregroundStyle(Palette.flourCream)
-                .monospacedDigit()
+            Text(TimeFormat.dayClock.string(from: batch.startedAt))
+                .font(.system(size: 10, weight: .semibold, design: .rounded).monospacedDigit())
+                .foregroundStyle(Palette.stoneText)
         }
     }
 
-    private func ovenProfile(_ style: PizzaStyle) -> String {
-        switch style {
-        case .neapolitan: return "Piec 450°C"
-        case .roman, .allaPala: return "Piec 320–350°C"
-        case .teglia, .sfincione, .sicilian: return "Piec 280–320°C"
+    private var hero: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(batch.name.isEmpty ? "Receptura ciasta" : batch.name)
+                .font(.system(size: 29, weight: .bold, design: .serif))
+                .foregroundStyle(Palette.flourCream)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("\(recipe.crustGoal.polishDetail)  ·  \(recipe.style.polishName)")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Palette.stoneText)
+            HStack(spacing: 7) {
+                Text(recipe.ovenKind.polishName.uppercased())
+                Text("·")
+                Text("\(Int(recipe.ovenTopC.rounded())) / \(Int(recipe.ovenBottomC.rounded()))°C")
+                Text("·")
+                Text(recipe.workflow.polishName)
+            }
+            .font(.system(size: 9, weight: .bold))
+            .tracking(0.35)
+            .foregroundStyle(Palette.ember)
+            .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.vertical, 7)
+    }
+
+    private var summary: some View {
+        HStack(spacing: 8) {
+            metric("CAŁE CIASTO", TimeFormat.grams(scaled.totalDoughGrams))
+            metric("PORCJE", "\(recipe.ballCount) × \(TimeFormat.grams(recipe.ballWeightGrams))")
+            metric("FERMENTACJA", "\(Int(recipe.targetFermentationHours.rounded())) h")
+        }
+    }
+
+    private var flourPanel: some View {
+        panel {
+            sectionTitle("MIESZANKA MĄK", detail: "Łącznie \(TimeFormat.grams(scaled.totalFlourGrams))")
+            ForEach(FlourBlend.normalized(recipe.flourBlend)) { item in
+                VStack(spacing: 5) {
+                    HStack {
+                        Text(item.name)
+                            .foregroundStyle(Palette.flourCream)
+                        Spacer()
+                        Text("\(TimeFormat.percent(item.percent))  ·  \(TimeFormat.grams(scaled.flourToAddGrams * item.percent / 100))")
+                            .foregroundStyle(Palette.wheat)
+                            .monospacedDigit()
+                    }
+                    GeometryReader { proxy in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Palette.warmBorder)
+                            Capsule()
+                                .fill(Palette.terracotta)
+                                .frame(width: proxy.size.width * min(max(item.percent / 100, 0), 1))
+                        }
+                    }
+                    .frame(height: 5)
+                }
+                .font(.caption.weight(.semibold))
+            }
+            HStack(spacing: 8) {
+                infoPill("W \(Int(recipe.flourW.rounded()))")
+                infoPill("Hydracja \(TimeFormat.percent(recipe.hydrationPercent))")
+                infoPill("Sól \(TimeFormat.percent(recipe.saltPercent))")
+                if recipe.oilPercent > 0 {
+                    infoPill("Oliwa \(TimeFormat.percent(recipe.oilPercent))")
+                }
+            }
+        }
+    }
+
+    private var ingredientStages: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            sectionTitle("ODWAŻANIE", detail: "Gramatury dla całej partii")
+            ForEach(scaled.stages) { stage in
+                panel {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(stage.title)
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(Palette.ember)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 4)
+                        Text(TimeFormat.grams(stage.ingredients.reduce(0) { $0 + $1.grams }))
+                            .font(.caption.weight(.bold).monospacedDigit())
+                            .foregroundStyle(Palette.flourCream)
+                    }
+                    ForEach(stage.ingredients) { item in
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text(item.name)
+                                .font(.caption)
+                                .foregroundStyle(Palette.flourCream)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 5)
+                            Text(TimeFormat.percent(item.bakerPercent))
+                                .font(.system(size: 10, weight: .medium).monospacedDigit())
+                                .foregroundStyle(Palette.stoneText)
+                                .frame(width: 48, alignment: .trailing)
+                            Text(TimeFormat.grams(item.grams))
+                                .font(.caption.weight(.bold).monospacedDigit())
+                                .foregroundStyle(Palette.flourCream)
+                                .frame(width: 88, alignment: .trailing)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var fermentationPanel: some View {
+        panel {
+            sectionTitle("PARAMETRY FERMENTACJI")
+            HStack(spacing: 8) {
+                metric("ZACZYN", recipe.leaveningKind.polishName)
+                metric("DAWKA", TimeFormat.percent(recipe.leaveningPercent))
+                metric("CZAS", "\(Int(recipe.targetFermentationHours.rounded())) h")
+            }
+            HStack(spacing: 8) {
+                metric("KUCHNIA", "22°C*")
+                metric("LODÓWKA", "4°C*")
+                metric("DDT", ddt.map { "\(DDTMath.format($0.requiredWaterC))°C" } ?? "—")
+            }
+            if let ddt {
+                Text("Woda \(TimeFormat.grams(ddt.waterGrams))" + (ddt.needsIce ? "  ·  lód \(TimeFormat.grams(ddt.iceGrams))" : ""))
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(Palette.stoneText)
+            }
+            Text("Temperatury kuchni i lodówki są wartościami bazowymi karty. Ustawienia konkretnej partii mogą być inne.")
+                .font(.system(size: 9))
+                .foregroundStyle(Palette.stoneText)
+        }
+    }
+
+    private var processPanel: some View {
+        panel {
+            sectionTitle("PLAN PRACY", detail: "\(batch.steps.count) etapów · od startu do wypieku")
+            ForEach(batch.steps) { step in
+                HStack(alignment: .top, spacing: 9) {
+                    Circle()
+                        .fill(step.kind == .bake ? Palette.ember : Palette.terracotta)
+                        .frame(width: 7, height: 7)
+                        .padding(.top, 4)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(step.title)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Palette.flourCream)
+                        Text(TimeFormat.dayClock.string(from: step.scheduledAt))
+                            .font(.system(size: 9, weight: .medium).monospacedDigit())
+                            .foregroundStyle(Palette.stoneText)
+                    }
+                    Spacer()
+                    if step.isComplete {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.caption)
+                            .foregroundStyle(Palette.olive)
+                    }
+                }
+            }
+        }
+    }
+
+    private var footer: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Divider().overlay(Palette.warmBorder)
+            HStack {
+                Text("FERMENTO")
+                    .font(.system(size: 9, weight: .black))
+                    .tracking(1.4)
+                    .foregroundStyle(Palette.ember)
+                Spacer()
+                Text("Receptura · \(recipe.ballCount) porcji")
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(Palette.stoneText)
+            }
+            if !recipe.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Text(recipe.notes)
+                    .font(.system(size: 10))
+                    .foregroundStyle(Palette.stoneText)
+            }
+        }
+        .padding(.top, 3)
+    }
+
+    private func panel<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 9, content: content)
+            .padding(14)
+            .background(Palette.charcoal, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(Palette.warmBorder, lineWidth: 1)
+            }
+    }
+
+    private func sectionTitle(_ title: String, detail: String? = nil) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(.system(size: 10, weight: .black))
+                .tracking(1.1)
+                .foregroundStyle(Palette.ember)
+            Spacer()
+            if let detail {
+                Text(detail)
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(Palette.stoneText)
+            }
+        }
+    }
+
+    private func metric(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.system(size: 8, weight: .bold))
+                .tracking(0.6)
+                .foregroundStyle(Palette.stoneText)
+            Text(value)
+                .font(.system(size: 11, weight: .bold, design: .rounded).monospacedDigit())
+                .foregroundStyle(Palette.flourCream)
+                .lineLimit(2)
+                .minimumScaleFactor(0.78)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background(Palette.charcoal, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    private func infoPill(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: 8, weight: .bold))
+            .foregroundStyle(Palette.stoneText)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 5)
+            .background(Palette.stone, in: Capsule())
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
     }
 }
 
