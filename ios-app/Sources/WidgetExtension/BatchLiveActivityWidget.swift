@@ -165,7 +165,7 @@ private struct PhaseGlyph: View {
 
     @ViewBuilder
     private var glyph: some View {
-        PizzAppIcon(kind: kind.pizzIcon, size: 16, tint: LivePalette.cream)
+        FermentoIcon(kind: kind.pizzIcon, size: 16, tint: LivePalette.cream)
             .padding(5)
     }
 }

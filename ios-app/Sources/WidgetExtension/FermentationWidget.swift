@@ -28,13 +28,13 @@ struct FermentationProvider: TimelineProvider {
 
 struct FermentationWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "PizzAppFermentation", provider: FermentationProvider()) { entry in
+        StaticConfiguration(kind: "FermentoFermentation", provider: FermentationProvider()) { entry in
             FermentationWidgetView(entry: entry)
                 .containerBackground(for: .widget) {
                     Color(red: 0.957, green: 0.929, blue: 0.890)
                 }
         }
-        .configurationDisplayName("Fermentacja PizzApp")
+        .configurationDisplayName("Fermentacja Fermento")
         .description("Aktywne partie, faza i następny krok.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
@@ -49,8 +49,8 @@ struct FermentationWidgetView: View {
         if batches.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 6) {
-                    PizzAppIcon(kind: .cornicione, size: 18, tint: Color(red: 0.620, green: 0.255, blue: 0.165))
-                    Text("PizzApp")
+                    FermentoIcon(kind: .cornicione, size: 18, tint: Color(red: 0.620, green: 0.255, blue: 0.165))
+                    Text("Fermento")
                         .font(.headline)
                 }
                 Text("Brak aktywnych partii")
@@ -63,7 +63,7 @@ struct FermentationWidgetView: View {
         } else {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 6) {
-                    PizzAppIcon(kind: .fermentation, size: 14, tint: Color(red: 0.620, green: 0.255, blue: 0.165))
+                    FermentoIcon(kind: .fermentation, size: 14, tint: Color(red: 0.620, green: 0.255, blue: 0.165))
                     Text("Aktywne partie")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(Color(red: 0.620, green: 0.255, blue: 0.165))

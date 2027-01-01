@@ -51,11 +51,36 @@ jobs:
           fi
           echo "Testing on $DEST"
           xcodebuild test \
-            -project PizzApp.xcodeproj \
-            -scheme PizzApp \
+            -project Fermento.xcodeproj \
+            -scheme Fermento \
             -destination "$DEST" \
+            -derivedDataPath build/DerivedData \
             -parallel-testing-enabled NO \
             CODE_SIGNING_ALLOWED=NO
+
+      - name: Capture app screenshot
+        run: |
+          DEVICE_NAME=$(xcrun simctl list devices available | grep -E "iPhone" | head -n 1 | sed -E 's/^[[:space:]]+([^(]+).*/\1/' | sed 's/[[:space:]]*$//')
+          DEVICE_ID=$(xcrun simctl list devices available | grep -F "$DEVICE_NAME (" | head -n 1 | sed -E 's/.*\(([A-F0-9-]{36})\).*/\1/')
+          if [[ -z "$DEVICE_ID" ]]; then
+            echo "Could not find a simulator to capture" >&2
+            exit 1
+          fi
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          APP_PATH="build/DerivedData/Build/Products/Debug-iphonesimulator/Fermento.app"
+          xcrun simctl install "$DEVICE_ID" "$APP_PATH"
+          xcrun simctl launch "$DEVICE_ID" com.rekinludojad.fermento -fermento.didFinishOnboarding YES
+          sleep 3
+          mkdir -p build/screenshots
+          xcrun simctl io "$DEVICE_ID" screenshot build/screenshots/Fermento-Start.png
+
+      - name: Upload app screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fermento-Screenshot
+          path: ios-app/build/screenshots/Fermento-Start.png
+          if-no-files-found: error
 
       - name: Build unsigned IPA
         run: zsh build-ipa.sh
@@ -63,6 +88,6 @@ jobs:
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: PizzApp-unsigned-IPA
-          path: ios-app/build/PizzApp-unsigned.ipa
+          name: Fermento-unsigned-IPA
+          path: ios-app/build/Fermento-unsigned.ipa
           if-no-files-found: error

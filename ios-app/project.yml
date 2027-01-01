@@ -1,4 +1,4 @@
-name: PizzApp
+name: Fermento
 options:
   bundleIdPrefix: com.rekinludojad
   deploymentTarget:
@@ -11,59 +11,59 @@ settings:
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1"
     IPHONEOS_DEPLOYMENT_TARGET: "18.0"
-    MARKETING_VERSION: "1.0.4"
-    CURRENT_PROJECT_VERSION: "5"
+    MARKETING_VERSION: "1.0.5"
+    CURRENT_PROJECT_VERSION: "6"
     CODE_SIGN_STYLE: Manual
     DEVELOPMENT_TEAM: ""
     ENABLE_USER_SCRIPT_SANDBOXING: YES
 targets:
-  PizzApp:
+  Fermento:
     type: application
     platform: iOS
     sources:
-      - path: Sources/PizzApp
+      - path: Sources/Fermento
         excludes:
           - Info.plist
-          - PizzApp.entitlements
+          - Fermento.entitlements
       - path: Sources/Shared
       - path: Assets.xcassets
     dependencies:
-      - target: PizzAppWidgets
+      - target: FermentoWidgets
         embed: true
         codeSign: false
     info:
-      path: Sources/PizzApp/Info.plist
+      path: Sources/Fermento/Info.plist
       properties:
         CFBundleDevelopmentRegion: pl
-        CFBundleDisplayName: PizzApp
-        CFBundleShortVersionString: "1.0.4"
-        CFBundleVersion: "5"
+        CFBundleDisplayName: Fermento
+        CFBundleShortVersionString: "1.0.5"
+        CFBundleVersion: "6"
         ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
-        NSAlarmKitUsageDescription: PizzApp ustawia alarmy etapów ciasta — dosypywanie składników, lodówka, kulkowanie i ogrzewanie przed wypiekiem.
-        NSPhotoLibraryUsageDescription: PizzApp zapisuje zdjęcie wypieku w dzienniku partii, tylko lokalnie na iPhonie.
+        NSAlarmKitUsageDescription: Fermento ustawia alarmy etapów ciasta — dosypywanie składników, lodówka, kulkowanie i ogrzewanie przed wypiekiem.
+        NSPhotoLibraryUsageDescription: Fermento zapisuje zdjęcie wypieku w dzienniku partii, tylko lokalnie na iPhonie.
         NSSupportsLiveActivities: true
         UILaunchScreen:
           UIColorName: LaunchBackground
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         UIUserInterfaceStyle: Dark
-        NSPhotoLibraryAddUsageDescription: PizzApp zapisuje kartę receptury w Zdjęciach, tylko gdy o to poprosisz.
+        NSPhotoLibraryAddUsageDescription: Fermento zapisuje kartę receptury w Zdjęciach, tylko gdy o to poprosisz.
     entitlements:
-      path: Sources/PizzApp/PizzApp.entitlements
+      path: Sources/Fermento/Fermento.entitlements
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.rekinludojad.pizzapp
-        PRODUCT_NAME: PizzApp
-        INFOPLIST_FILE: Sources/PizzApp/Info.plist
-        CODE_SIGN_ENTITLEMENTS: Sources/PizzApp/PizzApp.entitlements
+        PRODUCT_BUNDLE_IDENTIFIER: com.rekinludojad.fermento
+        PRODUCT_NAME: Fermento
+        INFOPLIST_FILE: Sources/Fermento/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Sources/Fermento/Fermento.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         GENERATE_INFOPLIST_FILE: NO
         SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
         TARGETED_DEVICE_FAMILY: "1"
-  PizzAppWidgets:
+  FermentoWidgets:
     type: app-extension
     platform: iOS
     sources:
@@ -79,9 +79,9 @@ targets:
       path: Sources/WidgetExtension/Info.plist
       properties:
         CFBundleDevelopmentRegion: pl
-        CFBundleDisplayName: PizzAppWidgets
-        CFBundleShortVersionString: "1.0.4"
-        CFBundleVersion: "5"
+        CFBundleDisplayName: FermentoWidgets
+        CFBundleShortVersionString: "1.0.5"
+        CFBundleVersion: "6"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
         NSSupportsLiveActivities: true
@@ -89,8 +89,8 @@ targets:
       path: Sources/WidgetExtension/WidgetExtension.entitlements
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.rekinludojad.pizzapp.widget
-        PRODUCT_NAME: PizzAppWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: com.rekinludojad.fermento.widget
+        PRODUCT_NAME: FermentoWidgets
         INFOPLIST_FILE: Sources/WidgetExtension/Info.plist
         CODE_SIGN_ENTITLEMENTS: Sources/WidgetExtension/WidgetExtension.entitlements
         GENERATE_INFOPLIST_FILE: NO
@@ -98,32 +98,32 @@ targets:
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
         TARGETED_DEVICE_FAMILY: "1"
-  PizzAppTests:
+  FermentoTests:
     type: bundle.unit-test
     platform: iOS
     sources:
       - path: Tests
     dependencies:
-      - target: PizzApp
+      - target: Fermento
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.rekinludojad.pizzapp.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.rekinludojad.fermento.tests
         GENERATE_INFOPLIST_FILE: YES
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/PizzApp.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PizzApp"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Fermento.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Fermento"
         BUNDLE_LOADER: "$(TEST_HOST)"
 schemes:
-  PizzApp:
+  Fermento:
     build:
       targets:
-        PizzApp: all
-        PizzAppWidgets: all
-        PizzAppTests: [test]
+        Fermento: all
+        FermentoWidgets: all
+        FermentoTests: [test]
     run:
       config: Debug
     test:
       config: Debug
       gatherCoverageData: false
       targets:
-        - PizzAppTests
+        - FermentoTests
     archive:
       config: Release

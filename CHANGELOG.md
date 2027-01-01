@@ -1,12 +1,18 @@
 # Changelog
 
-Zmiany w kolejnych wydaniach PizzApp.
+Zmiany w kolejnych wydaniach Fermento.
 
-## 1.0.4 · build 5 · wydanie testowe
+## 1.0.5 · build 6 · wydanie testowe
+
+### Marka i harmonogram
+
+- Aplikacja, repozytorium, bundle ID, widżet, logo i pakiet IPA noszą nazwę Fermento.
+- Widok fermentacji pokazuje kolorowy przebieg procesu od startu do wypieku z godzinami i podziałem na etapy.
+- Harmonogram procesu zachowuje skalę czasu i osobno oznacza przygotowanie, fermentację oraz wypiek.
 
 ### Wygląd i obsługa
 
-- Nowa ikona PizzApp: duży elektryczny piec, surowa pizza z sosem i składnikami.
+- Nowa ikona Fermento: duży elektryczny piec, surowa pizza z sosem i składnikami.
 - Animowany ekran startowy z logo, ciepłym światłem i ruchem ograniczanym przez ustawienie „Redukuj ruch”.
 - Krótkie wejścia zakładek i sprężyste reakcje ikon nawigacji.
 - Ciemny OLED z półprzezroczystymi kartami i spójnymi ilustracjami składników.
@@ -23,4 +29,4 @@ Zmiany w kolejnych wydaniach PizzApp.
 ### Testy i instalacja
 
 - GitHub Actions uruchamia testy Swift na symulatorze i buduje niepodpisany IPA.
-- Pobierz `PizzApp-unsigned.ipa` z [GitHub Releases](https://github.com/rekinludojad/PizzApp/releases) i podpisz go przez Signulous.
+- Pobierz `Fermento-unsigned.ipa` z [GitHub Releases](https://github.com/rekinludojad/Fermento/releases) i podpisz go przez Signulous.

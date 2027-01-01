@@ -1,5 +1,5 @@
 import XCTest
-@testable import PizzApp
+@testable import Fermento
 
 final class AdvisorTests: XCTestCase {
     func testContextSerializationIncludesLiveBatchFields() throws {

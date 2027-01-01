@@ -1,5 +1,5 @@
 import XCTest
-@testable import PizzApp
+@testable import Fermento
 
 final class FlourAtlasTests: XCTestCase {
     func testBundledDatabaseHas118FloursAndCorrectCaputoSpecs() {

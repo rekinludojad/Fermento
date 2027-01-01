@@ -1,5 +1,5 @@
 import XCTest
-@testable import PizzApp
+@testable import Fermento
 
 final class FlagshipPolishTests: XCTestCase {
     func testPolishDecimalsUseComma() {
@@ -42,7 +42,7 @@ final class FlagshipPolishTests: XCTestCase {
 
     @MainActor
     func testStartingBatchOpensKitchen() {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pizzapp-flagship-\(UUID().uuidString).json")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("fermento-flagship-\(UUID().uuidString).json")
         let store = AppStore(persistence: Persistence(fileURL: url), notifications: SilentNotifications(), seedIfEmpty: false)
         let recipe = StylePresets.recipe(for: .neapolitan)
         store.saveRecipe(recipe)

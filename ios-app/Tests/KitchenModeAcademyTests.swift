@@ -1,9 +1,9 @@
 import XCTest
-@testable import PizzApp
+@testable import Fermento
 
 final class KitchenModeAcademyTests: XCTestCase {
     func testKitchenChecklistPersistsPerBatchStep() {
-        let defaults = UserDefaults(suiteName: "pizzapp.tests.kitchen.\(UUID().uuidString)")!
+        let defaults = UserDefaults(suiteName: "fermento.tests.kitchen.\(UUID().uuidString)")!
         let batchID = UUID()
         let stepID = UUID()
         XCTAssertTrue(KitchenChecklistStore.checkedIDs(batchID: batchID, stepID: stepID, defaults: defaults).isEmpty)
@@ -20,7 +20,7 @@ final class KitchenModeAcademyTests: XCTestCase {
     }
 
     func testAcademyProgressTracksNineStages() {
-        let defaults = UserDefaults(suiteName: "pizzapp.tests.academy.\(UUID().uuidString)")!
+        let defaults = UserDefaults(suiteName: "fermento.tests.academy.\(UUID().uuidString)")!
         XCTAssertTrue(AcademyProgressStore.completed(defaults: defaults).isEmpty)
         _ = AcademyProgressStore.toggle(1, defaults: defaults)
         _ = AcademyProgressStore.toggle(9, defaults: defaults)

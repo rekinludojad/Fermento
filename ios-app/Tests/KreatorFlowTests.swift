@@ -1,5 +1,5 @@
 import XCTest
-@testable import PizzApp
+@testable import Fermento
 
 @MainActor
 final class KreatorFlowTests: XCTestCase {
@@ -11,7 +11,7 @@ final class KreatorFlowTests: XCTestCase {
     }
 
     func testGeneratedRecipeBuildsClockScheduleAndStartsBatch() {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pizzapp-kreator-\(UUID().uuidString).json")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("fermento-kreator-\(UUID().uuidString).json")
         let store = AppStore(persistence: Persistence(fileURL: url), notifications: SilentNotifications(), seedIfEmpty: false)
         var recipe = KreatorMath.seededRecipe(oven: nil)
         recipe.flourBlend = [

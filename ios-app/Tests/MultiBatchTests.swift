@@ -1,10 +1,10 @@
 import XCTest
-@testable import PizzApp
+@testable import Fermento
 
 @MainActor
 final class MultiBatchTests: XCTestCase {
     func testStartingMultipleBatchesKeepsIndependentSchedules() {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pizzapp-multibatch-\(UUID().uuidString).json")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("fermento-multibatch-\(UUID().uuidString).json")
         let store = AppStore(persistence: Persistence(fileURL: url), notifications: SilentNotifications(), seedIfEmpty: false)
         let napoli = StylePresets.recipe(for: .neapolitan)
         let teglia = StylePresets.recipe(for: .teglia)
@@ -30,7 +30,7 @@ final class MultiBatchTests: XCTestCase {
     }
 
     func testLibraryDuplicateFavoriteAndSearch() {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pizzapp-library-\(UUID().uuidString).json")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("fermento-library-\(UUID().uuidString).json")
         let store = AppStore(persistence: Persistence(fileURL: url), notifications: SilentNotifications(), seedIfEmpty: false)
         var recipe = StylePresets.recipe(for: .roman)
         recipe.name = "Rzymska służbowa"

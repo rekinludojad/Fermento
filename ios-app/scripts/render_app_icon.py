@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render PizzApp's standard, dark, and tinted icons from the brand artwork."""
+"""Render Fermento's standard, dark, and tinted icons from the brand artwork."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from PIL import Image, ImageOps
 
 SIZE = 1024
 OUT = Path(__file__).resolve().parents[1] / "Assets.xcassets" / "AppIcon.appiconset"
-BRAND = OUT.parent / "PizzAppBrand.imageset" / "PizzAppBrand.png"
+BRAND = OUT.parent / "FermentoBrand.imageset" / "FermentoBrand.png"
 
 
 def save_icon(image: Image.Image, name: str) -> None:

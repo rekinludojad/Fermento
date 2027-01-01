@@ -1,21 +1,21 @@
-# PizzApp
+# Fermento
 
 <p align="center">
-  <img src="ios-app/Assets.xcassets/PizzAppBrand.imageset/PizzAppBrand.png" alt="PizzApp — pizza na łopacie przed elektrycznym piecem" width="420">
+  <img src="ios-app/Assets.xcassets/FermentoBrand.imageset/FermentoBrand.png" alt="Fermento — pizza na łopacie przed elektrycznym piecem" width="420">
 </p>
 
 <p align="center"><strong>Profesjonalna pracownia ciasta na iPhone’a</strong><br>Od receptury i fermentacji po serwis, wypiek i dziennik partii.</p>
 
 <p align="center">
-  <a href="https://github.com/rekinludojad/PizzApp/releases/download/v1.0.4-test.5/PizzApp-unsigned.ipa"><strong>Pobierz IPA testowe</strong></a> ·
-  <a href="https://github.com/rekinludojad/PizzApp/releases">Wszystkie wydania</a> ·
+  <a href="https://github.com/rekinludojad/Fermento/releases/latest/download/Fermento-unsigned.ipa"><strong>Pobierz IPA testowe</strong></a> ·
+  <a href="https://github.com/rekinludojad/Fermento/releases">Wszystkie wydania</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-PizzApp to natywna aplikacja iOS dla pizzaiolo, który codziennie wyrabia ciasto i prowadzi partie od kilku godzin do 7 dni fermentacji. Wszystko dzieje się lokalnie na iPhonie: receptury, kilka aktywnych partii naraz, harmonogram z godzinami zegarowymi, dziennik temperatur, alarmy, Live Activity i widżet.
+Fermento to natywna aplikacja iOS dla pizzaiolo, który codziennie wyrabia ciasto i prowadzi partie od kilku godzin do 7 dni fermentacji. Wszystko dzieje się lokalnie na iPhonie: receptury, kilka aktywnych partii naraz, harmonogram z godzinami zegarowymi, dziennik temperatur, alarmy, Live Activity i widżet.
 
-Repozytorium: [rekinludojad/PizzApp](https://github.com/rekinludojad/PizzApp)  
-Bundle ID: `com.rekinludojad.pizzapp`
+Repozytorium: [rekinludojad/Fermento](https://github.com/rekinludojad/Fermento)<br>
+Bundle ID: `com.rekinludojad.fermento`
 
 ## Co potrafi
 
@@ -35,7 +35,7 @@ Bundle ID: `com.rekinludojad.pizzapp`
 - **Poolish i biga** — preferment z podziałem składników na dwa etapy i krokami w harmonogramie.
 - **Harmonogram kuchni** — wspólna oś czasu wszystkich aktywnych partii na dziś, jutro i pojutrze.
 - **Karta wypieku** — zdjęcie, oceny rantu, rozciągliwości, chrupkości i fermentacji oraz notatki w archiwum.
-- **Skróty Siri** — „Jaki jest następny krok w PizzApp” i „Oznacz krok ciasta w PizzApp”.
+- **Skróty Siri** — „Jaki jest następny krok w Fermento” i „Oznacz krok ciasta w Fermento”.
 - **Ciemny motyw OLED** — stały wygląd pieca: obsydian, terakota i bursztyn. Aplikacja nie przełącza się na tryb jasny.
 - **Podgląd rantu i mapa ciepła pieca** — przekrój Canotto/STG/tondy/blachy oraz radiacja góry i kamienia liczą się na żywo z hydracji, W, czasu i temperatur.
 - **Wprowadzenie** — trzy karty przy pierwszym uruchomieniu, z pominięciem i ponownym odtworzeniem w Ustawieniach.
@@ -49,25 +49,27 @@ Bundle ID: `com.rekinludojad.pizzapp`
 ## Podgląd wizualny
 
 <p align="center">
-  <img src="ios-app/Assets.xcassets/HomeHero.imageset/home-hero.png" alt="Tło głównego menu PizzApp" width="720">
-  <br><sub>Grafika ekranu głównego · menu PizzApp</sub>
+  <img src="ios-app/Assets.xcassets/HomeHero.imageset/home-hero.png" alt="Tło głównego menu Fermento" width="720">
+  <br><sub>Grafika ekranu głównego · menu Fermento</sub>
 </p>
 
 Nowa ikona i znak marki pokazują surową pizzę ze składnikami przed dużym elektrycznym piecem. W aplikacji logo wchodzi animacją przy starcie, a przy nazwie na ekranie głównym pracuje delikatny świetlny obrys.
 
+Harmonogram fermentacji przedstawia kolejne etapy na kolorowej osi czasu z godziną startu, czasem całego procesu i planowanym wypiekiem.
+
 ## Pobranie IPA
 
-Najnowszy pakiet testowy publikujemy w [GitHub Releases](https://github.com/rekinludojad/PizzApp/releases). Pobierz `PizzApp-unsigned.ipa`, a następnie wgraj go do Signulous, aby podpisać i zainstalować na iPhonie.
+Najnowszy pakiet testowy publikujemy w [GitHub Releases](https://github.com/rekinludojad/Fermento/releases). Pobierz `Fermento-unsigned.ipa`, a następnie wgraj go do Signulous, aby podpisać i zainstalować na iPhonie.
 
 Wydania zawierają changelog i numer buildu. Przedpremierowe paczki są oznaczone jako prerelease; niepodpisany IPA nie instaluje się bezpośrednio.
 
 ### Budowanie przez GitHub Actions
 
-1. Otwórz zakładkę **Actions** w repozytorium `rekinludojad/PizzApp`.
+1. Otwórz zakładkę **Actions** w repozytorium `rekinludojad/Fermento`.
 2. Wybierz workflow **Build iOS IPA**.
 3. Uruchom go ręcznie (**Run workflow**) albo wypchnij zmiany do `main`. Workflow nie startuje na pull requestach, żeby nie zużywać minut runnera macOS.
-4. Po zakończeniu joba wejdź w przebieg i pobierz artefakt **`PizzApp-unsigned-IPA`**.
-5. Rozpakuj artefakt — w środku jest `PizzApp-unsigned.ipa`. Gotowe wydanie będzie też dostępne w sekcji Releases.
+4. Po zakończeniu joba wejdź w przebieg i pobierz artefakt **`Fermento-unsigned-IPA`**.
+5. Rozpakuj artefakt — w środku jest `Fermento-unsigned.ipa`. To samo wydanie pojawi się w sekcji Releases.
 
 Workflow działa na macOS, instaluje XcodeGen, uruchamia testy na symulatorze iPhone (preferowany iPhone 17 Pro Max) i buduje niepodpisany pakiet.
 
@@ -77,9 +79,9 @@ Niepodpisany IPA nie zainstaluje się bezpośrednio z Findera. Najprostsza droga
 
 1. Wejdź na [Signulous](https://signulous.com) i zaloguj się albo załóż konto.
 2. Zainstaluj profil / certyfikat Signulous na iPhonie zgodnie z ich instrukcją.
-3. W panelu Signulous wybierz instalację własnego IPA i wgraj `PizzApp-unsigned.ipa`.
+3. W panelu Signulous wybierz instalację własnego IPA i wgraj `Fermento-unsigned.ipa`.
 4. Po podpisaniu zainstaluj aplikację na iPhonie.
-5. Przy pierwszym uruchomieniu zezwól na powiadomienia i alarmy — bez tego PizzApp nie przypomni o lodówce, kulkowaniu ani ogrzewaniu kul.
+5. Przy pierwszym uruchomieniu zezwól na powiadomienia i alarmy — bez tego Fermento nie przypomni o lodówce, kulkowaniu ani ogrzewaniu kul.
 
 Aplikacja jest przeznaczona na iPhone, w tym iPhone 17 Pro Max.
 
@@ -90,8 +92,8 @@ Wymagania: macOS, Xcode 26 lub nowszy, XcodeGen.
 ```bash
 cd ios-app
 xcodegen generate --spec project.yml
-xcodebuild test -project PizzApp.xcodeproj -scheme PizzApp -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max'
+xcodebuild test -project Fermento.xcodeproj -scheme Fermento -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max'
 zsh build-ipa.sh
 ```
 
-Gotowy plik: `ios-app/build/PizzApp-unsigned.ipa`.
+Gotowy plik: `ios-app/build/Fermento-unsigned.ipa`.

@@ -1,5 +1,5 @@
 import XCTest
-@testable import PizzApp
+@testable import Fermento
 
 final class PrecisionInputTests: XCTestCase {
     func testPolishCommaAndDotParseToSameNumber() {

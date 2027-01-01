@@ -1,5 +1,5 @@
 import XCTest
-@testable import PizzApp
+@testable import Fermento
 
 final class StepGuideTests: XCTestCase {
     func testPoolishStepExplainsHowAndShowsExactGrams() {
@@ -57,7 +57,7 @@ final class StepGuideTests: XCTestCase {
 
     @MainActor
     func testAskAdvisorOpensDedicatedTab() {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pizzapp-step-\(UUID().uuidString).json")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("fermento-step-\(UUID().uuidString).json")
         let store = AppStore(persistence: Persistence(fileURL: url), notifications: SilentNotifications(), seedIfEmpty: false)
         store.openAdvisor(batchID: nil, prompt: "Jak zrobić poolish?")
         XCTAssertEqual(store.selectedTab, .advisor)
