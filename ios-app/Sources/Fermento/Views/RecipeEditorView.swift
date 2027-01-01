@@ -204,13 +204,13 @@ struct RecipeEditorView: View {
                     .tracking(1.4)
                     .foregroundStyle(theme.secondary)
                 Spacer()
-                Text("KROK \\(current + 1) / \\(steps.count)")
+                Text("KROK \(current + 1) / \(steps.count)")
                     .font(.system(size: 10, weight: .bold).monospacedDigit())
                     .tracking(1)
                     .foregroundStyle(theme.ember)
             }
             HStack(spacing: 8) {
-                ForEach(Array(steps.enumerated()), id: \\.element.id) { index, step in
+                ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
                     Button {
                         activeWorkspace = step
                         KeyboardDismiss.resign()
