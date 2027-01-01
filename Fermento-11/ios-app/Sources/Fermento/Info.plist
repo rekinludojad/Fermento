@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>pl</string>
 	<key>CFBundleDisplayName</key>
-	<string>Fermento</string>
+	<string>Fermento 11</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -19,13 +19,13 @@
 	<key>CFBundleShortVersionString</key>
 	<string>1.0.5</string>
 	<key>CFBundleVersion</key>
-	<string>6</string>
+	<string>7</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSAlarmKitUsageDescription</key>
-	<string>Fermento ustawia alarmy etapów ciasta — dosypywanie składników, lodówka, kulkowanie i ogrzewanie przed wypiekiem.</string>
+	<string>Fermento ustawia alarmy etapów ciasta: dosypywanie składników, lodówka, kulkowanie i ogrzewanie przed wypiekiem.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Fermento zapisuje kartę receptury w Zdjęciach, tylko gdy o to poprosisz.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
