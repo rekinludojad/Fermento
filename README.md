@@ -7,7 +7,7 @@
 <p align="center"><strong>Profesjonalna pracownia ciasta na iPhone’a</strong><br>Od receptury i fermentacji po serwis, wypiek i dziennik partii.</p>
 
 <p align="center">
-  <a href="https://github.com/rekinludojad/PizzApp/releases/latest/download/PizzApp-unsigned.ipa"><strong>Pobierz najnowsze IPA</strong></a> ·
+  <a href="https://github.com/rekinludojad/PizzApp/releases/download/v1.0.4-test.5/PizzApp-unsigned.ipa"><strong>Pobierz IPA testowe</strong></a> ·
   <a href="https://github.com/rekinludojad/PizzApp/releases">Wszystkie wydania</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>
@@ -48,7 +48,10 @@ Bundle ID: `com.rekinludojad.pizzapp`
 
 ## Podgląd wizualny
 
-![Tło ekranu głównego PizzApp](ios-app/Assets.xcassets/HomeHero.imageset/home-hero.png)
+<p align="center">
+  <img src="ios-app/Assets.xcassets/HomeHero.imageset/home-hero.png" alt="Tło głównego menu PizzApp" width="720">
+  <br><sub>Grafika ekranu głównego · menu PizzApp</sub>
+</p>
 
 Nowa ikona i znak marki pokazują surową pizzę ze składnikami przed dużym elektrycznym piecem. W aplikacji logo wchodzi animacją przy starcie, a przy nazwie na ekranie głównym pracuje delikatny świetlny obrys.
 
