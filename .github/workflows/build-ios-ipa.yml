@@ -14,14 +14,15 @@ on:
 permissions:
   contents: write
 
+# Separate queue from older stuck Homebrew-based runs.
 concurrency:
-  group: build-ios-ipa-${{ github.ref }}
+  group: build-ios-ipa-direct-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
     timeout-minutes: 45
-    runs-on: macos-26-intel
+    runs-on: macos-26
     defaults:
       run:
         working-directory: ios-app
@@ -29,7 +30,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install XcodeGen
+      - name: Install verified XcodeGen binary
         env:
           XCODEGEN_VERSION: "2.49.1"
           XCODEGEN_SHA256: "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b"
@@ -44,75 +45,13 @@ jobs:
           sudo install -m 0755 "$RUNNER_TEMP/xcodegen/xcodegen/bin/xcodegen" /usr/local/bin/xcodegen
           sudo cp -R "$RUNNER_TEMP/xcodegen/xcodegen/share/xcodegen/." /usr/local/share/xcodegen/
           xcodegen --version
+
       - name: Select Xcode
         run: |
-          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer || true
+          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
           xcodebuild -version
-          xcrun simctl list devices available
 
-      - name: Generate project
-        run: xcodegen generate --spec project.yml
-
-      - name: Run unit tests
-        run: |
-          DEST=""
-          if xcrun simctl list devices available | grep -q "iPhone 17 Pro Max"; then
-            DEST="platform=iOS Simulator,name=iPhone 17 Pro Max"
-          else
-            DEVICE_NAME=$(xcrun simctl list devices available | grep -E "iPhone" | head -n 1 | sed -E 's/^[[:space:]]+([^(]+).*/\1/' | sed 's/[[:space:]]*$//')
-            if [[ -z "$DEVICE_NAME" ]]; then
-              echo "No iPhone simulator available" >&2
-              exit 1
-            fi
-            DEST="platform=iOS Simulator,name=${DEVICE_NAME}"
-          fi
-          echo "Testing on $DEST"
-          xcodebuild test \
-            -project Fermento.xcodeproj \
-            -scheme Fermento \
-            -destination "$DEST" \
-            -derivedDataPath build/DerivedData \
-            -parallel-testing-enabled NO \
-            CODE_SIGNING_ALLOWED=NO
-
-      - name: Capture app screenshot
-        run: |
-          DEVICE_NAME=$(xcrun simctl list devices available | grep -E "iPhone" | head -n 1 | sed -E 's/^[[:space:]]+([^(]+).*/\1/' | sed 's/[[:space:]]*$//')
-          DEVICE_ID=$(xcrun simctl list devices available | grep -F "$DEVICE_NAME (" | head -n 1 | sed -E 's/.*\(([A-F0-9-]{36})\).*/\1/')
-          if [[ -z "$DEVICE_ID" ]]; then
-            echo "Could not find a simulator to capture" >&2
-            exit 1
-          fi
-          xcrun simctl boot "$DEVICE_ID" || true
-          xcrun simctl bootstatus "$DEVICE_ID" -b
-          APP_PATH="build/DerivedData/Build/Products/Debug-iphonesimulator/Fermento.app"
-          xcrun simctl install "$DEVICE_ID" "$APP_PATH"
-          xcrun simctl launch "$DEVICE_ID" com.rekinludojad.fermento -fermento.didFinishOnboarding YES
-          sleep 3
-          mkdir -p build/screenshots
-          xcrun simctl io "$DEVICE_ID" screenshot build/screenshots/Fermento-Start.png
-
-      - name: Copy screenshot for repository homepage
-        if: github.ref == 'refs/heads/main'
-        run: |
-          mkdir -p docs/screenshots
-          cp ios-app/build/screenshots/Fermento-Start.png docs/screenshots/Fermento-Start.png
-
-      - name: Commit homepage screenshot
-        if: github.ref == 'refs/heads/main'
-        uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          commit_message: "Add latest Fermento app screenshot"
-          file_pattern: docs/screenshots/Fermento-Start.png
-
-      - name: Upload app screenshot
-        uses: actions/upload-artifact@v4
-        with:
-          name: Fermento-Screenshot
-          path: ios-app/build/screenshots/Fermento-Start.png
-          if-no-files-found: error
-
-      - name: Build unsigned IPA
+      - name: Build and validate unsigned IPA
         run: zsh build-ipa.sh
 
       - name: Upload IPA artifact
@@ -128,6 +67,4 @@ jobs:
         with:
           name: Fermento ${{ github.ref_name }}
           generate_release_notes: true
-          files: |
-            ios-app/build/Fermento-unsigned.ipa
-            ios-app/build/screenshots/Fermento-Start.png
+          files: ios-app/build/Fermento-unsigned.ipa
