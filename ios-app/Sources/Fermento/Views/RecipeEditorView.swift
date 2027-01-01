@@ -285,6 +285,16 @@ struct RecipeEditorView: View {
         )
     }
 
+    private var recipeCardPreviewBatch: DoughBatch {
+        let start = scheduleSteps.first?.scheduledAt ?? scheduleStart
+        return DoughBatch(
+            name: recipe.name.isEmpty ? "Karta receptury" : recipe.name,
+            recipe: recipe,
+            startedAt: start,
+            steps: scheduleSteps
+        )
+    }
+
     private var liveDDT: DDTResult {
         let scaled = DoughMath.scale(recipe)
         let water = scaled.preferment == nil ? scaled.totalWaterGrams : scaled.waterToAddGrams
@@ -1814,6 +1824,23 @@ struct RecipeEditorView: View {
                 PrimaryButton(title: "Rozpocznij tę partię", systemImage: "play.fill") {
                     startGeneratedBatch()
                 }
+                NavigationLink {
+                    ScrollView {
+                        RecipeCardView(batch: recipeCardPreviewBatch, ddt: liveDDT)
+                            .padding(10)
+                    }
+                    .background(Palette.ovenBlack)
+                    .navigationTitle("Karta receptury")
+                    .navigationBarTitleDisplayMode(.inline)
+                } label: {
+                    Label("Podgląd pełnej karty receptury", systemImage: "doc.richtext")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(theme.background, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .foregroundStyle(theme.accent)
+                }
+                .buttonStyle(.plain)
                 Button {
                     saveGeneratedRecipe()
                     Haptics.confirm()

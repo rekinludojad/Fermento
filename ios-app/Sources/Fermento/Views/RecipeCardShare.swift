@@ -21,7 +21,7 @@ struct RecipeCardView: View {
             footer
         }
         .padding(24)
-        .frame(width: 480, alignment: .leading)
+        .frame(width: 420, alignment: .leading)
         .background(Palette.ovenBlack)
         .overlay(alignment: .top) {
             Rectangle()
@@ -91,7 +91,7 @@ struct RecipeCardView: View {
                         Text(item.name)
                             .foregroundStyle(Palette.flourCream)
                         Spacer()
-                        Text("\(TimeFormat.percent(item.percent))  ·  \(TimeFormat.grams(scaled.flourToAddGrams * item.percent / 100))")
+                        Text("\(TimeFormat.percent(item.percent))  ·  \(TimeFormat.grams(scaled.totalFlourGrams * item.percent / 100))")
                             .foregroundStyle(Palette.wheat)
                             .monospacedDigit()
                     }
@@ -164,8 +164,8 @@ struct RecipeCardView: View {
                 metric("CZAS", "\(Int(recipe.targetFermentationHours.rounded())) h")
             }
             HStack(spacing: 8) {
-                metric("KUCHNIA", "22°C*")
-                metric("LODÓWKA", "4°C*")
+                metric("BAZA KUCHNI", "22°C")
+                metric("BAZA LODÓWKI", "4°C")
                 metric("DDT", ddt.map { "\(DDTMath.format($0.requiredWaterC))°C" } ?? "—")
             }
             if let ddt {
@@ -173,7 +173,7 @@ struct RecipeCardView: View {
                     .font(.caption.weight(.medium))
                     .foregroundStyle(Palette.stoneText)
             }
-            Text("Temperatury kuchni i lodówki są wartościami bazowymi karty. Ustawienia konkretnej partii mogą być inne.")
+            Text("22°C i 4°C to wartości bazowe eksportu. W podglądzie Kreatora prognoza korzysta z ustawionych tam temperatur.")
                 .font(.system(size: 9))
                 .foregroundStyle(Palette.stoneText)
         }
