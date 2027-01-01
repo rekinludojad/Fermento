@@ -5,6 +5,54 @@ enum RecipeEditorPresentation {
     case tab
 }
 
+private enum CalculatorWorkspace: String, CaseIterable, Identifiable {
+    case batch
+    case recipe
+    case process
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .batch: return "Partia"
+        case .recipe: return "Receptura"
+        case .process: return "Proces"
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .batch: return "Ustal ilość produkcji i od razu zobacz gotową gramaturę."
+        case .recipe: return "Dobierz mąki, metodę fermentacji i skład receptury."
+        case .process: return "Ustaw warunki, temperatury, harmonogram i przygotowanie wsadów."
+        }
+    }
+}
+
+private enum BatchTargetMode: String, CaseIterable, Identifiable {
+    case balls
+    case doughMass
+    case flourMass
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .balls: return "Kulki"
+        case .doughMass: return "Masa ciasta"
+        case .flourMass: return "Ilość mąki"
+        }
+    }
+
+    var fieldTitle: String {
+        switch self {
+        case .balls: return ""
+        case .doughMass: return "Docelowa masa ciasta"
+        case .flourMass: return "Docelowa ilość mąki"
+        }
+    }
+}
+
 private struct RecipeIngredientGroup: Identifiable {
     let id: String
     let title: String
@@ -39,6 +87,10 @@ struct RecipeEditorView: View {
     @State private var scheduleStart: Date
     @State private var scheduleSteps: [GuideStep]
     @State private var scheduleWasCustomized = false
+    @State private var activeWorkspace: CalculatorWorkspace = .batch
+    @State private var batchTargetMode: BatchTargetMode = .balls
+    @State private var batchTargetDraft = ""
+    @State private var batchTargetMessage: String?
     @StateObject private var chefAI = KreatorChefAI()
 
     private let quickFlourIDs = ["caputo-saccorosso", "caputo-pizzeria", "caputo-nuvola", "caputo-manitoba"]
@@ -68,9 +120,10 @@ struct RecipeEditorView: View {
                     if expertMode {
                         briefCard
                     }
-                    crustGoalCard
-                    kitchenConditionsCard
-                    generatedRecipeCard
+                    workspaceSwitcher
+                    workspaceHeading
+                    workspaceContent
+                    actionCard
                 }
                 .padding(20)
                 .padding(.bottom, 40)
@@ -106,6 +159,67 @@ struct RecipeEditorView: View {
                         LibraryView(embedsNavigation: false)
                     }
                 }
+            }
+        }
+    }
+
+    private var workspaceSwitcher: some View {
+        Picker("Sekcja kalkulatora", selection: $activeWorkspace) {
+            ForEach(CalculatorWorkspace.allCases) { section in
+                Text(section.title).tag(section)
+            }
+        }
+        .pickerStyle(.segmented)
+        .accessibilityLabel("Sekcja kalkulatora")
+        .onChange(of: activeWorkspace) { _, _ in
+            KeyboardDismiss.resign()
+        }
+    }
+
+    private var workspaceHeading: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(activeWorkspace.title)
+                .font(.title3.weight(.bold))
+                .foregroundStyle(theme.text)
+            Text(activeWorkspace.subtitle)
+                .font(.caption)
+                .foregroundStyle(theme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 2)
+        .padding(.top, 2)
+    }
+
+    @ViewBuilder
+    private var workspaceContent: some View {
+        switch activeWorkspace {
+        case .batch:
+            VStack(alignment: .leading, spacing: 16) {
+                crustGoalCard
+                scaleCard
+                recommendationCard
+                liveMathCard
+            }
+        case .recipe:
+            VStack(alignment: .leading, spacing: 16) {
+                timeAndLeavenCard
+                flourCard
+                if expertMode {
+                    if recipe.usesBuiltPreferment {
+                        prefermentCard
+                    }
+                    adaptationCard
+                    aiReviewCard
+                }
+            }
+        case .process:
+            VStack(alignment: .leading, spacing: 16) {
+                kitchenTempsCard
+                ovenCard
+                ddtCard
+                mixerCapacityCard
+                DoughGuideLink(recipe: recipe, mixer: ddtMixer)
+                scheduleCard
             }
         }
     }
@@ -444,20 +558,120 @@ struct RecipeEditorView: View {
 
     private var scaleCard: some View {
         ArtisanCard {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
                 CardHeader(
-                    title: "Skala",
-                    subtitle: "Ile kulek robisz i ile waży jedna kulka. Od tego zależą wszystkie gramy.",
-                    systemImage: "circle.grid.3x3.fill"
+                    title: "Ilość produkcji",
+                    subtitle: "Możesz zacząć od kulek, całkowitej masy ciasta albo ilości mąki. Fermento przeliczy pozostałe wartości.",
+                    systemImage: "scalemass.fill"
                 )
-                BallCountEditor(count: $recipe.ballCount)
-                fieldHeader("Waga kuli", field: .ballWeight)
-                EditableSliderRow(title: "", value: $recipe.ballWeightGrams, range: 80...1200, step: 5, unit: "g", digits: 0) {
-                    guard !applyingAuto else { return }
-                    locks.lock(.ballWeight)
+                Picker("Sposób liczenia", selection: $batchTargetMode) {
+                    ForEach(BatchTargetMode.allCases) { mode in
+                        Text(mode.title).tag(mode)
+                    }
                 }
+                .pickerStyle(.segmented)
+
+                BallCountEditor(count: $recipe.ballCount)
+
+                if batchTargetMode == .balls {
+                    fieldHeader("Waga kuli", field: .ballWeight)
+                    EditableSliderRow(title: "", value: $recipe.ballWeightGrams, range: 80...1200, step: 5, unit: "g", digits: 0) {
+                        guard !applyingAuto else { return }
+                        locks.lock(.ballWeight)
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(batchTargetMode.fieldTitle + " · g")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(theme.text)
+                        HStack(spacing: 10) {
+                            TextField("np. 25000", text: $batchTargetDraft)
+                                .keyboardType(.decimalPad)
+                                .font(.title3.weight(.bold).monospacedDigit())
+                                .foregroundStyle(theme.text)
+                                .padding(.horizontal, 13)
+                                .padding(.vertical, 12)
+                                .background(theme.background, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 13, style: .continuous)
+                                        .stroke(theme.cardStroke, lineWidth: 1)
+                                }
+                                .onSubmit { applyBatchTarget() }
+                            Button("Przelicz") {
+                                KeyboardDismiss.resign()
+                                applyBatchTarget()
+                            }
+                            .font(.subheadline.weight(.semibold))
+                            .buttonStyle(.borderedProminent)
+                            .tint(theme.accent)
+                        }
+                        Text("Przy \(recipe.ballCount) kulkach jedna będzie ważyć \(BakerPrecision.grams(recipe.ballWeightGrams, fine: false)).")
+                            .font(.caption)
+                            .foregroundStyle(theme.secondary)
+                    }
+                    if let batchTargetMessage {
+                        Text(batchTargetMessage)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(theme.olive)
+                    }
+                }
+
+                HStack {
+                    Text("Cała partia")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(theme.secondary)
+                    Spacer()
+                    Text(BakerPrecision.grams(DoughMath.scale(recipe).totalDoughGrams, fine: false))
+                        .font(.headline.weight(.bold).monospacedDigit())
+                        .foregroundStyle(theme.text)
+                }
+                .padding(12)
+                .background(theme.background, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
             }
         }
+        .onAppear { syncBatchTargetDraft() }
+        .onChange(of: batchTargetMode) { _, _ in
+            batchTargetMessage = nil
+            syncBatchTargetDraft()
+        }
+    }
+
+    private func syncBatchTargetDraft() {
+        let scaled = DoughMath.scale(recipe)
+        let value = batchTargetMode == .doughMass ? scaled.totalDoughGrams : scaled.totalFlourGrams
+        batchTargetDraft = PolishNumberParser.format(value, digits: 0, unit: "")
+    }
+
+    private func applyBatchTarget() {
+        guard batchTargetMode != .balls,
+              let target = PolishNumberParser.parse(batchTargetDraft),
+              target > 0 else {
+            batchTargetMessage = "Wpisz dodatnią ilość w gramach."
+            return
+        }
+
+        let newBallWeight: Double
+        switch batchTargetMode {
+        case .balls:
+            return
+        case .doughMass:
+            newBallWeight = DoughMath.ballWeightGrams(forDoughMass: target, recipe: recipe)
+        case .flourMass:
+            newBallWeight = DoughMath.ballWeightGrams(forFlourMass: target, recipe: recipe)
+        }
+
+        guard newBallWeight.isFinite, newBallWeight >= 80, newBallWeight <= 1200 else {
+            batchTargetMessage = "Ta ilość dałaby kulkę poza zakresem 80–1200 g. Zmień liczbę kulek albo ilość."
+            return
+        }
+
+        recipe.ballWeightGrams = newBallWeight
+        locks.lock(.ballWeight)
+        refreshAuto()
+        batchTargetMessage = batchTargetMode == .doughMass
+            ? "Ustawiono docelową masę ciasta."
+            : "Ustawiono docelową ilość mąki."
+        Haptics.confirm()
     }
 
     private var adaptationCard: some View {
@@ -904,15 +1118,16 @@ struct RecipeEditorView: View {
                         )
                     }
                 }
-                Button("Szybka mieszanka Saccorosso + Pizzeria") {
-                    recipe.flourBlend = [
-                        FlourBlendItem(flourID: "caputo-saccorosso", name: "Saccorosso", percent: 50),
-                        FlourBlendItem(flourID: "caputo-pizzeria", name: "Pizzeria", percent: 50)
-                    ]
-                    refreshAuto()
-                    Haptics.tap()
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Saccorosso / Pizzeria")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(theme.secondary)
+                    HStack(spacing: 8) {
+                        quickBlendButton("70 / 30", strongPercent: 70)
+                        quickBlendButton("50 / 50", strongPercent: 50)
+                        quickBlendButton("30 / 70", strongPercent: 30)
+                    }
                 }
-                .foregroundStyle(theme.accent)
                 LabeledPickerRow(title: "Dodaj mąkę", selection: $selectedFlourID) {
                     ForEach(FlourAtlas.catalog(custom: customFlours.flours)) { flour in
                         Text(flour.name).tag(flour.id)
@@ -1289,6 +1504,30 @@ struct RecipeEditorView: View {
                 }
             }
         }
+    }
+
+    private func quickBlendButton(_ title: String, strongPercent: Double) -> some View {
+        Button(title) {
+            setQuickFlourBlend(strongPercent: strongPercent)
+        }
+        .font(.caption.weight(.semibold))
+        .frame(maxWidth: .infinity)
+        .buttonStyle(.bordered)
+        .tint(theme.accent)
+    }
+
+    private func setQuickFlourBlend(strongPercent: Double) {
+        guard
+            let strong = FlourAtlas.flour(id: "caputo-saccorosso", extras: customFlours.flours),
+            let classic = FlourAtlas.flour(id: "caputo-pizzeria", extras: customFlours.flours)
+        else { return }
+
+        recipe.flourBlend = [
+            FlourBlendItem(flourID: strong.id, name: strong.name, percent: strongPercent),
+            FlourBlendItem(flourID: classic.id, name: classic.name, percent: 100 - strongPercent)
+        ]
+        refreshAuto()
+        Haptics.tap()
     }
 
     private func addFlour(_ flour: FlourRecord) {
