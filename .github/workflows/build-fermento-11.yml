@@ -57,5 +57,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Fermento-11-unsigned-IPA
-          path: Fermento-11/ios-app/build/Fermento-unsigned.ipa
+          path: Fermento-11/ios-app/build/Fermento-11-unsigned.ipa
           if-no-files-found: error
