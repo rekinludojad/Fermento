@@ -16,43 +16,14 @@ jobs:
         with:
           ref: fermento-11
 
-      - name: Inspect and extract archive
+      - name: Inspect archive bytes
         run: |
           set -euo pipefail
           archive="Fermento-11/Fermento-11.zip"
-          test -f "$archive"
-          unzip -l "$archive" > /tmp/archive-list.txt
-          echo "Archive listing:"
-          sed -n '1,100p' /tmp/archive-list.txt
-          rm -rf /tmp/fermento-import
-          mkdir -p /tmp/fermento-import Fermento-11
-          unzip -q "$archive" -d /tmp/fermento-import
-          echo "Extracted top-level:"
-          find /tmp/fermento-import -maxdepth 4 -print > /tmp/extracted-list.txt
-          sed -n '1,160p' /tmp/extracted-list.txt
-          project_file="$(find /tmp/fermento-import -type f -name project.yml -print -quit)"
-          if [ -n "$project_file" ]; then
-            root="${project_file%/ios-app/project.yml}"
-          else
-            root="$(find /tmp/fermento-import -mindepth 1 -maxdepth 1 -type d -print -quit)"
-          fi
-          if [ -z "$root" ] || [ ! -d "$root" ]; then
-            echo "Could not detect extracted project root"
-            exit 1
-          fi
-          echo "Importing from: $root"
-          rsync -a --delete --exclude='Fermento-11.zip' "$root/" Fermento-11/
-          rm -f Fermento-11/Fermento-11.zip
-
-      - name: Commit imported project
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A Fermento-11
-          if git diff --cached --quiet; then
-            echo "No changes to import"
-            exit 0
-          fi
-          git commit -m "Import complete Fermento 11 project"
-          git push origin HEAD:fermento-11
+          ls -l "$archive"
+          file "$archive"
+          xxd -l 32 "$archive" > /tmp/hex.txt
+          cat /tmp/hex.txt
+          unzip -t "$archive" > /tmp/zip-test.txt 2>&1 || true
+          cat /tmp/zip-test.txt
+          exit 1
